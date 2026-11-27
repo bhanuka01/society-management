@@ -207,6 +207,7 @@ export default function Register({
 
   // Photo
   const [profileImageFile, setProfileImageFile] = useState(null);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
 
   // State
@@ -307,19 +308,42 @@ export default function Register({
     }
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        setErrorMessage("Please select a valid image file (JPG, PNG, WEBP).");
-        return;
-      }
-      setProfileImageFile(file);
+  const handleFileChange = async (e) => {
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
+    if (!file) return;
+
+    const hasImageExt = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || "");
+    if (file.type ? !file.type.startsWith("image/") : !hasImageExt) {
+      setErrorMessage("Please select a valid image file (JPG, PNG, WEBP).");
+      inputEl.value = "";
+      return;
+    }
+
+    setPhotoProcessing(true);
+    setErrorMessage("");
+    try {
+      // Optimize immediately on selection so mobile/Android temporary file handles
+      // cannot expire before the user reaches Step 3 and submits the form.
+      const optimized = await resizeImage(file, 500, 600, 0.85);
+      setProfileImageFile(optimized);
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
-      setPreviewUrl(URL.createObjectURL(file));
-      setErrorMessage("");
+      setPreviewUrl(URL.createObjectURL(optimized));
+    } catch (err) {
+      setProfileImageFile(null);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
+      setErrorMessage(
+        err?.message ||
+          "Could not read the selected photo. Please choose an image saved locally on your device or continue without a photo."
+      );
+    } finally {
+      setPhotoProcessing(false);
+      inputEl.value = "";
     }
   };
 
@@ -488,6 +512,7 @@ export default function Register({
 
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
+    if (photoProcessing) return;
     if (validateCurrentStep()) {
       setErrorMessage("");
       setCurrentStep((prev) => Math.min(totalSteps, prev + 1));
@@ -695,7 +720,8 @@ export default function Register({
 
       if (profileImageFile) {
         try {
-          optimizedFile = await resizeImage(profileImageFile, 500, 600, 0.85);
+          // Photo is already optimized to an in-memory JPEG File during handleFileChange
+          optimizedFile = profileImageFile;
           const cleanStId = (finalStId || "user").replace(/\//g, "-");
           const fileName = `${cleanStId}_${Date.now()}.jpg`;
 
@@ -730,11 +756,11 @@ export default function Register({
             profileImageUrl = urlData?.publicUrl || null;
           }
         } catch (imgErr) {
-          if (!photoUploadDeferred) {
-            setErrorMessage(imgErr.message || "Failed to process photo upload.");
-            setLoading(false);
-            return;
-          }
+          // Photo is optional — never block member registration if photo upload fails;
+          // defer so the user can still create their account and upload later in My Info.
+          console.warn("Profile photo upload skipped during registration:", imgErr?.message || imgErr);
+          photoUploadDeferred = true;
+          optimizedFile = null;
         }
       }
 
@@ -2207,14 +2233,16 @@ export default function Register({
                             <div className="flex items-center gap-2 mb-1">
                               <label
                                 htmlFor="register-photo-upload"
-                                className={`text-[12px] px-3 py-1.5 rounded-[6px] border cursor-pointer inline-flex items-center font-[510] transition-colors ${
+                                className={`text-[12px] px-3 py-1.5 rounded-[6px] border inline-flex items-center font-[510] transition-colors ${
+                                  photoProcessing ? "opacity-60 pointer-events-none" : "cursor-pointer"
+                                } ${
                                   isDark
                                     ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
                                     : "bg-white border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-100 shadow-sm"
                                 }`}
                               >
                                 <UploadCloud className="w-3.5 h-3.5 mr-1" />
-                                <span>Choose Photo</span>
+                                <span>{photoProcessing ? "Optimizing..." : "Choose Photo"}</span>
                               </label>
                               {previewUrl && (
                                 <button
