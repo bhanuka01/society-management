@@ -257,15 +257,6 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
                       {getInitials(profileTarget.preferred_name || profileTarget.name)}
                     </div>
                   )}
-
-                  <span
-                    className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white dark:border-[#0f1011] ${
-                      profileTarget.status === "active" || profileTarget.status === "approved" || !profileTarget.status
-                        ? "bg-[#27a644]"
-                        : "bg-[#f59e0b]"
-                    }`}
-                    title={profileTarget.status || "Active"}
-                  />
                 </div>
 
                 {/* Main Identification */}

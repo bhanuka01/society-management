@@ -4,26 +4,26 @@ import {
   Search,
   Send,
   Radio,
-  Shield,
-  User,
   Clock,
   Check,
   CheckCheck,
-  Copy,
   RefreshCw,
   X,
   ArrowLeft,
   MessageSquare,
   AlertCircle,
-  Sparkles,
-  ChevronRight,
   Users,
-  Bell,
   MessageSquareQuote,
-  CheckCircle2,
-  Image as ImageIcon,
-  ExternalLink,
+  Crown,
+  Briefcase,
+  Layers,
+  Globe,
 } from "lucide-react";
+import { OFFICIAL_FUNCTIONAL_TEAMS } from "../components/PlacementQuestionnaire";
+import {
+  normalizeMemberFunction,
+  classifyMemberPositionTiers,
+} from "../components/NotionMemberFilter";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Status Configurations & Badges
@@ -107,6 +107,115 @@ function StatusButtons({ status, onChangeStatus, compact = false }) {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   Position & Function Classification Helpers (Privacy-First: No ST ID / Role)
+───────────────────────────────────────────────────────────────────────────── */
+const SHORT_FUNCTION_LABELS = {
+  "Research and Analysis": "Research",
+  "Public Relations": "PR",
+  "Personal Development": "Personal Dev",
+  "Operations and Academic Management": "Ops & Acad",
+  Marketing: "Marketing",
+  Finance: "Finance",
+};
+
+function getShortFunctionLabel(fn) {
+  return SHORT_FUNCTION_LABELS[fn] || fn;
+}
+
+function formatLevelLabel(level) {
+  const num = Number(level);
+  if (!num || Number.isNaN(num)) return "";
+  if (num > 4) return "Alumni";
+  return `Level ${num}`;
+}
+
+function getShortPositionBadge(rawPosition) {
+  const pos = (rawPosition || "").trim();
+  if (!pos) return null;
+  const lower = pos.toLowerCase();
+
+  if (
+    lower === "member" ||
+    lower === "general member" ||
+    lower === "pending review"
+  ) {
+    return null;
+  }
+
+  if (lower.includes("vice president") || /(?:^|[\s—–-])vp(?=$|[\s—–-])/.test(lower)) {
+    return { label: "VP", tone: "vp" };
+  }
+
+  if (lower.includes("president")) {
+    return { label: "President", tone: "president" };
+  }
+
+  if (lower.includes("assistant secretary") || lower.includes("asst. secretary")) {
+    return { label: "Asst. Sec", tone: "board" };
+  }
+
+  if (lower.includes("secretary")) {
+    return { label: "Secretary", tone: "board" };
+  }
+
+  if (
+    lower.includes("assistant treasurer") ||
+    lower.includes("junior treasurer") ||
+    lower.includes("asst. treasurer")
+  ) {
+    return { label: "Asst. Treas", tone: "board" };
+  }
+
+  if (lower.includes("treasurer")) {
+    return { label: "Treasurer", tone: "board" };
+  }
+
+  if (
+    lower.includes("manager") ||
+    lower.includes("specialist") ||
+    lower.includes("analyst") ||
+    lower === "economics & finance studies"
+  ) {
+    return { label: "Manager", tone: "manager" };
+  }
+
+  if (lower === "editor" || lower === "chief editor" || lower === "admin") {
+    return { label: "Executive", tone: "board" };
+  }
+
+  if (pos.length <= 12) {
+    return { label: pos, tone: "board" };
+  }
+
+  return { label: "Executive", tone: "board" };
+}
+
+function PositionPill({ badge, size = "sm" }) {
+  if (!badge) return null;
+
+  const toneClasses = {
+    president:
+      "bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300",
+    vp:
+      "bg-indigo-500/12 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
+    manager:
+      "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
+    board:
+      "bg-violet-500/12 border-violet-500/30 text-violet-700 dark:text-violet-300",
+  };
+
+  return (
+    <span
+      className={`font-semibold rounded-full border tracking-wide shrink-0 ${
+        size === "xs" ? "text-[9.5px] px-1.5 py-0.5" : "text-[10px] px-2 py-0.5"
+      } ${toneClasses[badge.tone] || toneClasses.board}`}
+    >
+      {badge.label}
+    </span>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    Avatar & Identity Helpers
 ───────────────────────────────────────────────────────────────────────────── */
 const getInitials = (name) => {
@@ -168,7 +277,7 @@ function ChannelAvatar({ channel, size = "md" }) {
     );
   }
 
-  const name = channel?.name || "User";
+  const name = channel?.name || "Member";
   const charCode = name.charCodeAt(0) + name.length;
   const colorScheme = AVATAR_COLOR_PALETTES[charCode % AVATAR_COLOR_PALETTES.length];
 
@@ -187,7 +296,6 @@ function ChannelAvatar({ channel, size = "md" }) {
 function renderMessageContent(content) {
   if (!content) return null;
 
-  // Regex to detect image URLs (standard image extensions or Supabase storage paths)
   const urlRegex = /(https?:\/\/[^\s]+?(?:\.(?:png|jpe?g|webp|gif|svg)|supabase\.co\/storage\/[^\s]+)(\?[^\s]*)?)/gi;
   const matches = content.match(urlRegex);
 
@@ -276,13 +384,16 @@ const formatDateDivider = (timestamp) => {
 };
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Message Detail & Status Modal
+   Message Detail & Status Modal (Privacy-First: Never Exposes ST ID)
 ───────────────────────────────────────────────────────────────────────────── */
 function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus }) {
-  const isStaff = Boolean(isAdmin || session?.role === "admin" || session?.role === "editor");
   const [replyText, setReplyText] = useState("");
   const isReceiver = msg.receiver_st_id === session.stId;
   const isMine = msg.sender_st_id === session.stId;
+  const senderDisplayName =
+    msg.sender?.preferred_name || msg.sender?.name || "Society Member";
+  const senderLevel = formatLevelLabel(msg.sender?.level);
+  const senderBadge = getShortPositionBadge(msg.sender?.st_position);
 
   const handleSend = () => {
     if (!replyText.trim()) return;
@@ -302,13 +413,14 @@ function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus 
       >
         <div className="flex justify-between items-start border-b border-slate-100 dark:border-[#23252a] pb-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-[15px] text-slate-900 dark:text-white">
-                {isMine ? "You" : msg.sender?.name || (isStaff ? msg.sender_st_id : "Society Member")}
+                {isMine ? "You" : senderDisplayName}
               </span>
-              {isStaff && msg.sender_st_id && (
-                <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] px-2 py-0.5 rounded-md">
-                  {msg.sender_st_id}
+              {!isMine && <PositionPill badge={senderBadge} size="xs" />}
+              {!isMine && senderLevel && (
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] px-2 py-0.5 rounded-full">
+                  {senderLevel}
                 </span>
               )}
             </div>
@@ -369,11 +481,85 @@ function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus 
           <button
             onClick={handleSend}
             disabled={!replyText.trim()}
-            className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#e4f222] dark:hover:bg-[#d6e41b] dark:text-[#08090a] font-medium rounded-xl px-4 py-2 text-[12.5px] transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
+            className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] font-medium rounded-xl px-4 py-2 text-[12.5px] transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Reply</span>
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Sidebar Conversation Row (Shows ONLY Avatar, Name, Level & Short Position)
+───────────────────────────────────────────────────────────────────────────── */
+function ConversationRow({ ch, isSelected, pending, onSelect }) {
+  return (
+    <div
+      onClick={onSelect}
+      className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
+        isSelected
+          ? "bg-slate-100/95 dark:bg-[#161718] text-slate-900 dark:text-white shadow-2xs"
+          : "hover:bg-slate-50 dark:hover:bg-[#161718]/60 text-slate-700 dark:text-zinc-300"
+      }`}
+    >
+      {/* Active Accent Indicator */}
+      {isSelected && (
+        <div className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#2563eb] dark:bg-[#3b82f6]" />
+      )}
+
+      <ChannelAvatar channel={ch} size="md" />
+
+      {/* Channel Info */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-1.5 mb-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h3
+              className={`text-[13px] truncate ${
+                isSelected
+                  ? "text-slate-950 dark:text-white font-semibold"
+                  : "text-slate-800 dark:text-zinc-200 font-medium"
+              }`}
+            >
+              {ch.name}
+            </h3>
+            {ch.isBroadcast ? (
+              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 uppercase tracking-wider shrink-0">
+                Public
+              </span>
+            ) : (
+              <PositionPill badge={ch.positionBadge} size="xs" />
+            )}
+          </div>
+
+          {ch.lastTime > 0 && (
+            <span className="text-[10.5px] text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0 font-normal">
+              {formatSidebarTime(ch.lastTime)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {!ch.isBroadcast && ch.levelLabel && (
+              <span className="text-[10.5px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-100/90 dark:bg-zinc-800/80 px-1.5 py-0.2 rounded-md shrink-0">
+                {ch.levelLabel}
+              </span>
+            )}
+            <p className="text-[11.5px] text-slate-500 dark:text-zinc-400 truncate leading-snug font-normal">
+              {ch.lastSnippet ||
+                (ch.isBroadcast ? "Society broadcast channel" : "")}
+            </p>
+          </div>
+
+          {/* Pending Indicator Badge */}
+          {pending > 0 && (
+            <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-2xs">
+              {pending}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -391,12 +577,12 @@ export default function Messages({ isAdmin, session, theme, role }) {
       role === "admin" ||
       role === "editor"
   );
-  const [channels, setChannels] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("all"); // 'all' | 'broadcast' | 'staff' | 'members' | 'pending'
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
+  // Smart society-aligned categories: 'all' | 'my_team' | 'vps' | 'managers' | 'other_teams' | 'broadcast' | 'pending'
+  const [activeTab, setActiveTab] = useState("all");
+  const [selectedOtherFunction, setSelectedOtherFunction] = useState("all");
+  const [myFunction, setMyFunction] = useState("");
   const [loadingChannels, setLoadingChannels] = useState(true);
   const [selectedChannel, setSelectedChannel] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -407,7 +593,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
   const [pendingCounts, setPendingCounts] = useState({});
   const [hasMoreMsgs, setHasMoreMsgs] = useState(false);
   const [loadingMoreMsgs, setLoadingMoreMsgs] = useState(false);
-  const [copiedStId, setCopiedStId] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
   const [isChatSearchOpen, setIsChatSearchOpen] = useState(false);
   const [msgStatusFilter, setMsgStatusFilter] = useState("all"); // 'all' | 'pending' | 'done'
@@ -416,12 +601,9 @@ export default function Messages({ isAdmin, session, theme, role }) {
   const messagesEndRef = useRef(null);
   const msgListRef = useRef(null);
   const fetchChannelsRef = useRef(null);
-  const pageRef = useRef(0);
-
-  pageRef.current = page;
 
   useEffect(() => {
-    const h = setTimeout(() => setDebouncedSearch(searchQuery), 250);
+    const h = setTimeout(() => setDebouncedSearch(searchQuery), 200);
     return () => clearTimeout(h);
   }, [searchQuery]);
 
@@ -442,126 +624,135 @@ export default function Messages({ isAdmin, session, theme, role }) {
     setPendingCounts(counts);
   };
 
-  const fetchChannels = async (pageNum, isLoadMore = false) => {
+  const fetchChannels = async () => {
     if (!session.stId) return;
     setLoadingChannels(true);
 
-    const { data: recentMessages } = await supabase
-      .from("messages")
-      .select("sender_st_id, receiver_st_id, created_at, content")
-      .or(`sender_st_id.eq.${session.stId},receiver_st_id.eq.${session.stId}`)
-      .order("created_at", { ascending: false });
+    // Fetch recent messages + minimal safe member directory fields in parallel
+    // Privacy: NEVER query mobile_number, email, or linkedin_url here
+    const [recentRes, membersRes] = await Promise.all([
+      supabase
+        .from("messages")
+        .select("sender_st_id, receiver_st_id, created_at, content")
+        .or(`sender_st_id.eq.${session.stId},receiver_st_id.eq.${session.stId}`)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("members")
+        .select("st_id, name, preferred_name, level, st_position, member_function, profile_image_url")
+        .order("name", { ascending: true }),
+    ]);
+
+    const recentMessages = recentRes.data || [];
+    const membersData = membersRes.data || [];
+
+    // Resolve current user's own function so we can group My Function vs Other Functions
+    const meRecord = membersData.find(
+      (m) => (m.st_id || "").toLowerCase() === (session.stId || "").toLowerCase()
+    );
+    const resolvedMyFunction = normalizeMemberFunction(meRecord?.member_function || "");
+    setMyFunction(resolvedMyFunction);
 
     const lastMessageTimeMap = {};
     const lastMessageContentMap = {};
     let broadcastTime = 0;
     let broadcastSnippet = "";
 
-    if (recentMessages) {
-      for (const msg of recentMessages) {
-        if (msg.receiver_st_id === null) {
-          if (!broadcastTime) {
-            broadcastTime = new Date(msg.created_at).getTime();
-            broadcastSnippet = msg.content;
-          }
-        } else {
-          const partnerId = msg.sender_st_id === session.stId ? msg.receiver_st_id : msg.sender_st_id;
-          if (partnerId && !lastMessageTimeMap[partnerId]) {
-            lastMessageTimeMap[partnerId] = new Date(msg.created_at).getTime();
-            lastMessageContentMap[partnerId] = msg.content;
-          }
+    for (const msg of recentMessages) {
+      if (msg.receiver_st_id === null) {
+        if (!broadcastTime) {
+          broadcastTime = new Date(msg.created_at).getTime();
+          broadcastSnippet = msg.content;
+        }
+      } else {
+        const partnerId =
+          msg.sender_st_id === session.stId ? msg.receiver_st_id : msg.sender_st_id;
+        if (partnerId && !lastMessageTimeMap[partnerId]) {
+          lastMessageTimeMap[partnerId] = new Date(msg.created_at).getTime();
+          lastMessageContentMap[partnerId] = msg.content;
         }
       }
     }
 
-    let loadedChannels = [];
+    const broadcastChannel = {
+      id: "broadcast",
+      name: "Society Announcements",
+      type: "broadcast",
+      isBroadcast: true,
+      lastTime: broadcastTime,
+      lastSnippet: broadcastSnippet,
+    };
 
-    // 1. Broadcast Channel (always present)
-    const matchesBroadcast =
-      !debouncedSearch ||
-      "society announcements broadcast public".includes(debouncedSearch.toLowerCase()) ||
-      "announcements".includes(debouncedSearch.toLowerCase());
+    // Build member-to-member contact channels for all approved society members (excluding self)
+    const memberChannels = [];
+    const seenIds = new Set();
 
-    if (matchesBroadcast) {
-      loadedChannels.push({
-        id: "broadcast",
-        name: "Society Announcements",
-        type: "broadcast",
-        isBroadcast: true,
-        lastTime: broadcastTime,
-        lastSnippet: broadcastSnippet,
+    for (const m of membersData) {
+      if (!m.st_id) continue;
+      if (m.st_id.toLowerCase() === session.stId.toLowerCase()) continue;
+      if (seenIds.has(m.st_id)) continue;
+      if ((m.st_position || "").toLowerCase() === "pending review") continue;
+
+      seenIds.add(m.st_id);
+
+      const displayName = (m.preferred_name || m.name || "Member").trim();
+      const normFn = normalizeMemberFunction(m.member_function);
+      const tiers = classifyMemberPositionTiers(m);
+      const positionBadge = getShortPositionBadge(m.st_position);
+      const levelLabel = formatLevelLabel(m.level);
+
+      const isMyFunction = Boolean(
+        resolvedMyFunction && normFn && normFn === resolvedMyFunction
+      );
+      const isOtherFunction = Boolean(
+        normFn && (!resolvedMyFunction || normFn !== resolvedMyFunction)
+      );
+      const isVPOrBoard = tiers.includes("vp") || tiers.includes("top_board");
+      const isManager = tiers.includes("manager");
+
+      memberChannels.push({
+        id: m.st_id,
+        name: displayName,
+        fullName: (m.name || "").trim(),
+        level: m.level,
+        levelLabel,
+        positionBadge,
+        normalizedFunction: normFn,
+        tiers,
+        isMyFunction,
+        isOtherFunction,
+        isVPOrBoard,
+        isManager,
+        type: "member",
+        avatar: m.profile_image_url,
+        isBroadcast: false,
+        lastTime: lastMessageTimeMap[m.st_id] || 0,
+        lastSnippet: lastMessageContentMap[m.st_id] || "",
       });
     }
 
-    // 2. Members or Staff Channels
-    let list = [];
-    if (isAdmin) {
-      // Staff/Admin sees society members
-      let query = supabase.from("members").select("st_id, name, profile_image_url");
-      if (debouncedSearch) query = query.ilike("name", `%${debouncedSearch}%`);
-      const { data: members, error } = await query;
-      if (!error && members) {
-        list = members.map((m) => ({
-          id: m.st_id,
-          name: m.name,
-          st_id: m.st_id,
-          type: "member",
-          avatar: m.profile_image_url,
-          isBroadcast: false,
-          lastTime: lastMessageTimeMap[m.st_id] || 0,
-          lastSnippet: lastMessageContentMap[m.st_id] || "",
-        }));
-      }
-    } else {
-      // Member sees Committee / Staff
-      let query = supabase
-        .from("profiles")
-        .select("st_id, full_name, role, members(profile_image_url)")
-        .in("role", ["admin", "editor"])
-        .not("st_id", "is", null);
+    // Sort: recent conversations first, then President/VPs, then Managers, then alphabetically
+    const getPriorityRank = (ch) => {
+      if (ch.positionBadge?.tone === "president") return 1;
+      if (ch.positionBadge?.tone === "board") return 2;
+      if (ch.positionBadge?.tone === "vp") return 3;
+      if (ch.positionBadge?.tone === "manager") return 4;
+      return 5;
+    };
 
-      if (debouncedSearch) query = query.ilike("full_name", `%${debouncedSearch}%`);
-      const { data: staffProfiles, error } = await query;
-      if (!error && staffProfiles) {
-        const seenIds = new Set();
-        const uniqueStaff = [];
-        for (const s of staffProfiles) {
-          if (!seenIds.has(s.st_id)) {
-            seenIds.add(s.st_id);
-            uniqueStaff.push(s);
-          }
-        }
-        list = uniqueStaff.map((s) => ({
-          id: s.st_id,
-          name: s.full_name,
-          st_id: s.st_id,
-          roleTag: s.role,
-          type: "staff",
-          avatar: s.members?.profile_image_url,
-          isBroadcast: false,
-          lastTime: lastMessageTimeMap[s.st_id] || 0,
-          lastSnippet: lastMessageContentMap[s.st_id] || "",
-        }));
-      }
-    }
-
-    loadedChannels = [...loadedChannels, ...list];
-    loadedChannels.sort((a, b) => {
-      const tA = a.id === "broadcast" ? broadcastTime : lastMessageTimeMap[a.id] || 0;
-      const tB = b.id === "broadcast" ? broadcastTime : lastMessageTimeMap[b.id] || 0;
-      if (tA !== tB) return tB - tA;
+    memberChannels.sort((a, b) => {
+      if (a.lastTime !== b.lastTime) return b.lastTime - a.lastTime;
+      const rankDiff = getPriorityRank(a) - getPriorityRank(b);
+      if (rankDiff !== 0) return rankDiff;
       return a.name.localeCompare(b.name);
     });
 
-    const PAGE_SIZE = 14;
-    const end = (pageNum + 1) * PAGE_SIZE;
+    const loadedChannels = [broadcastChannel, ...memberChannels];
     setAllChannels(loadedChannels);
-    setChannels(loadedChannels.slice(0, end));
-    setHasMore(end < loadedChannels.length);
 
-    if (pageNum === 0 && !selectedChannel && loadedChannels.length > 0) {
-      setSelectedChannel(loadedChannels[0].id);
-    }
+    setSelectedChannel((prev) => {
+      if (prev && loadedChannels.some((c) => c.id === prev)) return prev;
+      return loadedChannels.length > 0 ? loadedChannels[0].id : null;
+    });
     setLoadingChannels(false);
   };
 
@@ -569,20 +760,10 @@ export default function Messages({ isAdmin, session, theme, role }) {
 
   useEffect(() => {
     if (session.stId) {
-      setPage(0);
-      fetchChannels(0, false);
+      fetchChannels();
       fetchPendingCounts();
     }
-  }, [isAdmin, session.stId, debouncedSearch]);
-
-  const handleLoadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    const PAGE_SIZE = 14;
-    const end = (nextPage + 1) * PAGE_SIZE;
-    setChannels(allChannels.slice(0, end));
-    setHasMore(end < allChannels.length);
-  };
+  }, [session.stId]);
 
   const MSG_PAGE = 25;
 
@@ -590,7 +771,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
     let q = supabase
       .from("messages")
       .select(
-        `id, content, created_at, sender_st_id, receiver_st_id, status, sender:sender_st_id (name, profile_image_url)`
+        `id, content, created_at, sender_st_id, receiver_st_id, status, sender:sender_st_id (name, preferred_name, level, st_position, profile_image_url)`
       );
 
     if (selectedChannel === "broadcast") {
@@ -671,14 +852,14 @@ export default function Messages({ isAdmin, session, theme, role }) {
         if (belongs) {
           supabase
             .from("members")
-            .select("name, profile_image_url")
+            .select("name, preferred_name, level, st_position, profile_image_url")
             .eq("st_id", newMsg.sender_st_id)
             .maybeSingle()
             .then(({ data }) => {
               if (isMounted) {
                 setMessages((prev) => [
                   ...prev,
-                  { ...newMsg, sender: data || { name: newMsg.sender_st_id } },
+                  { ...newMsg, sender: data || { name: "Society Member" } },
                 ]);
                 scrollToBottom();
               }
@@ -690,14 +871,16 @@ export default function Messages({ isAdmin, session, theme, role }) {
           newMsg.receiver_st_id === session.stId ||
           newMsg.receiver_st_id === null
         ) {
-          fetchChannelsRef.current?.(pageRef.current, false);
+          fetchChannelsRef.current?.();
           fetchPendingCounts();
         }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
         const updated = payload.new;
         if (isMounted) {
-          setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, status: updated.status } : m)));
+          setMessages((prev) =>
+            prev.map((m) => (m.id === updated.id ? { ...m, status: updated.status } : m))
+          );
           fetchPendingCounts();
         }
       })
@@ -717,7 +900,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
     if (e) e.preventDefault();
     const text = overrideText ?? newMessage;
     if (!text.trim() || !session.stId) return;
-    if (!isAdmin && selectedChannel === "broadcast") {
+    if (!isStaff && selectedChannel === "broadcast") {
       alert("Only society staff can broadcast announcements.");
       return;
     }
@@ -735,7 +918,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
     if (error) {
       alert("Failed to send message: " + error.message);
     } else {
-      fetchChannels(page, false);
+      fetchChannels();
       fetchPendingCounts();
     }
   };
@@ -751,30 +934,143 @@ export default function Messages({ isAdmin, session, theme, role }) {
     }
   };
 
-  const handleCopyStId = (stId) => {
-    if (!stId) return;
-    navigator.clipboard.writeText(stId);
-    setCopiedStId(true);
-    setTimeout(() => setCopiedStId(false), 1800);
-  };
-
   const activeChannelObj = allChannels.find((c) => c.id === selectedChannel);
-
-  // Filter channels according to category tabs
-  const filteredChannels = useMemo(() => {
-    const source = activeTab === "all" ? channels : allChannels;
-    return source.filter((ch) => {
-      if (activeTab === "broadcast") return ch.isBroadcast;
-      if (activeTab === "staff") return ch.type === "staff";
-      if (activeTab === "members") return ch.type === "member";
-      if (activeTab === "pending") return (pendingCounts[ch.id] || 0) > 0;
-      return true;
-    });
-  }, [channels, allChannels, activeTab, pendingCounts]);
 
   const totalPendingQueries = useMemo(() => {
     return Object.values(pendingCounts).reduce((acc, curr) => acc + curr, 0);
   }, [pendingCounts]);
+
+  // Available "other" functions for quick sub-filtering under Other Teams
+  const otherFunctionList = useMemo(() => {
+    const fnSet = new Set(
+      OFFICIAL_FUNCTIONAL_TEAMS.filter((fn) => fn !== myFunction)
+    );
+    allChannels.forEach((ch) => {
+      if (!ch.isBroadcast && ch.isOtherFunction && ch.normalizedFunction) {
+        fnSet.add(ch.normalizedFunction);
+      }
+    });
+    return Array.from(fnSet);
+  }, [allChannels, myFunction]);
+
+  // Category counts for intuitive navigation
+  const categoryCounts = useMemo(() => {
+    let myTeam = 0;
+    let vps = 0;
+    let managers = 0;
+    let otherTeams = 0;
+
+    for (const ch of allChannels) {
+      if (ch.isBroadcast) continue;
+      if (ch.isMyFunction) myTeam++;
+      if (ch.isVPOrBoard) vps++;
+      if (ch.isManager) managers++;
+      if (ch.isOtherFunction) otherTeams++;
+    }
+
+    return { myTeam, vps, managers, otherTeams };
+  }, [allChannels]);
+
+  // Apply search + active category tab (never searching st_id)
+  const filteredChannels = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+
+    return allChannels.filter((ch) => {
+      // 1. Search filter (Name, Level, Short Position, Function)
+      if (q) {
+        if (ch.isBroadcast) {
+          const matchesBroadcast =
+            "society announcements broadcast public".includes(q);
+          if (!matchesBroadcast) return false;
+        } else {
+          const haystack = [
+            ch.name,
+            ch.fullName,
+            ch.levelLabel,
+            ch.level ? `l${ch.level}` : "",
+            ch.positionBadge?.label || "",
+            ch.normalizedFunction || "",
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+      }
+
+      // 2. Category tab filter
+      if (activeTab === "broadcast") return ch.isBroadcast;
+      if (activeTab === "my_team") return !ch.isBroadcast && ch.isMyFunction;
+      if (activeTab === "vps") return !ch.isBroadcast && ch.isVPOrBoard;
+      if (activeTab === "managers") return !ch.isBroadcast && ch.isManager;
+      if (activeTab === "other_teams") {
+        if (ch.isBroadcast || !ch.isOtherFunction) return false;
+        if (selectedOtherFunction !== "all") {
+          return ch.normalizedFunction === selectedOtherFunction;
+        }
+        return true;
+      }
+      if (activeTab === "pending") return !ch.isBroadcast && (pendingCounts[ch.id] || 0) > 0;
+      return true;
+    });
+  }, [allChannels, debouncedSearch, activeTab, selectedOtherFunction, pendingCounts]);
+
+  // Smart structured sections when viewing "All" without a search query
+  const groupedSections = useMemo(() => {
+    if (activeTab !== "all" || debouncedSearch.trim()) return null;
+
+    const broadcast = [];
+    const recent = [];
+    const myTeam = [];
+    const vpsAndBoard = [];
+    const managers = [];
+    const otherMembers = [];
+
+    for (const ch of filteredChannels) {
+      if (ch.isBroadcast) {
+        broadcast.push(ch);
+        continue;
+      }
+      if (ch.lastTime > 0 || (pendingCounts[ch.id] || 0) > 0) {
+        recent.push(ch);
+        continue;
+      }
+      if (ch.isMyFunction) {
+        myTeam.push(ch);
+      } else if (ch.isVPOrBoard) {
+        vpsAndBoard.push(ch);
+      } else if (ch.isManager) {
+        managers.push(ch);
+      } else {
+        otherMembers.push(ch);
+      }
+    }
+
+    const sections = [];
+    if (broadcast.length > 0) {
+      sections.push({ id: "broadcast", title: "Announcements", items: broadcast });
+    }
+    if (recent.length > 0) {
+      sections.push({ id: "recent", title: "Recent Chats", items: recent });
+    }
+    if (myTeam.length > 0) {
+      sections.push({
+        id: "my_team",
+        title: myFunction ? `My Function · ${getShortFunctionLabel(myFunction)}` : "My Function",
+        items: myTeam,
+      });
+    }
+    if (vpsAndBoard.length > 0) {
+      sections.push({ id: "vps", title: "VPs & Leadership", items: vpsAndBoard });
+    }
+    if (managers.length > 0) {
+      sections.push({ id: "managers", title: "Managers", items: managers });
+    }
+    if (otherMembers.length > 0) {
+      sections.push({ id: "others", title: "Other Functions & Members", items: otherMembers });
+    }
+
+    return sections;
+  }, [filteredChannels, activeTab, debouncedSearch, pendingCounts, myFunction]);
 
   // Filter messages in chat view if user searches or selects status
   const visibleMessages = useMemo(() => {
@@ -794,14 +1090,31 @@ export default function Messages({ isAdmin, session, theme, role }) {
           <div className="w-13 h-13 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-500">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-[18px] font-semibold text-slate-900 dark:text-white">Student ID Required</h2>
+          <h2 className="text-[18px] font-semibold text-slate-900 dark:text-white">Account Linking Required</h2>
           <p className="text-[13.5px] text-slate-500 dark:text-zinc-400 leading-relaxed">
-            Your account must be linked with an active Student ID to access the society messaging system.
+            Your account must be linked to an active society member profile to access messaging.
           </p>
         </div>
       </div>
     );
   }
+
+  const sidebarTabs = [
+    { id: "all", label: "All", icon: MessageSquare },
+    ...(myFunction
+      ? [{ id: "my_team", label: "My Function", icon: Users, count: categoryCounts.myTeam }]
+      : []),
+    { id: "vps", label: "VPs & Board", icon: Crown, count: categoryCounts.vps },
+    { id: "managers", label: "Managers", icon: Briefcase, count: categoryCounts.managers },
+    {
+      id: "other_teams",
+      label: myFunction ? "Other Functions" : "Functions",
+      icon: Globe,
+      count: categoryCounts.otherTeams,
+    },
+    { id: "broadcast", label: "Broadcast", icon: Radio },
+    { id: "pending", label: "Pending", icon: Clock, badge: totalPendingQueries },
+  ];
 
   return (
     <div className="messages-page-container bg-slate-50/80 dark:bg-[#08090a] text-slate-800 dark:text-zinc-200 font-sans pb-0 sm:pb-8">
@@ -820,7 +1133,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
         />
       )}
 
-      {/* ── Top Header / Telemetry Bar (Desktop & Tablet only; Mobile uses MobileNav) ── */}
+      {/* ── Top Header / Telemetry Bar (Desktop & Tablet) ── */}
       <div className="hidden sm:block border-b border-slate-200/80 dark:border-[#23252a] bg-white/90 dark:bg-[#0c0c0e]/90 backdrop-blur-md sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -828,13 +1141,19 @@ export default function Messages({ isAdmin, session, theme, role }) {
               <MessageSquare className="w-4 h-4 text-slate-700 dark:text-white" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Direct & Broadcast Comms
+                  Society Messaging
                 </h1>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                  {allChannels.length} channels
+                  {Math.max(0, allChannels.length - 1)} members
                 </span>
+                {myFunction && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                    <Layers className="w-3 h-3" />
+                    {getShortFunctionLabel(myFunction)}
+                  </span>
+                )}
                 {totalPendingQueries > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                     <Clock className="w-3 h-3" />
@@ -849,7 +1168,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => {
-                fetchChannels(0, false);
+                fetchChannels();
                 fetchPendingCounts();
               }}
               title="Refresh messages"
@@ -857,11 +1176,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
-            {isStaff && session.stId && (
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] font-mono text-[11.5px] text-slate-600 dark:text-zinc-300 shadow-2xs">
-                <span className="font-semibold">{session.stId}</span>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -874,213 +1188,193 @@ export default function Messages({ isAdmin, session, theme, role }) {
           }`}
         >
           {/* ═══════════════════════════════════════════════
-              LEFT COLUMN: Channel & Thread Navigation
-              Visible on mobile only when mobileView === "list"
-              Always visible side-by-side on lg: (1024px+)
+              LEFT COLUMN: Structured Society Contacts & Threads
              ═══════════════════════════════════════════════ */}
           <aside
-            className={`messages-sidebar w-full lg:w-80 xl:w-92 bg-white dark:bg-[#0f1011] border-r border-slate-200/80 dark:border-[#23252a] flex flex-col shrink-0 ${
+            className={`messages-sidebar w-full lg:w-84 xl:w-96 bg-white dark:bg-[#0f1011] border-r border-slate-200/80 dark:border-[#23252a] flex flex-col shrink-0 ${
               mobileView === "chat" ? "hidden lg:flex" : "flex"
             }`}
           >
-            {/* Thread Header & Search */}
+            {/* Thread Header, Search & Structured Category Pills */}
             <div className="p-3 sm:p-3.5 border-b border-slate-100 dark:border-[#23252a] space-y-2.5 shrink-0 bg-white dark:bg-[#0f1011]">
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
                   Conversations
                 </span>
                 <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-full">
-                  {filteredChannels.length} active
+                  {filteredChannels.length} shown
                 </span>
               </div>
 
               {/* Search Bar */}
               <div className="relative flex items-center">
-                <Search className="absolute left-3 text-slate-400 dark:text-zinc-500 w-3.5 h-3.5 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={isStaff ? "Search by name or SC number..." : "Search conversations..."}
-                  className="w-full bg-slate-50 dark:bg-[#161718] border border-slate-200/80 dark:border-[#23252a] rounded-xl pl-9 pr-8 py-2 text-[12.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-slate-400/20 dark:focus:ring-white/10 focus:border-slate-300 dark:focus:border-zinc-700 transition-all"
+                  placeholder="Search name, level, VP, manager..."
+                  className="w-full bg-slate-50 dark:bg-[#161718] border border-slate-200/80 dark:border-[#23252a] rounded-xl pl-3 pr-8 py-2 text-[12.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 dark:focus:border-blue-500/50 transition-all"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
                     className="absolute right-2.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-white p-0.5 rounded-full"
+                    aria-label="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
 
-              {/* Segmented Filter Control: 4 columns grid, fits all mobile & desktop screens with zero scrollbars */}
-              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/90 dark:bg-[#161718] rounded-xl text-center">
-                {[
-                  { id: "all", label: "All" },
-                  { id: "broadcast", label: "Broadcast", icon: Radio },
-                  ...(isAdmin
-                    ? [{ id: "members", label: "Members", icon: Users }]
-                    : [{ id: "staff", label: "Staff", icon: Shield }]),
-                  {
-                    id: "pending",
-                    label: "Pending",
-                    badge: totalPendingQueries,
-                    icon: Clock,
-                  },
-                ].map((tab) => {
+              {/* Structured Society Category Pills (No Truncation, Intuitive Grouping) */}
+              <div className="flex flex-wrap gap-1.5">
+                {sidebarTabs.map((tab) => {
                   const active = activeTab === tab.id;
                   const TabIcon = tab.icon;
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`h-8 rounded-lg text-[11px] sm:text-[11.5px] transition-all duration-150 flex items-center justify-center gap-1 col-span-1 px-1 min-w-0 ${
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        if (tab.id !== "other_teams") {
+                          setSelectedOtherFunction("all");
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] border transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap ${
                         active
-                          ? "bg-white dark:bg-[#23252a] text-slate-900 dark:text-white font-semibold shadow-xs"
-                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white font-normal"
+                          ? "bg-[#2563eb] text-white border-[#2563eb] font-semibold shadow-2xs"
+                          : "bg-slate-50 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 border-slate-200/80 dark:border-[#23252a] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-zinc-700 font-medium"
                       }`}
-                      title={tab.label}
                     >
-                      {TabIcon && <TabIcon className="w-3 h-3 shrink-0 hidden xs:inline sm:inline" />}
-                      <span className="truncate">{tab.label}</span>
-                      {tab.badge > 0 && (
+                      {TabIcon && <TabIcon className="w-3 h-3 shrink-0" />}
+                      <span>{tab.label}</span>
+                      {tab.badge > 0 ? (
                         <span
-                          className={`ml-0.5 text-[9.5px] font-bold px-1 rounded-full shrink-0 ${
+                          className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-full ${
                             active
-                              ? "bg-amber-500 text-white"
+                              ? "bg-white/20 text-white"
                               : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
                           }`}
                         >
                           {tab.badge}
                         </span>
-                      )}
+                      ) : tab.count > 0 ? (
+                        <span
+                          className={`text-[10px] ${
+                            active ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Thread List */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {filteredChannels.map((ch) => {
-                const pending = ch.isBroadcast ? 0 : pendingCounts[ch.id] || 0;
-                const isSelected = selectedChannel === ch.id;
-
-                return (
-                  <div
-                    key={ch.id}
-                    onClick={() => {
-                      setSelectedChannel(ch.id);
-                      setMobileView("chat");
-                    }}
-                    className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
-                      isSelected
-                        ? "bg-slate-100/90 dark:bg-[#161718] text-slate-900 dark:text-white shadow-2xs font-medium"
-                        : "hover:bg-slate-50 dark:hover:bg-[#161718]/60 text-slate-700 dark:text-zinc-300"
+              {/* Sub-filter Strip when browsing Other Functions */}
+              {activeTab === "other_teams" && otherFunctionList.length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100 dark:border-[#1c1e22]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOtherFunction("all")}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors ${
+                      selectedOtherFunction === "all"
+                        ? "bg-slate-900 text-white dark:bg-zinc-200 dark:text-zinc-950"
+                        : "bg-slate-100 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
-                    {/* Active Accent Indicator */}
-                    {isSelected && (
-                      <div className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#0a0a0b] dark:bg-[#e4f222]" />
-                    )}
+                    All Teams
+                  </button>
+                  {otherFunctionList.map((fn) => (
+                    <button
+                      key={fn}
+                      type="button"
+                      onClick={() => setSelectedOtherFunction(fn)}
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors ${
+                        selectedOtherFunction === fn
+                          ? "bg-slate-900 text-white dark:bg-zinc-200 dark:text-zinc-950"
+                          : "bg-slate-100 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {getShortFunctionLabel(fn)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-                    <ChannelAvatar channel={ch} size="md" />
-
-                    {/* Channel Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-center mb-0.5">
-                        <div className="flex items-center gap-1.5 truncate">
-                          <h3
-                            className={`text-[13px] truncate ${
-                              isSelected
-                                ? "text-slate-950 dark:text-white font-semibold"
-                                : "text-slate-800 dark:text-zinc-200 font-medium"
-                            }`}
-                          >
-                            {ch.name}
-                          </h3>
-                          {ch.isBroadcast ? (
-                            <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 uppercase tracking-wider shrink-0">
-                              Public
-                            </span>
-                          ) : ch.roleTag ? (
-                            <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 uppercase tracking-wider shrink-0">
-                              {ch.roleTag}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        {ch.lastTime > 0 && (
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500 whitespace-nowrap ml-1 shrink-0 font-normal">
-                            {formatSidebarTime(ch.lastTime)}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-1.5">
-                        <p className="text-[12px] text-slate-500 dark:text-zinc-400 truncate leading-snug font-normal">
-                          {ch.lastSnippet ||
-                            (ch.isBroadcast
-                              ? "Public broadcast channel"
-                              : isStaff && ch.st_id
-                              ? ch.st_id
-                              : "Direct conversation")}
-                        </p>
-
-                        {/* Pending Indicator Badge */}
-                        {pending > 0 && (
-                          <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white dark:bg-[#e4f222] dark:text-[#08090a] text-[10px] font-bold flex items-center justify-center shrink-0 shadow-2xs">
-                            {pending}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
+            {/* Thread List (Sectioned in All view, flat in focused tabs/search) */}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {loadingChannels ? (
                 <div className="p-8 text-center">
-                  <div className="w-5 h-5 border-2 border-slate-200 dark:border-zinc-700 border-t-slate-800 dark:border-t-[#e4f222] rounded-full animate-spin mx-auto" />
+                  <div className="w-5 h-5 border-2 border-slate-200 dark:border-zinc-700 border-t-[#2563eb] rounded-full animate-spin mx-auto" />
                   <span className="text-[12px] text-slate-400 dark:text-zinc-500 mt-2 block">
                     Loading conversations...
                   </span>
                 </div>
-              ) : hasMore && (
-                <div className="p-2 text-center">
-                  <button
-                    onClick={handleLoadMore}
-                    className="w-full py-2 bg-slate-50 dark:bg-[#161718] hover:bg-slate-100 dark:hover:bg-[#23252a] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white text-[12px] font-medium rounded-xl border border-slate-200 dark:border-[#23252a] transition-colors"
-                  >
-                    Load More Conversations
-                  </button>
-                </div>
-              )}
-
-              {!loadingChannels && filteredChannels.length === 0 && (
+              ) : filteredChannels.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 dark:text-zinc-500 text-[12.5px] space-y-2">
                   <MessageSquareQuote className="w-8 h-8 mx-auto text-slate-300 dark:text-zinc-600" />
-                  <p>No matching conversations found.</p>
+                  <p>No matching contacts or conversations found.</p>
                 </div>
+              ) : groupedSections ? (
+                groupedSections.map((section) => (
+                  <div key={section.id} className="pb-2">
+                    <div className="px-2.5 pt-2 pb-1 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                        {section.title}
+                      </span>
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-600">
+                        {section.items.length}
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      {section.items.map((ch) => (
+                        <ConversationRow
+                          key={ch.id}
+                          ch={ch}
+                          isSelected={selectedChannel === ch.id}
+                          pending={ch.isBroadcast ? 0 : pendingCounts[ch.id] || 0}
+                          onSelect={() => {
+                            setSelectedChannel(ch.id);
+                            setMobileView("chat");
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                filteredChannels.map((ch) => (
+                  <ConversationRow
+                    key={ch.id}
+                    ch={ch}
+                    isSelected={selectedChannel === ch.id}
+                    pending={ch.isBroadcast ? 0 : pendingCounts[ch.id] || 0}
+                    onSelect={() => {
+                      setSelectedChannel(ch.id);
+                      setMobileView("chat");
+                    }}
+                  />
+                ))
               )}
             </div>
           </aside>
 
           {/* ═══════════════════════════════════════════════
               RIGHT COLUMN: Main Chat & Message Stream Area
-              Visible on mobile only when mobileView === "chat"
-              Always visible side-by-side on lg: (1024px+)
              ═══════════════════════════════════════════════ */}
           <section
             className={`messages-chat flex-1 flex flex-col bg-slate-50/50 dark:bg-[#08090a] min-w-0 min-h-0 ${
               mobileView === "list" ? "hidden lg:flex" : "flex"
             }`}
           >
-            {/* ── Chat Header ── */}
+            {/* ── Chat Header (Privacy-First: Avatar, Name, Short Position & Level ONLY) ── */}
             <div className="h-14 sm:h-16 px-3 sm:px-6 border-b border-slate-200/80 dark:border-[#23252a] flex items-center justify-between shrink-0 bg-white/95 dark:bg-[#0f1011]/95 backdrop-blur-md z-10">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                {/* Mobile Back Button: Returns to Conversation List */}
+                {/* Mobile Back Button */}
                 <button
                   onClick={() => setMobileView("list")}
                   className="messages-back-btn lg:hidden p-1.5 -ml-1 text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#161718] transition-colors flex items-center gap-1"
@@ -1101,36 +1395,16 @@ export default function Messages({ isAdmin, session, theme, role }) {
                       <span className="text-[9px] sm:text-[9.5px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 uppercase tracking-wide shrink-0">
                         Public
                       </span>
-                    ) : activeChannelObj?.roleTag ? (
-                      <span className="text-[9px] sm:text-[9.5px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 uppercase tracking-wide shrink-0">
-                        {activeChannelObj.roleTag}
-                      </span>
-                    ) : null}
+                    ) : (
+                      <PositionPill badge={activeChannelObj?.positionBadge} size="sm" />
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 text-[11px] sm:text-[12px] text-slate-500 dark:text-zinc-400 truncate">
                     {activeChannelObj?.isBroadcast ? (
-                      <span className="truncate">Public Broadcast to all members</span>
-                    ) : isStaff ? (
-                      <>
-                        <span className="font-mono text-slate-800 dark:text-zinc-200 font-medium shrink-0">
-                          {activeChannelObj?.st_id || activeChannelObj?.id || "—"}
-                        </span>
-                        {activeChannelObj?.st_id && (
-                          <button
-                            onClick={() => handleCopyStId(activeChannelObj.st_id)}
-                            title="Copy SC Number"
-                            className="inline-flex items-center gap-1 text-[10.5px] px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                          >
-                            {copiedStId ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                            <span className="hidden sm:inline">{copiedStId ? "Copied" : "Copy"}</span>
-                          </button>
-                        )}
-                      </>
+                      <span className="truncate">Public broadcast to all society members</span>
+                    ) : activeChannelObj?.levelLabel ? (
+                      <span className="truncate">{activeChannelObj.levelLabel}</span>
                     ) : (
                       <span className="truncate">Direct conversation</span>
                     )}
@@ -1140,7 +1414,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
 
               {/* Utility Actions */}
               <div className="flex items-center gap-1.5 sm:gap-2 text-slate-500 dark:text-zinc-400 shrink-0">
-                {/* Search In Chat Toggle */}
                 <button
                   onClick={() => setIsChatSearchOpen((v) => !v)}
                   title="Search in this conversation"
@@ -1153,7 +1426,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
                   <Search className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Filter by status dropdown/pill */}
                 {!activeChannelObj?.isBroadcast && (
                   <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a]">
                     <button
@@ -1205,7 +1477,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
 
             {/* ── Message History Stream Container ── */}
             <div ref={msgListRef} className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 flex flex-col gap-3.5">
-              {/* Load Older Messages */}
               {hasMoreMsgs && (
                 <div className="text-center pb-2">
                   <button
@@ -1230,7 +1501,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
                     <p className="text-[12.5px] text-slate-400 dark:text-zinc-500 mt-1 max-w-sm">
                       {selectedChannel === "broadcast"
                         ? "Society-wide announcements will appear here."
-                        : `Send a query or dispatch a note to start chatting with ${activeChannelObj?.name || "this user"}.`}
+                        : `Send a message to start chatting with ${activeChannelObj?.name || "this member"}.`}
                     </p>
                   </div>
                 </div>
@@ -1238,6 +1509,9 @@ export default function Messages({ isAdmin, session, theme, role }) {
                 visibleMessages.map((msg, index) => {
                   const isMine = msg.sender_st_id === session.stId;
                   const isReceiver = msg.receiver_st_id === session.stId;
+                  const senderDisplayName =
+                    msg.sender?.preferred_name || msg.sender?.name || "Society Member";
+                  const senderBadge = getShortPositionBadge(msg.sender?.st_position);
 
                   const currentDateStr = new Date(msg.created_at).toDateString();
                   const prevDateStr =
@@ -1246,7 +1520,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
 
                   return (
                     <div key={msg.id} className="flex flex-col gap-2">
-                      {/* Date Separator */}
                       {showDateDivider && (
                         <div className="relative flex items-center justify-center my-3">
                           <div className="absolute inset-0 flex items-center">
@@ -1258,19 +1531,17 @@ export default function Messages({ isAdmin, session, theme, role }) {
                         </div>
                       )}
 
-                      {/* Bubble Row */}
                       <div
                         className={`flex items-end gap-2 max-w-[92%] sm:max-w-[78%] ${
                           isMine ? "self-end flex-row-reverse" : "self-start"
                         }`}
                       >
-                        {/* Sender Avatar: Displays profile image if available */}
                         {!isMine && (
                           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden shrink-0 mb-1 border border-slate-200/80 dark:border-zinc-700/60 shadow-2xs bg-slate-100 dark:bg-zinc-800">
                             {msg.sender?.profile_image_url ? (
                               <img
                                 src={msg.sender.profile_image_url}
-                                alt={msg.sender?.name || ""}
+                                alt={senderDisplayName}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
@@ -1285,31 +1556,31 @@ export default function Messages({ isAdmin, session, theme, role }) {
                                 msg.sender?.profile_image_url ? "hidden" : "flex"
                               } ${
                                 AVATAR_COLOR_PALETTES[
-                                  ((msg.sender?.name || msg.sender_st_id || "U").charCodeAt(0) +
-                                    (msg.sender_st_id || "").length) %
+                                  (senderDisplayName.charCodeAt(0) + senderDisplayName.length) %
                                     AVATAR_COLOR_PALETTES.length
                                 ]
                               }`}
                             >
-                              {getInitials(msg.sender?.name || msg.sender_st_id)}
+                              {getInitials(senderDisplayName)}
                             </div>
                           </div>
                         )}
 
                         <div className={`flex flex-col gap-1 ${isMine ? "items-end" : "items-start"}`}>
-                          {/* Sender name for received broadcast messages */}
                           {!isMine && selectedChannel === "broadcast" && (
-                            <span className="text-[11px] sm:text-[11.5px] font-semibold text-slate-600 dark:text-zinc-400 px-1">
-                              {msg.sender?.name || (isStaff ? msg.sender_st_id : "Society Staff")}
-                            </span>
+                            <div className="flex items-center gap-1.5 px-1">
+                              <span className="text-[11px] sm:text-[11.5px] font-semibold text-slate-600 dark:text-zinc-400">
+                                {senderDisplayName}
+                              </span>
+                              <PositionPill badge={senderBadge} size="xs" />
+                            </div>
                           )}
 
-                          {/* Bubble Container */}
                           <div
                             onClick={() => setPopupMsg(msg)}
                             className={`px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-[13px] sm:text-[13.5px] leading-relaxed cursor-pointer transition-all duration-150 ${
                               isMine
-                                ? "bg-slate-900 text-white dark:bg-zinc-800 dark:text-zinc-100 rounded-br-xs shadow-xs hover:bg-slate-800 dark:hover:bg-zinc-700"
+                                ? "bg-slate-900 text-white dark:bg-[#2563eb] dark:text-white rounded-br-xs shadow-xs hover:bg-slate-800 dark:hover:bg-[#1d4ed8]"
                                 : selectedChannel === "broadcast"
                                 ? "bg-white dark:bg-[#0f1011] text-slate-900 dark:text-zinc-100 border border-amber-500/30 rounded-bl-xs shadow-xs hover:border-amber-500/50"
                                 : "bg-white dark:bg-[#0f1011] text-slate-800 dark:text-zinc-100 border border-slate-200/90 dark:border-[#23252a] rounded-bl-xs shadow-xs hover:border-slate-300 dark:hover:border-zinc-700"
@@ -1318,7 +1589,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
                             {renderMessageContent(msg.content)}
                           </div>
 
-                          {/* Metadata row: time, tick, and status */}
                           <div
                             className={`flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-slate-400 dark:text-zinc-500 px-1 ${
                               isMine ? "flex-row-reverse" : ""
@@ -1338,7 +1608,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
                             )}
                           </div>
 
-                          {/* Quick 1-Click Status Controls for Receiver or Staff */}
                           {selectedChannel !== "broadcast" && (isReceiver || isAdmin) && (
                             <div className="pt-0.5">
                               <StatusButtons
@@ -1357,16 +1626,16 @@ export default function Messages({ isAdmin, session, theme, role }) {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* ── Bottom Input & Composer (Docked at bottom of screen) ── */}
+            {/* ── Bottom Input & Composer ── */}
             <div className="p-2.5 sm:p-4 bg-white dark:bg-[#0f1011] border-t border-slate-200/80 dark:border-[#23252a] shrink-0 sticky bottom-0 z-10">
-              {!isAdmin && selectedChannel === "broadcast" ? (
+              {!isStaff && selectedChannel === "broadcast" ? (
                 <div className="text-center p-2.5 sm:p-3 text-[12px] sm:text-[12.5px] text-slate-600 dark:text-zinc-400 bg-slate-50 dark:bg-[#161718] rounded-xl border border-slate-200 dark:border-[#23252a]">
-                  📢 Society announcements channel is read-only for members. Only staff can dispatch public notices.
+                  📢 Society announcements channel is read-only for members.
                 </div>
               ) : (
                 <form
                   onSubmit={handleSendMessage}
-                  className="bg-slate-50 dark:bg-[#161718] border border-slate-200/90 dark:border-[#23252a] rounded-xl sm:rounded-2xl p-2 sm:p-2.5 focus-within:ring-2 focus-within:ring-slate-400/20 dark:focus-within:ring-white/10 focus-within:border-slate-300 dark:focus-within:border-zinc-700 transition-all space-y-1.5 shadow-2xs"
+                  className="bg-slate-50 dark:bg-[#161718] border border-slate-200/90 dark:border-[#23252a] rounded-xl sm:rounded-2xl p-2 sm:p-2.5 focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-400 dark:focus-within:border-blue-500/50 transition-all space-y-1.5 shadow-2xs"
                 >
                   <div className="flex items-center gap-2">
                     <input
@@ -1376,29 +1645,27 @@ export default function Messages({ isAdmin, session, theme, role }) {
                       placeholder={
                         selectedChannel === "broadcast"
                           ? "Broadcast a public announcement..."
-                          : `Message ${activeChannelObj?.name || "recipient"}...`
+                          : `Message ${activeChannelObj?.name || "member"}...`
                       }
                       className="w-full bg-transparent text-[13px] sm:text-[13.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none px-2 py-1"
                     />
 
-                    {/* Primary Action Button */}
                     <button
                       type="submit"
                       disabled={!newMessage.trim()}
-                      className="h-8 sm:h-9 px-3.5 sm:px-4 bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#e4f222] dark:hover:bg-[#d6e41b] dark:text-[#08090a] font-medium text-[12.5px] sm:text-[13px] rounded-lg sm:rounded-xl transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
+                      className="h-8 sm:h-9 px-3.5 sm:px-4 bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] font-medium text-[12.5px] sm:text-[13px] rounded-lg sm:rounded-xl transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Send</span>
                     </button>
                   </div>
 
-                  {/* Micro Hint */}
                   <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-zinc-500 px-2 border-t border-slate-200/60 dark:border-[#23252a]/60 pt-1 font-normal">
                     <span>Press ↵ Enter to send</span>
                     <span>
                       {selectedChannel === "broadcast"
                         ? "Public Broadcast"
-                        : "Encrypted Direct Channel"}
+                        : "Direct Message"}
                     </span>
                   </div>
                 </form>

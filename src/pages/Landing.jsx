@@ -84,8 +84,8 @@ export default function Landing({
     <div
       className={`linear-landing min-h-screen font-inter-variable relative overflow-x-hidden transition-colors duration-200 ${
         isDark
-          ? "bg-[#08090a] text-[#d0d6e0] selection:bg-[#e4f222] selection:text-[#08090a]"
-          : "landing-light bg-white text-[#3f3f46] selection:bg-[#6366f1] selection:text-white"
+          ? "bg-[#08090a] text-[#d0d6e0] selection:bg-[#2563eb] selection:text-white"
+          : "landing-light bg-white text-[#3f3f46] selection:bg-[#2563eb] selection:text-white"
       }`}
     >
       {/* ── Fixed Top Navigation Bar ────────────────────────────────────────── */}
@@ -156,7 +156,7 @@ export default function Landing({
                   isDark ? "hover:text-[#ffffff]" : "hover:text-gray-900"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#6366f1]"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]"></span>
                 <span>AI Assistant</span>
               </button>
             )}
@@ -179,16 +179,16 @@ export default function Landing({
                 onClick={onThemeToggle}
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                   isDark
-                    ? "bg-[#161718] border border-[#23252a] text-[#8a8f98] hover:text-white hover:border-[#383b3f]"
-                    : "bg-gray-100 border border-gray-200 text-gray-600 hover:text-gray-900 hover:border-gray-300"
+                    ? "bg-[#161718] border border-[#23252a] text-[#60a5fa] hover:text-[#93c5fd] hover:border-[#3b82f6]/50"
+                    : "bg-blue-50 border border-blue-200 text-[#2563eb] hover:bg-blue-100 hover:border-blue-300"
                 }`}
                 title={isDark ? "Switch to light mode" : "Switch to dark mode"}
                 aria-label="Toggle theme"
               >
                 {isDark ? (
-                  <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+                  <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#60a5fa]" />
                 ) : (
-                  <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-700" />
+                  <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563eb]" />
                 )}
               </button>
             )}
@@ -209,7 +209,7 @@ export default function Landing({
               className={`text-xs sm:text-[13px] px-3 sm:px-4 py-1.5 rounded-[9999px] font-[510] transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isDark
                   ? "linear-btn-pill-white"
-                  : "bg-[#09090b] text-white hover:bg-black shadow-sm"
+                  : "bg-[#2563eb] text-white hover:bg-[#1d4ed8] shadow-sm"
               }`}
             >
               {regEnabled ? "Join Society" : "Member Portal"}
@@ -284,13 +284,13 @@ export default function Landing({
           <div
             className={`inline-flex items-center gap-2 px-3 py-1 rounded-[9999px] text-[12px] font-berkeley-mono mb-6 transition-colors ${
               isDark
-                ? "bg-[#0f1011] border border-[#23252a] text-[#8a8f98]"
-                : "bg-gray-100 border border-gray-200 text-gray-600"
+                ? "bg-[#0f1011] border border-[#3b82f6]/30 text-[#8a8f98]"
+                : "bg-blue-50/80 border border-blue-200/80 text-gray-600"
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full animate-pulse ${
-                isDark ? "bg-[#27a644]" : "bg-[#16a34a]"
+                isDark ? "bg-[#3b82f6]" : "bg-[#2563eb]"
               }`}
             ></span>
             <span className={isDark ? "text-[#d0d6e0]" : "text-gray-900 font-medium"}>
@@ -324,10 +324,10 @@ export default function Landing({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={regEnabled ? handleRegister : handleLogin}
-              className={`px-5 py-2.5 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              className={`px-5 py-2.5 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer hover:-translate-y-[1px] active:translate-y-0 ${
                 isDark
-                  ? "linear-btn-primary"
-                  : "bg-[#09090b] text-white hover:bg-black shadow-sm"
+                  ? "bg-[#2563eb] hover:bg-[#3b82f6] text-white shadow-[0_0_20px_rgba(37,99,235,0.35)]"
+                  : "bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm"
               }`}
             >
               <span>{regEnabled ? "Join Society" : "Member Login"}</span>
@@ -396,8 +396,8 @@ export default function Landing({
                 <div
                   className={`w-10 h-10 rounded-[8px] flex items-center justify-center mb-4 transition-colors ${
                     isDark
-                      ? "bg-[#161718] border border-[#23252a] text-[#e4f222]"
-                      : "bg-amber-50 border border-amber-200 text-amber-600"
+                      ? "bg-[#2563eb]/10 border border-[#3b82f6]/25 text-[#60a5fa]"
+                      : "bg-blue-50 border border-blue-200 text-[#2563eb]"
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">qr_code_scanner</span>
@@ -420,13 +420,13 @@ export default function Landing({
               <div
                 className={`mt-4 pt-3 border-t text-[12px] font-berkeley-mono flex items-center gap-1.5 ${
                   isDark
-                    ? "border-[#161718] text-[#27a644]"
-                    : "border-gray-100 text-[#16a34a]"
+                    ? "border-[#161718] text-[#60a5fa]"
+                    : "border-gray-100 text-[#2563eb]"
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isDark ? "bg-[#27a644]" : "bg-[#16a34a]"
+                    isDark ? "bg-[#3b82f6]" : "bg-[#2563eb]"
                   }`}
                 ></span>
                 Fast contactless check-in
@@ -708,8 +708,8 @@ export default function Landing({
                       <h3
                         className={`text-[17px] font-[510] tracking-[-0.012em] mb-2 transition-colors ${
                           isDark
-                            ? "text-white group-hover:text-white"
-                            : "text-[#09090b] group-hover:text-[#4f46e5]"
+                            ? "text-white group-hover:text-[#60a5fa]"
+                            : "text-[#09090b] group-hover:text-[#2563eb]"
                         }`}
                       >
                         {ev.name}
@@ -808,10 +808,10 @@ export default function Landing({
               {regEnabled ? (
                 <button
                   onClick={handleRegister}
-                  className={`px-5 py-2 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`px-5 py-2 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer hover:-translate-y-[1px] active:translate-y-0 ${
                     isDark
-                      ? "linear-btn-primary"
-                      : "bg-[#09090b] text-white hover:bg-black shadow-sm"
+                      ? "bg-[#2563eb] hover:bg-[#3b82f6] text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]"
+                      : "bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm"
                   }`}
                 >
                   <span>Register for Membership</span>
@@ -820,10 +820,10 @@ export default function Landing({
               ) : (
                 <button
                   onClick={handleLogin}
-                  className={`px-5 py-2 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`px-5 py-2 rounded-[6px] font-[510] text-[14px] flex items-center justify-center gap-2 transition-all cursor-pointer hover:-translate-y-[1px] active:translate-y-0 ${
                     isDark
-                      ? "linear-btn-primary"
-                      : "bg-[#09090b] text-white hover:bg-black shadow-sm"
+                      ? "bg-[#2563eb] hover:bg-[#3b82f6] text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]"
+                      : "bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm"
                   }`}
                 >
                   <span>Login to Portal</span>

@@ -37,6 +37,13 @@ import {
   normalizeFunctionName,
   SkillsAssessmentReview,
 } from "../components/PlacementQuestionnaire";
+import {
+  NotionFilterControl,
+  NotionActiveFilterBar,
+  EMPTY_MEMBER_FILTERS,
+  hasActiveMemberFilters,
+  applyMemberFilters,
+} from "../components/NotionMemberFilter";
 
 const LinkedInIcon = ({ className = "w-3.5 h-3.5" }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -63,6 +70,52 @@ const getInitials = (name) => {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
+const parseLevelQuery = (rawQuery) => {
+  const normalized = (rawQuery || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!normalized) return null;
+
+  if (normalized === "alumni") {
+    return { type: "alumni" };
+  }
+
+  const numericMatch = normalized.match(/^(?:(?:level|lvl|year|l|y)\s*)?(\d+)$/);
+  if (numericMatch) {
+    const level = parseInt(numericMatch[1], 10);
+    if (level >= 1 && level <= 10) {
+      return { type: "exact", level };
+    }
+    return null;
+  }
+
+  const romanMap = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
+  const romanMatch = normalized.match(/^(?:level|lvl|year)\s+(i|ii|iii|iv|v|vi)$/);
+  if (romanMatch) {
+    return { type: "exact", level: romanMap[romanMatch[1]] };
+  }
+
+  return null;
+};
+
+const buildMemberSearchFilter = (searchText) => {
+  const q = searchText.trim();
+  const filters = [
+    `st_id.ilike.%${q}%`,
+    `name.ilike.%${q}%`,
+    `preferred_name.ilike.%${q}%`,
+    `st_position.ilike.%${q}%`,
+    `member_function.ilike.%${q}%`,
+  ];
+
+  const levelQuery = parseLevelQuery(q);
+  if (levelQuery?.type === "exact") {
+    filters.push(`level.eq.${levelQuery.level}`);
+  } else if (levelQuery?.type === "alumni") {
+    filters.push("level.gt.4");
+  }
+
+  return filters.join(",");
 };
 
 function parseCSV(text) {
@@ -178,6 +231,10 @@ export default function Members({ isAdmin = false, theme }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [memberFilters, setMemberFilters] = useState(EMPTY_MEMBER_FILTERS);
+  const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const [focusedFilterRuleId, setFocusedFilterRuleId] = useState(null);
+  const [filterMetaOptions, setFilterMetaOptions] = useState({ functions: [], positions: [] });
   const [modal, setModal] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -478,7 +535,25 @@ export default function Members({ isAdmin = false, theme }) {
     }
   };
 
-  const load = async (pageToLoad = page, searchText = search) => {
+  const loadFilterMetaOptions = async () => {
+    try {
+      const { data } = await supabase.from("members").select("st_position, member_function");
+      if (data) {
+        const functions = Array.from(new Set(data.map((d) => d.member_function).filter(Boolean)));
+        const positions = Array.from(new Set(data.map((d) => d.st_position).filter(Boolean)));
+        setFilterMetaOptions({ functions, positions });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleMemberFiltersChange = (nextFilters) => {
+    setPage(0);
+    setMemberFilters(nextFilters);
+  };
+
+  const load = async (pageToLoad = page, searchText = search, activeFilters = memberFilters) => {
     setLoading(true);
     const from = pageToLoad * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
@@ -541,6 +616,7 @@ export default function Members({ isAdmin = false, theme }) {
         const q = searchText.trim().toLowerCase();
         let filtered = mappedData;
         if (q) {
+          const levelQuery = parseLevelQuery(q);
           filtered = mappedData.filter(
             (m) =>
               (m.st_id || "").toLowerCase().includes(q) ||
@@ -549,8 +625,14 @@ export default function Members({ isAdmin = false, theme }) {
               (m.preferred_name || "").toLowerCase().includes(q) ||
               (m.email || "").toLowerCase().includes(q) ||
               (m.member_function || "").toLowerCase().includes(q) ||
-              (m.membership_status || "").toLowerCase().includes(q)
+              (m.membership_status || "").toLowerCase().includes(q) ||
+              (levelQuery?.type === "exact" && Number(m.level) === levelQuery.level) ||
+              (levelQuery?.type === "alumni" && Number(m.level) > 4)
           );
+        }
+
+        if (hasActiveMemberFilters(activeFilters)) {
+          filtered = applyMemberFilters(filtered, activeFilters);
         }
 
         setMembers(filtered);
@@ -560,28 +642,40 @@ export default function Members({ isAdmin = false, theme }) {
       return;
     }
 
-    let query = supabase.from("members").select("*", { count: "exact" }).order("st_id").range(from, to);
+    const filtersActive = hasActiveMemberFilters(activeFilters);
+    let query = supabase.from("members").select("*", { count: "exact" }).order("st_id");
+    if (!filtersActive) {
+      query = query.range(from, to);
+    }
 
     if (viewFilter === "active") query = query.lte("level", 4);
     else if (viewFilter === "alumni") query = query.gt("level", 4);
 
     const q = searchText.trim();
     if (q) {
-      query = query.or(
-        `st_id.ilike.%${q}%,name.ilike.%${q}%,preferred_name.ilike.%${q}%,st_position.ilike.%${q}%,member_function.ilike.%${q}%`
-      );
+      query = query.or(buildMemberSearchFilter(q));
     }
 
     const { data, count } = await query;
-    setMembers(data || []);
-    setTotal(count || 0);
+    if (filtersActive) {
+      const filtered = applyMemberFilters(data || [], activeFilters);
+      setMembers(filtered.slice(from, to + 1));
+      setTotal(filtered.length);
+    } else {
+      setMembers(data || []);
+      setTotal(count || 0);
+    }
     setLoading(false);
   };
 
   useEffect(() => {
-    load(page, search);
+    loadFilterMetaOptions();
+  }, []);
+
+  useEffect(() => {
+    load(page, search, memberFilters);
     loadEditPermissions();
-  }, [page, search, viewFilter]);
+  }, [page, search, viewFilter, memberFilters]);
 
   const openAdd = () => {
     setForm(EMPTY_FORM);
@@ -722,9 +816,7 @@ export default function Members({ isAdmin = false, theme }) {
 
         const q = search.trim();
         if (q) {
-          query = query.or(
-            `st_id.ilike.%${q}%,name.ilike.%${q}%,preferred_name.ilike.%${q}%,st_position.ilike.%${q}%,member_function.ilike.%${q}%`
-          );
+          query = query.or(buildMemberSearchFilter(q));
         }
 
         const { data, error } = await query;
@@ -733,8 +825,12 @@ export default function Members({ isAdmin = false, theme }) {
           return;
         }
 
+        const filteredExport = hasActiveMemberFilters(memberFilters)
+          ? applyMemberFilters(data || [], memberFilters)
+          : data || [];
+
         headers = ["st_id", "name", "preferred_name", "email", "level", "st_position", "member_function", "mobile_number", "profile_image_url", "linkedin_url"];
-        exportData = (data || []).map((m) => [
+        exportData = filteredExport.map((m) => [
           m.st_id || "",
           m.name || "",
           m.preferred_name || "",
@@ -1504,37 +1600,66 @@ export default function Members({ isAdmin = false, theme }) {
               })}
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full sm:w-64">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setPage(0);
-                  setSearch(e.target.value);
-                }}
-                placeholder="Search by ID, name, function..."
-                className={`w-full rounded-[6px] pl-3 pr-7 py-1 text-[12px] transition-colors font-sans border ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:outline-none focus:border-[#d0d6e0]"
-                    : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 shadow-sm"
-                }`}
+            {/* Notion Filter Button & Search Input */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <NotionFilterControl
+                filterState={memberFilters}
+                onChange={handleMemberFiltersChange}
+                availableFunctions={filterMetaOptions.functions}
+                availablePositions={filterMetaOptions.positions}
+                isDark={isDark}
+                open={filterPopoverOpen}
+                onOpenChange={setFilterPopoverOpen}
+                focusedRuleId={focusedFilterRuleId}
+                onClearFocusedRule={() => setFocusedFilterRuleId(null)}
               />
-              {search && (
-                <button
-                  onClick={() => {
+
+              <div className="relative flex-1 sm:w-64">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
                     setPage(0);
-                    setSearch("");
+                    setSearch(e.target.value);
                   }}
-                  className={`absolute right-2 top-1.5 ${
-                    isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"
+                  placeholder="Search by ID, name, level, function..."
+                  className={`w-full rounded-[6px] pl-3 pr-7 py-1 text-[12px] transition-colors font-sans border ${
+                    isDark
+                      ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:outline-none focus:border-[#d0d6e0]"
+                      : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 shadow-sm"
                   }`}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+                />
+                {search && (
+                  <button
+                    onClick={() => {
+                      setPage(0);
+                      setSearch("");
+                    }}
+                    className={`absolute right-2 top-1.5 ${
+                      isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"
+                    }`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
+
+          {/* Row 3: Notion-style Active Filter Pills Bar */}
+          <NotionActiveFilterBar
+            filterState={memberFilters}
+            onChange={handleMemberFiltersChange}
+            onEditRule={(ruleId) => {
+              setFocusedFilterRuleId(ruleId);
+              setFilterPopoverOpen(true);
+            }}
+            onAddFilter={() => {
+              setFocusedFilterRuleId("__add__");
+              setFilterPopoverOpen(true);
+            }}
+            isDark={isDark}
+          />
         </div>
       </div>
 
@@ -1592,12 +1717,35 @@ export default function Members({ isAdmin = false, theme }) {
                   isDark ? "text-[#8a8f98]" : "text-gray-600"
                 }`}
               >
-                {search
-                  ? `No member records match "${search}". Try clearing search filters.`
+                {search || hasActiveMemberFilters(memberFilters)
+                  ? `No member records match your current ${
+                      search && hasActiveMemberFilters(memberFilters)
+                        ? "search and filter"
+                        : search
+                        ? `search "${search}"`
+                        : "filter"
+                    } criteria.`
                   : viewFilter === "pending"
                   ? "No registrations currently awaiting staff approval."
                   : "No registered members found in this view."}
               </p>
+              {(search || hasActiveMemberFilters(memberFilters)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(0);
+                    setSearch("");
+                    setMemberFilters(EMPTY_MEMBER_FILTERS);
+                  }}
+                  className={`mt-2 px-3 py-1 rounded-[6px] border font-berkeley-mono text-[11px] transition-colors ${
+                    isDark
+                      ? "bg-[#161718] border-[#23252a] text-[#93c5fd] hover:bg-[#23252a] hover:text-white"
+                      : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                  }`}
+                >
+                  Clear search & filters
+                </button>
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
