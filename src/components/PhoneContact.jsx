@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Phone, MessageSquare, X } from "lucide-react";
 
 export default function PhoneContact({ phone }) {
   const [showModal, setShowModal] = useState(false);
@@ -37,12 +38,14 @@ export default function PhoneContact({ phone }) {
         >
           <div className="contact-choice-card">
             <div className="contact-choice-header">
-              <h3 className="contact-choice-title">Contact Options</h3>
+              <h3 className="contact-choice-title">Contact options</h3>
               <button
+                type="button"
                 className="contact-choice-close"
                 onClick={() => setShowModal(false)}
+                aria-label="Close contact options"
               >
-                ×
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
             <div className="contact-choice-body">
@@ -51,8 +54,8 @@ export default function PhoneContact({ phone }) {
                 className="contact-choice-btn call"
                 onClick={() => setShowModal(false)}
               >
-                <span>📞</span>
-                <span>Call Phone</span>
+                <Phone className="w-4 h-4" strokeWidth={1.5} />
+                <span>Call phone</span>
               </a>
               <a
                 href={getWhatsAppLink(phone)}
@@ -61,8 +64,8 @@ export default function PhoneContact({ phone }) {
                 className="contact-choice-btn whatsapp"
                 onClick={() => setShowModal(false)}
               >
-                <span>💬</span>
-                <span>WhatsApp Message</span>
+                <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
+                <span>WhatsApp message</span>
               </a>
             </div>
           </div>

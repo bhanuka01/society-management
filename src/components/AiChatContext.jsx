@@ -3,10 +3,9 @@ import { getAssistantReply } from "../lib/chatAssistant";
 
 const AiChatContext = createContext(null);
 
-const STORAGE_KEY = "adss_ai_assistant_history_v1";
+const STORAGE_KEY = "adss_ai_assistant_history_v2";
 
 export function AiChatProvider({ children, role = "guest" }) {
-  // Load initial messages from session storage if available
   const [messages, setMessages] = useState(() => {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
@@ -20,7 +19,6 @@ export function AiChatProvider({ children, role = "guest" }) {
   const [loading, setLoading] = useState(false);
   const [isWidgetOpen, setIsWidgetOpen] = useState(false);
 
-  // Sync to sessionStorage
   useEffect(() => {
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
@@ -62,14 +60,14 @@ export function AiChatProvider({ children, role = "guest" }) {
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
 
-      setMessages((prev) => [...prev, userMsg]);
-      setInput("");
-      setLoading(true);
-
       const historyForApi = messages.map((m) => ({
         role: m.role === "user" ? "user" : "model",
         text: m.text,
       }));
+
+      setMessages((prev) => [...prev, userMsg]);
+      setInput("");
+      setLoading(true);
 
       try {
         const result = await getAssistantReply(trimmed, historyForApi, userRole);
@@ -78,18 +76,21 @@ export function AiChatProvider({ children, role = "guest" }) {
           role: "assistant",
           text: result.success
             ? result.text
-            : `⚠️ ${result.error ?? "Something went wrong. Please try again."}`,
+            : `${result.error ?? "Something went wrong. Please try again."}`,
+          isError: !result.success,
+          meta: result.success ? result.meta || null : null,
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         };
 
         setMessages((prev) => [...prev, assistantMsg]);
-      } catch (err) {
+      } catch {
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            text: "⚠️ Unexpected error connecting to ADSS Intelligence. Please try again.",
+            text: "Unexpected error connecting to ADSS Intelligence. Please try again.",
+            isError: true,
             id: `err-${Date.now()}`,
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           },

@@ -985,7 +985,7 @@ export default function Access({
                     </span>
                   </div>
                   <p className={`text-[11px] mt-0.5 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Managers & Function-wise Vice Presidents
+                    Managers, Vice Presidents & Committee Members
                   </p>
                 </div>
                 <button
@@ -1099,7 +1099,7 @@ export default function Access({
                     </span>
                   </div>
                   <p className={`text-[11px] mt-0.5 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Managers & Function-wise Vice Presidents
+                    Managers, Vice Presidents & Committee Members
                   </p>
                 </div>
                 <button

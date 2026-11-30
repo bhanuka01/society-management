@@ -33,6 +33,9 @@ import {
 } from "lucide-react";
 import {
   OFFICIAL_FUNCTIONAL_TEAMS,
+  EXECUTIVE_FUNCTION_MANAGERS,
+  EXECUTIVE_FUNCTION_VICE_PRESIDENTS,
+  EXECUTIVE_COMMITTEE_ROLE,
   DEFAULT_FUNCTION_AVAILABILITY,
   normalizeFunctionName,
   SkillsAssessmentReview,
@@ -1895,7 +1898,10 @@ export default function Members({ isAdmin = false, theme }) {
                                 </span>
                                 {m.skills_assessment?.type === "executive_board" ? (
                                   <span className="font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] bg-sky-500/10 text-sky-400 border border-sky-500/30">
-                                    {(m.st_position || m.skills_assessment?.executiveManager || "").startsWith("Vice President")
+                                    {m.skills_assessment?.executiveTier === "committee" ||
+                                    (m.st_position || m.skills_assessment?.executiveManager || "") === "Committee Member"
+                                      ? "COMMITTEE"
+                                      : (m.st_position || m.skills_assessment?.executiveManager || "").startsWith("Vice President")
                                       ? "VICE PRESIDENT"
                                       : "EXECUTIVE"}
                                   </span>
@@ -2372,16 +2378,92 @@ export default function Members({ isAdmin = false, theme }) {
                   >
                     Student Position
                   </label>
-                  <input
-                    placeholder="e.g. President, Secretary..."
-                    value={form.st_position}
-                    onChange={(e) => setForm({ ...form, st_position: e.target.value })}
-                    className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                        : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                    }`}
-                  />
+                  {(() => {
+                    const normFn = normalizeFunctionName(form.member_function);
+                    const fnVP = normFn ? EXECUTIVE_FUNCTION_VICE_PRESIDENTS[normFn] : null;
+                    const fnManagers = normFn ? EXECUTIVE_FUNCTION_MANAGERS[normFn] || [] : [];
+                    const allVPs = Object.values(EXECUTIVE_FUNCTION_VICE_PRESIDENTS);
+                    const allManagers = Object.values(EXECUTIVE_FUNCTION_MANAGERS).flat();
+                    const allKnownPositions = new Set([
+                      "Member",
+                      EXECUTIVE_COMMITTEE_ROLE,
+                      "President",
+                      "Secretary",
+                      ...allVPs,
+                      ...allManagers,
+                    ]);
+                    const isCustomPos =
+                      Boolean(form.st_position) && !allKnownPositions.has(form.st_position);
+
+                    return (
+                      <select
+                        value={form.st_position}
+                        onChange={(e) => {
+                          const nextPos = e.target.value;
+                          let nextFn = form.member_function;
+                          if (!nextFn && nextPos) {
+                            const matchedVpFn = Object.entries(EXECUTIVE_FUNCTION_VICE_PRESIDENTS).find(
+                              ([, vpTitle]) => vpTitle === nextPos
+                            )?.[0];
+                            const matchedMgrFn = Object.entries(EXECUTIVE_FUNCTION_MANAGERS).find(
+                              ([, mgrs]) => mgrs.includes(nextPos)
+                            )?.[0];
+                            if (matchedVpFn) nextFn = matchedVpFn;
+                            else if (matchedMgrFn) nextFn = matchedMgrFn;
+                          }
+                          setForm({ ...form, st_position: nextPos, member_function: nextFn });
+                        }}
+                        className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
+                          isDark
+                            ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
+                            : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
+                        }`}
+                      >
+                        <option value="">Select Position...</option>
+                        <optgroup label="Membership & Committee">
+                          <option value="Member">Member</option>
+                          <option value={EXECUTIVE_COMMITTEE_ROLE}>{EXECUTIVE_COMMITTEE_ROLE}</option>
+                        </optgroup>
+                        <optgroup label="Top Board">
+                          <option value="President">President</option>
+                          <option value="Secretary">Secretary</option>
+                        </optgroup>
+                        <optgroup label="Vice Presidents">
+                          {fnVP && <option value={fnVP}>{fnVP}</option>}
+                          {allVPs
+                            .filter((vp) => vp !== fnVP)
+                            .map((vp) => (
+                              <option key={vp} value={vp}>
+                                {vp}
+                              </option>
+                            ))}
+                        </optgroup>
+                        {fnManagers.length > 0 && (
+                          <optgroup label={`${normFn} Managers`}>
+                            {fnManagers.map((mgr) => (
+                              <option key={mgr} value={mgr}>
+                                {mgr}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        <optgroup label={fnManagers.length > 0 ? "Other Function Managers" : "Function Managers"}>
+                          {allManagers
+                            .filter((mgr) => !fnManagers.includes(mgr))
+                            .map((mgr) => (
+                              <option key={mgr} value={mgr}>
+                                {mgr}
+                              </option>
+                            ))}
+                        </optgroup>
+                        {isCustomPos && (
+                          <optgroup label="Current / Custom">
+                            <option value={form.st_position}>{form.st_position}</option>
+                          </optgroup>
+                        )}
+                      </select>
+                    );
+                  })()}
                 </div>
                 <div>
                   <label

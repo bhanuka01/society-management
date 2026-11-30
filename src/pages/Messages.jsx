@@ -179,15 +179,23 @@ function getShortPositionBadge(rawPosition) {
     return { label: "Manager", tone: "manager" };
   }
 
-  if (lower === "editor" || lower === "chief editor" || lower === "admin") {
-    return { label: "Executive", tone: "board" };
+  if (lower.includes("committee") || lower === "executive") {
+    return { label: "Committee", tone: "committee" };
+  }
+
+  if (lower === "editor" || lower === "chief editor") {
+    return { label: "Editor", tone: "board" };
+  }
+
+  if (lower === "admin") {
+    return { label: "Committee", tone: "committee" };
   }
 
   if (pos.length <= 12) {
-    return { label: pos, tone: "board" };
+    return { label: pos, tone: "committee" };
   }
 
-  return { label: "Executive", tone: "board" };
+  return { label: "Committee", tone: "committee" };
 }
 
 function PositionPill({ badge, size = "sm" }) {
@@ -200,6 +208,8 @@ function PositionPill({ badge, size = "sm" }) {
       "bg-indigo-500/12 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
     manager:
       "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
+    committee:
+      "bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
     board:
       "bg-violet-500/12 border-violet-500/30 text-violet-700 dark:text-violet-300",
   };
@@ -706,6 +716,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
       const isOtherFunction = Boolean(
         normFn && (!resolvedMyFunction || normFn !== resolvedMyFunction)
       );
+      const isCommittee = positionBadge?.tone === "committee";
       const isVPOrBoard = tiers.includes("vp") || tiers.includes("top_board");
       const isManager = tiers.includes("manager");
 
@@ -722,6 +733,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
         isOtherFunction,
         isVPOrBoard,
         isManager,
+        isCommittee,
         type: "member",
         avatar: m.profile_image_url,
         isBroadcast: false,
@@ -730,12 +742,12 @@ export default function Messages({ isAdmin, session, theme, role }) {
       });
     }
 
-    // Sort: recent conversations first, then President/VPs, then Managers, then alphabetically
+    // Sort: recent conversations first, then President -> VP -> Manager -> Committee -> Members, then alphabetically
     const getPriorityRank = (ch) => {
       if (ch.positionBadge?.tone === "president") return 1;
-      if (ch.positionBadge?.tone === "board") return 2;
-      if (ch.positionBadge?.tone === "vp") return 3;
-      if (ch.positionBadge?.tone === "manager") return 4;
+      if (ch.positionBadge?.tone === "vp") return 2;
+      if (ch.positionBadge?.tone === "manager") return 3;
+      if (ch.positionBadge?.tone === "committee" || ch.positionBadge?.tone === "board") return 4;
       return 5;
     };
 
@@ -1023,6 +1035,7 @@ export default function Messages({ isAdmin, session, theme, role }) {
     const myTeam = [];
     const vpsAndBoard = [];
     const managers = [];
+    const committee = [];
     const otherMembers = [];
 
     for (const ch of filteredChannels) {
@@ -1036,10 +1049,12 @@ export default function Messages({ isAdmin, session, theme, role }) {
       }
       if (ch.isMyFunction) {
         myTeam.push(ch);
-      } else if (ch.isVPOrBoard) {
+      } else if (ch.isVPOrBoard && !ch.isCommittee) {
         vpsAndBoard.push(ch);
       } else if (ch.isManager) {
         managers.push(ch);
+      } else if (ch.isCommittee) {
+        committee.push(ch);
       } else {
         otherMembers.push(ch);
       }
@@ -1064,6 +1079,9 @@ export default function Messages({ isAdmin, session, theme, role }) {
     }
     if (managers.length > 0) {
       sections.push({ id: "managers", title: "Managers", items: managers });
+    }
+    if (committee.length > 0) {
+      sections.push({ id: "committee", title: "Committee", items: committee });
     }
     if (otherMembers.length > 0) {
       sections.push({ id: "others", title: "Other Functions & Members", items: otherMembers });

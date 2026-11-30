@@ -48,13 +48,12 @@ import {
   Mail,
   FileText,
   ShieldCheck,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
+  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sun,
   Moon,
   LogOut,
-  Shield,
   FolderArchive
 } from "lucide-react";
 import "./App.css";
@@ -65,7 +64,7 @@ const NAV_SECTIONS = [
     items: [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
       { id: "notices", label: "Notices", icon: Megaphone },
-      { id: "my_info", label: "My Credentials", icon: UserCheck },
+      { id: "my_info", label: "My credentials", icon: UserCheck },
       { id: "messages", label: "Messages", icon: Mail },
     ]
   },
@@ -74,17 +73,17 @@ const NAV_SECTIONS = [
     items: [
       { id: "events", label: "Events", icon: Calendar },
       { id: "attendance", label: "Attendance", icon: CalendarCheck },
-      { id: "committee", label: "Committee (OC)", icon: Briefcase },
-      { id: "letters", label: "Letter Requests", icon: FileText },
+      { id: "committee", label: "Committee", icon: Briefcase },
+      { id: "letters", label: "Letter requests", icon: FileText },
       { id: "documents", label: "Documents", icon: FolderArchive },
     ]
   },
   {
-    title: "Directory & Intel",
+    title: "Directory",
     items: [
       { id: "members", label: "Members", icon: Users },
-      { id: "assistant", label: "AI Assistant", icon: Sparkles },
-      { id: "access", label: "Access Control", icon: ShieldCheck },
+      { id: "assistant", label: "Assistant", icon: MessageSquare },
+      { id: "access", label: "Access control", icon: ShieldCheck },
     ]
   }
 ];
@@ -141,13 +140,28 @@ const clearCachedProfile = () => { try { localStorage.removeItem(PROFILE_CACHE_K
 // Check if Supabase has a stored auth token (synchronous localStorage read)
 const hasStoredAuth = () => { try { const s = localStorage.getItem('adss-auth'); return s && JSON.parse(s)?.user; } catch { return false; } };
 
+const getSystemTheme = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+
+const getInitialTheme = () => {
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return getSystemTheme();
+};
+
 export default function App() {
   // Read cached profile synchronously on startup — instant dashboard, no loading screen
   const _cached = getCachedProfile();
   const _hasAuth = hasStoredAuth();
   const _isReturningUser = !!(_cached && _hasAuth && _cached.userId && _cached.userId === _hasAuth.id && (_cached.role !== "member" || !!_cached.stId));
 
-  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "dark");
+  const [theme, setTheme] = useState(getInitialTheme);
   const [page, setPage] = useState(() => {
     if (_isReturningUser) {
       // Instantly set the correct page from cache
@@ -199,8 +213,25 @@ export default function App() {
     document.documentElement.classList.toggle("dark", theme === "dark");
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.style.background = theme === "dark" ? "#08090a" : "#ffffff";
-    localStorage.setItem("theme", theme);
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute("content", theme === "dark" ? "#08090a" : "#ffffff");
+    }
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemThemeChange = (e) => {
+      try {
+        const saved = localStorage.getItem("theme");
+        if (saved === "light" || saved === "dark") return;
+      } catch {}
+      setTheme(e.matches ? "dark" : "light");
+    };
+    mediaQuery.addEventListener("change", handleSystemThemeChange);
+    return () => mediaQuery.removeEventListener("change", handleSystemThemeChange);
+  }, []);
 
   useEffect(() => {
     supabase.from("members").select("count", { count: "exact", head: true })
@@ -667,7 +698,15 @@ export default function App() {
     setPage("dashboard");
   };
 
-  const toggleTheme = () => setTheme(current => current === "dark" ? "light" : "dark");
+  const toggleTheme = () => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
+      return next;
+    });
+  };
 
   const handleToggleViewAsMember = () => {
     setViewAsMember(prev => {
@@ -1063,44 +1102,49 @@ export default function App() {
         canAccessAi={canAccessAi}
       />
 
-      <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`}>
+      <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`} aria-label="Main navigation">
         <div className="sidebar-header">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <img 
-              src={`${import.meta.env.BASE_URL}${theme === "dark" ? "logo_trans_light.png" : "logo_trans_dark.png"}`} 
-              className="logo-img" 
-              alt="ADSS Logo" 
+          <div className="sidebar-brand">
+            <img
+              src={`${import.meta.env.BASE_URL}${theme === "dark" ? "logo_trans_light.png" : "logo_trans_dark.png"}`}
+              className="logo-img"
+              alt="ADSS Ruhuna"
             />
             {sidebarOpen && (
-              <div className="logo-text min-w-0">
-                <span className="logo-title">ADSS RUHUNA</span>
+              <div className="logo-text">
+                <span className="logo-title">ADSS Ruhuna</span>
               </div>
             )}
           </div>
-          <button 
-            className="sidebar-toggle" 
-            onClick={() => setSidebarOpen(!sidebarOpen)} 
-            aria-label="Toggle navigation menu"
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           >
             {sidebarOpen ? (
-              <ChevronLeft className="w-4 h-4 text-[#8a8f98] hover:text-white transition-colors" />
+              <PanelLeftClose size={16} strokeWidth={1.5} />
             ) : (
-              <ChevronRight className="w-4 h-4 text-[#8a8f98] hover:text-white transition-colors" />
+              <PanelLeftOpen size={16} strokeWidth={1.5} />
             )}
           </button>
         </div>
 
-        {/* Database Telemetry Indicator */}
-        <div className="connection-badge">
+        {/* Live Connection Status */}
+        <div
+          className="connection-badge"
+          title={connected === null ? "Syncing" : connected ? "Synced" : "Offline"}
+        >
           <span className={`dot ${connected === null ? "pending" : connected ? "ok" : "err"}`} />
           {sidebarOpen && (
-            <span className="text-[10px] font-berkeley-mono uppercase tracking-wider text-[#8a8f98]">
-              {connected === null ? "SYNCHRONIZING..." : connected ? "DB SYNCHRONIZED" : "OFFLINE"}
+            <span className="connection-label">
+              {connected === null ? "Syncing" : connected ? "Synced" : "Offline"}
             </span>
           )}
         </div>
 
-        {/* Grouped Linear Nav Sections */}
+        {/* Grouped Navigation */}
         <nav className="sidebar-nav">
           {visibleSections.map((section) => (
             <div key={section.title} className="sidebar-group">
@@ -1115,8 +1159,10 @@ export default function App() {
                   const isActive = page === item.id;
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       className={`nav-item ${isActive ? "active" : ""}`}
+                      aria-current={isActive ? "page" : undefined}
                       onClick={() => {
                         setPage(item.id);
                         if (window.innerWidth <= 768) setSidebarOpen(false);
@@ -1124,15 +1170,18 @@ export default function App() {
                       title={!sidebarOpen ? item.label : undefined}
                     >
                       <span className="nav-icon">
-                        <IconComponent className="w-4 h-4" />
+                        <IconComponent size={16} strokeWidth={1.5} />
                       </span>
                       {sidebarOpen && <span className="nav-label">{item.label}</span>}
-                      
-                      {/* Pending message badge */}
-                      {item.id === "messages" && pendingMsgCount > 0 && (
-                        <span className="nav-badge-pill">
+
+                      {/* Pending message count */}
+                      {item.id === "messages" && pendingMsgCount > 0 && sidebarOpen && (
+                        <span className="nav-badge-count">
                           {pendingMsgCount > 99 ? "99+" : pendingMsgCount}
                         </span>
+                      )}
+                      {item.id === "messages" && pendingMsgCount > 0 && !sidebarOpen && (
+                        <span className="nav-badge-dot" aria-label={`${pendingMsgCount} pending messages`} />
                       )}
                     </button>
                   );
@@ -1142,84 +1191,50 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Footer: Quick Controls & Actions */}
-        {sidebarOpen ? (
-          <div className="sidebar-footer">
-            {/* Quick Segmented Controls */}
-            <div className={`sidebar-grid-row ${isRealStaff ? "two-cols" : "one-col"}`}>
-              {isRealStaff && (
-                <div
-                  className={`sidebar-compact-card ${!viewAsMember ? "active-staff" : ""}`}
-                  onClick={handleToggleViewAsMember}
-                  title={viewAsMember ? "Switch to Staff View" : "Switch to Member View"}
-                >
-                  <div className="sidebar-compact-header">
-                    <Shield className="w-3.5 h-3.5 icon text-[#6366f1]" />
-                    <span className="sidebar-compact-title">{viewAsMember ? "Member" : "Staff"}</span>
-                  </div>
-                  <div className="sidebar-compact-badge">
-                    {viewAsMember ? "OFF" : "ON"}
-                  </div>
-                </div>
-              )}
+        {/* Footer Controls */}
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="sidebar-action-row"
+            onClick={toggleTheme}
+            aria-pressed={theme === "dark"}
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          >
+            <span className="nav-icon">
+              {theme === "dark" ? <Moon size={16} strokeWidth={1.5} /> : <Sun size={16} strokeWidth={1.5} />}
+            </span>
+            {sidebarOpen && (
+              <>
+                <span className="nav-label">Appearance</span>
+                <span className="sidebar-action-meta">
+                  {theme === "dark" ? "Dark" : "Light"}
+                </span>
+              </>
+            )}
+          </button>
 
-              <div
-                className={`sidebar-compact-card ${theme === "dark" ? "active-dark" : ""}`}
-                onClick={toggleTheme}
-                title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              >
-                <div className="sidebar-compact-header">
-                  {theme === "dark" ? <Moon className="w-3.5 h-3.5 icon text-amber-400" /> : <Sun className="w-3.5 h-3.5 icon text-amber-500" />}
-                  <span className="sidebar-compact-title">{theme === "dark" ? "Dark" : "Light"}</span>
-                </div>
-                <div className={`sidebar-toggle-switch mini ${theme === "dark" ? "active" : ""}`}>
-                  <div className="sidebar-toggle-thumb" />
-                </div>
-              </div>
-            </div>
-
-            <div className="sidebar-divider" />
-
-            {/* Logout / Login button */}
-            <div
-              className="sidebar-pref-card logout-card"
-              onClick={session.role !== "guest" ? handleLogout : () => {
-                window.history.pushState({}, "", "/login");
-                window.dispatchEvent(new Event("popstate"));
-                if (window.innerWidth <= 768) {
-                  setSidebarOpen(false);
-                }
-              }}
-            >
-              <div className="sidebar-pref-left">
-                <LogOut className="w-3.5 h-3.5 text-[#eb5757]" />
-                <span className="sidebar-logout-title">{session.role !== "guest" ? "Logout" : "Login"}</span>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-[#62666d]" />
-            </div>
-          </div>
-        ) : (
-          /* Collapsed Bottom Action */
-          <div className="p-2 border-t border-[#23252a] flex flex-col items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="w-9 h-9 rounded-[6px] flex items-center justify-center text-[#8a8f98] hover:text-white hover:bg-[#161718] transition-colors"
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            >
-              {theme === "dark" ? <Moon className="w-4 h-4 text-amber-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
-            </button>
-            <button
-              onClick={session.role !== "guest" ? handleLogout : () => {
-                window.history.pushState({}, "", "/login");
-                window.dispatchEvent(new Event("popstate"));
-              }}
-              className="w-9 h-9 rounded-[6px] flex items-center justify-center text-[#eb5757] hover:bg-[#eb5757]/10 transition-colors"
-              title={session.role !== "guest" ? "Logout" : "Login"}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        )}
+          <button
+            type="button"
+            className="sidebar-action-row is-danger"
+            onClick={session.role !== "guest" ? handleLogout : () => {
+              window.history.pushState({}, "", "/login");
+              window.dispatchEvent(new Event("popstate"));
+              if (window.innerWidth <= 768) {
+                setSidebarOpen(false);
+              }
+            }}
+            title={session.role !== "guest" ? "Sign out" : "Sign in"}
+          >
+            <span className="nav-icon">
+              <LogOut size={16} strokeWidth={1.5} />
+            </span>
+            {sidebarOpen && (
+              <span className="nav-label">
+                {session.role !== "guest" ? "Sign out" : "Sign in"}
+              </span>
+            )}
+          </button>
+        </div>
       </aside>
 
       <main className="main-content">

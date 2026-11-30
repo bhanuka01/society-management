@@ -10,14 +10,12 @@ import {
   Mail,
   FileText,
   ShieldCheck,
-  Sparkles,
+  MessageSquare,
   MoreHorizontal,
   X,
   Sun,
   Moon,
   LogOut,
-  Shield,
-  ChevronRight,
 } from "lucide-react";
 
 export default function MobileNav({
@@ -77,15 +75,15 @@ export default function MobileNav({
   let primaryTabs = [];
   if (isStaff && !viewAsMember) {
     primaryTabs = [
-      { id: "dashboard", label: "Dash", icon: LayoutDashboard },
-      { id: "my_info", label: "My Info", icon: UserCheck },
+      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { id: "my_info", label: "My info", icon: UserCheck },
       { id: "notices", label: "Notices", icon: Megaphone },
       { id: "messages", label: "Messages", icon: Mail, badge: pendingMsgCount },
     ];
   } else if (isMember || viewAsMember) {
     primaryTabs = [
-      { id: "attendance", label: "Dash", icon: CalendarCheck },
-      { id: hasStId ? "my_info" : "events", label: hasStId ? "My Info" : "Events", icon: hasStId ? UserCheck : Calendar },
+      { id: "attendance", label: "Attendance", icon: CalendarCheck },
+      { id: hasStId ? "my_info" : "events", label: hasStId ? "My info" : "Events", icon: hasStId ? UserCheck : Calendar },
       { id: "notices", label: "Notices", icon: Megaphone },
       { id: "messages", label: "Messages", icon: Mail, badge: pendingMsgCount },
     ];
@@ -94,7 +92,7 @@ export default function MobileNav({
     primaryTabs = [
       { id: "events", label: "Events", icon: Calendar },
       { id: "notices", label: "Notices", icon: Megaphone },
-      { id: "assistant", label: "Assistant", icon: Sparkles },
+      { id: "assistant", label: "Assistant", icon: MessageSquare },
     ];
   }
 
@@ -104,7 +102,9 @@ export default function MobileNav({
   // Find active page title for the top header
   const allNavItems = visibleSections.flatMap((s) => s.items);
   const activeItem = allNavItems.find((i) => i.id === page);
-  const activeTitle = activeItem ? activeItem.label : (page ? String(page).replace("_", " ").toUpperCase() : (isStaff && !viewAsMember ? "DASHBOARD" : "ATTENDANCE"));
+  const activeTitle = activeItem
+    ? activeItem.label
+    : (page ? String(page).replace(/_/g, " ") : (isStaff && !viewAsMember ? "Dashboard" : "Attendance"));
 
   const handleTabClick = (tabId) => {
     setDrawerOpen(false);
@@ -126,24 +126,24 @@ export default function MobileNav({
           />
           <div className="mobile-topbar-title-wrap">
             <div className="mobile-topbar-brand">
-              ADSS RUHUNA
+              ADSS Ruhuna
             </div>
             <div className="mobile-topbar-page">{activeTitle}</div>
           </div>
         </div>
 
-        <div className="mobile-topbar-right flex items-center">
+        <div className="mobile-topbar-right">
           {/* Connection status indicator */}
           <div
             className="mobile-telemetry-dot"
-            title={connected === null ? "Synchronizing" : connected ? "DB Synchronized" : "Offline"}
+            title={connected === null ? "Syncing" : connected ? "Synced" : "Offline"}
           >
             <span className={`dot ${connected === null ? "pending" : connected ? "ok" : "err"}`} />
           </div>
         </div>
       </header>
 
-      {/* ── Mobile Bottom Navigation Bar (Matches user's mockup image) ── */}
+      {/* ── Mobile Bottom Navigation Bar ── */}
       <nav className="mobile-bottom-bar" role="navigation" aria-label="Mobile Navigation">
         <div className="mobile-bottom-grid">
           {/* Primary Tabs */}
@@ -152,13 +152,15 @@ export default function MobileNav({
             const isActive = page === tab.id && !drawerOpen;
             return (
               <button
+                type="button"
                 key={tab.id}
                 className={`mobile-tab-btn ${isActive ? "active" : ""}`}
                 onClick={() => handleTabClick(tab.id)}
                 aria-label={tab.label}
+                aria-current={isActive ? "page" : undefined}
               >
                 <div className="mobile-tab-icon-box">
-                  <Icon className="mobile-tab-icon" />
+                  <Icon size={18} strokeWidth={1.5} className="mobile-tab-icon" />
                   {tab.badge > 0 && (
                     <span className="mobile-tab-badge">
                       {tab.badge > 99 ? "99+" : tab.badge}
@@ -170,15 +172,16 @@ export default function MobileNav({
             );
           })}
 
-          {/* 5th Tab: "more" */}
+          {/* 5th Tab: More */}
           <button
+            type="button"
             className={`mobile-tab-btn ${isMoreActive ? "active" : ""}`}
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-label="More navigation options"
             aria-expanded={drawerOpen}
           >
             <div className="mobile-tab-icon-box">
-              <MoreHorizontal className="mobile-tab-icon" />
+              <MoreHorizontal size={18} strokeWidth={1.5} className="mobile-tab-icon" />
             </div>
             <span className="mobile-tab-label">More</span>
           </button>
@@ -192,7 +195,7 @@ export default function MobileNav({
         aria-hidden={!drawerOpen}
       />
 
-      {/* ── Curved Slide-in Side Drawer (Matches user's mockup image right screen) ── */}
+      {/* ── Slide-in Side Drawer ── */}
       <aside
         className={`mobile-drawer ${drawerOpen ? "open" : ""}`}
         aria-label="Additional Navigation"
@@ -202,15 +205,19 @@ export default function MobileNav({
           {/* Drawer Header */}
           <div className="mobile-drawer-header">
             <div className="mobile-drawer-header-left">
-              <div className="mobile-drawer-title">Navigation</div>
-              <div className="mobile-drawer-subtitle">ADSS Ruhuna Portal</div>
+              <div className="mobile-drawer-title">ADSS Ruhuna</div>
+              <div className="mobile-drawer-subtitle">
+                <span className={`dot ${connected === null ? "pending" : connected ? "ok" : "err"}`} />
+                <span>{connected === null ? "Syncing" : connected ? "Synced" : "Offline"}</span>
+              </div>
             </div>
             <button
+              type="button"
               className="mobile-drawer-close-btn"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close menu"
             >
-              <X className="w-5 h-5" />
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
 
@@ -226,7 +233,7 @@ export default function MobileNav({
                 </div>
                 <div className="mobile-drawer-user-meta">
                   <span className="mobile-drawer-role-badge">
-                    {session.role}
+                    {session.role ? session.role.charAt(0).toUpperCase() + session.role.slice(1) : "Member"}
                   </span>
                   {session.stId && (
                     <span className="mobile-drawer-stid">{session.stId}</span>
@@ -249,8 +256,10 @@ export default function MobileNav({
 
                     return (
                       <button
+                        type="button"
                         key={item.id}
                         className={`mobile-drawer-item ${isActive ? "active" : ""}`}
+                        aria-current={isActive ? "page" : undefined}
                         onClick={() => {
                           setPage(item.id);
                           setDrawerOpen(false);
@@ -258,18 +267,15 @@ export default function MobileNav({
                       >
                         <div className="mobile-drawer-item-left">
                           <span className="mobile-drawer-item-icon">
-                            <IconComponent className="w-4 h-4" />
+                            <IconComponent size={16} strokeWidth={1.5} />
                           </span>
                           <span className="mobile-drawer-item-label">{item.label}</span>
                         </div>
-                        <div className="mobile-drawer-item-right">
-                          {hasPending && (
-                            <span className="mobile-drawer-badge">
-                              {pendingMsgCount > 99 ? "99+" : pendingMsgCount}
-                            </span>
-                          )}
-                          <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-                        </div>
+                        {hasPending && (
+                          <span className="mobile-drawer-badge">
+                            {pendingMsgCount > 99 ? "99+" : pendingMsgCount}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -280,45 +286,30 @@ export default function MobileNav({
 
           {/* Drawer Footer Controls */}
           <div className="mobile-drawer-footer">
-            {/* Quick Segmented Controls */}
-            <div className="mobile-drawer-controls-grid">
-              {isRealStaff && (
-                <button
-                  type="button"
-                  className={`mobile-drawer-ctrl-card ${!viewAsMember ? "active-staff" : ""}`}
-                  onClick={handleToggleViewAsMember}
-                >
-                  <div className="mobile-drawer-ctrl-header">
-                    <Shield className="w-3.5 h-3.5 text-[#6366f1]" />
-                    <span>{viewAsMember ? "Member" : "Staff"}</span>
-                  </div>
-                  <span className="mobile-drawer-ctrl-tag">
-                    {viewAsMember ? "OFF" : "ON"}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className={`mobile-drawer-ctrl-card ${theme === "dark" ? "active-dark" : ""}`}
-                onClick={toggleTheme}
-              >
-                <div className="mobile-drawer-ctrl-header">
-                  {theme === "dark" ? (
-                    <Moon className="w-3.5 h-3.5 text-amber-400" />
-                  ) : (
-                    <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  )}
-                  <span>{theme === "dark" ? "Dark" : "Light"}</span>
-                </div>
-                <span className="mobile-drawer-ctrl-tag">MODE</span>
-              </button>
-            </div>
-
-            {/* Logout / Login Card */}
             <button
               type="button"
-              className="mobile-drawer-logout-btn"
+              className="mobile-drawer-action-row"
+              onClick={toggleTheme}
+              aria-pressed={theme === "dark"}
+            >
+              <span className="mobile-drawer-item-left">
+                <span className="mobile-drawer-item-icon">
+                  {theme === "dark" ? (
+                    <Moon size={16} strokeWidth={1.5} />
+                  ) : (
+                    <Sun size={16} strokeWidth={1.5} />
+                  )}
+                </span>
+                <span className="mobile-drawer-item-label">Appearance</span>
+              </span>
+              <span className="mobile-drawer-action-meta">
+                {theme === "dark" ? "Dark" : "Light"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="mobile-drawer-action-row is-danger"
               onClick={() => {
                 setDrawerOpen(false);
                 if (session.role !== "guest") {
@@ -329,11 +320,14 @@ export default function MobileNav({
                 }
               }}
             >
-              <div className="mobile-drawer-logout-left">
-                <LogOut className="w-4 h-4 text-[#eb5757]" />
-                <span>{session.role !== "guest" ? "Logout" : "Login"}</span>
-              </div>
-              <ChevronRight className="w-4 h-4 opacity-40" />
+              <span className="mobile-drawer-item-left">
+                <span className="mobile-drawer-item-icon">
+                  <LogOut size={16} strokeWidth={1.5} />
+                </span>
+                <span className="mobile-drawer-item-label">
+                  {session.role !== "guest" ? "Sign out" : "Sign in"}
+                </span>
+              </span>
             </button>
           </div>
         </div>

@@ -74,6 +74,8 @@ export const EXECUTIVE_FUNCTION_VICE_PRESIDENTS = {
   Finance: "Vice President — Finance",
 };
 
+export const EXECUTIVE_COMMITTEE_ROLE = "Committee Member";
+
 export function getValidExecutivePositions(functionName) {
   if (!functionName) return [];
   return [
@@ -1178,8 +1180,11 @@ export function SkillsAssessmentReview({ assessment, isDark = true }) {
 
           <div className={`p-3 rounded-[6px] border ${isDark ? "bg-[#161718] border-[#e4f222]/40" : "bg-indigo-50 border-indigo-200"}`}>
             <span className={`block text-[10px] font-berkeley-mono uppercase tracking-wider mb-1 ${isDark ? "text-[#e4f222]" : "text-indigo-700"}`}>
-              {assessment.executiveTier === "vice_president" ||
-              assessment.executiveManager?.startsWith("Vice President")
+              {assessment.executiveTier === "committee" ||
+              assessment.executiveManager === EXECUTIVE_COMMITTEE_ROLE
+                ? "General Committee Role"
+                : assessment.executiveTier === "vice_president" ||
+                  assessment.executiveManager?.startsWith("Vice President")
                 ? "Executive Board Role (Vice President)"
                 : "Executive Board Manager Role"}
             </span>

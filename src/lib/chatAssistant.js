@@ -1,48 +1,46 @@
 /**
  * chatAssistant.js
  *
- * Core Q&A logic layer for the ADSS Portal AI Assistant.
- * Invokes the secure Supabase Edge Function ('chat-assistant') which holds
- * the Gemini API key server-side.
- *
- * Usage:
- *   import { getAssistantReply } from './chatAssistant';
- *   const result = await getAssistantReply("How do I import members via CSV?", [], "admin");
- *   // result: { success: true, text: "..." } | { success: false, error: "..." }
+ * Core Q&A logic layer for ADSS Portal Intelligence.
+ * Invokes the Supabase Edge Function ('chat-assistant') with token-optimized
+ * history trimming, and provides Admin-only helpers to read/delete saved
+ * student Q&A logs from `ai_chat_logs` (protected by strict Admin RLS).
  */
 
 import { supabase } from "../supabaseClient";
 
-// ── History cap ───────────────────────────────────────────────────────────────
-// Keep only the last N turns to limit token usage. Each "turn" is one message
-// (user or model), so 10 turns = up to 5 back-and-forth exchanges.
-const MAX_HISTORY_TURNS = 10;
+// Keep only the last 6 turns (3 exchanges) and cap long turns to optimize tokens
+const MAX_HISTORY_TURNS = 6;
+const MAX_TURN_CHARS = 500;
 
-// ── Main export ───────────────────────────────────────────────────────────────
+function trimHistoryForTokens(history = []) {
+  const recent = history.length > MAX_HISTORY_TURNS
+    ? history.slice(history.length - MAX_HISTORY_TURNS)
+    : history;
+
+  return recent
+    .filter((m) => m && typeof m.text === "string" && m.text.trim())
+    .map((m) => {
+      let cleaned = m.text.replace(/```csv[\s\S]*?```/g, "[CSV exported]");
+      if (cleaned.length > MAX_TURN_CHARS) {
+        cleaned = `${cleaned.slice(0, MAX_TURN_CHARS)}…`;
+      }
+      return {
+        role: m.role === "model" ? "model" : "user",
+        text: cleaned,
+      };
+    });
+}
+
 /**
- * Gets a guide-grounded reply from the ADSS Portal Assistant via Edge Function.
- *
- * @param {string} userMessage
- *   The latest message from the user.
- *
- * @param {Array<{ role: "user" | "model", text: string }>} history
- *   Prior conversation turns. Automatically trimmed to the last MAX_HISTORY_TURNS
- *   entries before being sent to the Edge Function.
- *
- * @param {string} userRole
- *   The role of the current user ('admin', 'editor', 'member', 'guest').
- *
- * @returns {Promise<{ success: boolean, text?: string, error?: string }>}
+ * Gets a grounded, token-optimized reply from ADSS Portal Intelligence.
  */
 export async function getAssistantReply(userMessage, history = [], userRole = "guest") {
   if (!userMessage || !userMessage.trim()) {
     return { success: false, error: "Message cannot be empty." };
   }
 
-  // Trim history to the last MAX_HISTORY_TURNS turns.
-  const trimmedHistory = history.length > MAX_HISTORY_TURNS
-    ? history.slice(history.length - MAX_HISTORY_TURNS)
-    : history;
+  const trimmedHistory = trimHistoryForTokens(history);
 
   try {
     const { data, error } = await supabase.functions.invoke("chat-assistant", {
@@ -73,5 +71,48 @@ export async function getAssistantReply(userMessage, history = [], userRole = "g
       success: false,
       error: err.message || "Unexpected error connecting to AI Assistant.",
     };
+  }
+}
+
+/**
+ * Admin-only: Fetch saved student/user Q&A logs from `ai_chat_logs`.
+ * Enforced at the database level by Supabase RLS (`public.is_admin()`).
+ */
+export async function fetchAiChatLogs({ roleFilter = "all", limit = 100 } = {}) {
+  try {
+    let query = supabase
+      .from("ai_chat_logs")
+      .select("id, user_id, st_id, user_name, user_email, user_role, question, answer, tools_used, model_used, prompt_tokens, output_tokens, total_tokens, created_at")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (roleFilter === "students") {
+      query = query.in("user_role", ["member", "guest"]);
+    } else if (roleFilter === "member" || roleFilter === "guest") {
+      query = query.eq("user_role", roleFilter);
+    } else if (roleFilter === "staff") {
+      query = query.in("user_role", ["editor", "admin"]);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return { success: false, error: error.message, code: error.code, logs: [] };
+    }
+    return { success: true, logs: data || [] };
+  } catch (err) {
+    return { success: false, error: err.message || "Failed to fetch Q&A logs.", logs: [] };
+  }
+}
+
+/**
+ * Admin-only: Delete a single Q&A log entry by ID.
+ */
+export async function deleteAiChatLog(logId) {
+  try {
+    const { error } = await supabase.from("ai_chat_logs").delete().eq("id", logId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Failed to delete log." };
   }
 }

@@ -6,6 +6,7 @@ import {
   OFFICIAL_FUNCTIONAL_TEAMS,
   EXECUTIVE_FUNCTION_MANAGERS,
   EXECUTIVE_FUNCTION_VICE_PRESIDENTS,
+  EXECUTIVE_COMMITTEE_ROLE,
   getValidExecutivePositions,
   FUNCTION_INFO_CARDS,
   DEFAULT_FUNCTION_AVAILABILITY,
@@ -14,14 +15,9 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
-  Mail,
   Lock,
   Eye,
   EyeOff,
-  User,
-  Phone,
-  GraduationCap,
-  Briefcase,
   Camera,
   Check,
   AlertCircle,
@@ -30,8 +26,6 @@ import {
   CheckCircle2,
   Trash2,
   UploadCloud,
-  FileCheck,
-  Sparkles,
 } from "lucide-react";
 
 export default function Register({
@@ -57,7 +51,7 @@ export default function Register({
 
   // Executive vs Member & Dependent Function/Manager + Appeal State
   const [memberType, setMemberType] = useState(null); // null | "executive" | "member"
-  const [executiveTier, setExecutiveTier] = useState("manager"); // "manager" | "vice_president"
+  const [executiveTier, setExecutiveTier] = useState("manager"); // "manager" | "vice_president" | "committee"
   const [executiveFunction, setExecutiveFunction] = useState("");
   const [executiveManager, setExecutiveManager] = useState("");
   const [functionAvailability, setFunctionAvailability] = useState(DEFAULT_FUNCTION_AVAILABILITY);
@@ -190,15 +184,15 @@ export default function Register({
 
   const stepLabels = baseSteps === 3
     ? [
-        { num: 1, title: "Identity & Function", desc: "Academic & function" },
-        { num: 2, title: "Make an Appeal", desc: "Optional appeal" },
-        { num: 3, title: "Photo & Mobile", desc: "Pass photo & contact" },
-        { num: 4, title: "Sign Up", desc: "Email & password" },
+        { num: 1, title: "Identity & team", desc: "Academic & team" },
+        { num: 2, title: "Appeal", desc: "Optional transfer" },
+        { num: 3, title: "Photo & mobile", desc: "Pass photo & contact" },
+        { num: 4, title: "Account", desc: "Email & password" },
       ]
     : [
         { num: 1, title: "Identity", desc: "Academic & role" },
-        { num: 2, title: "Photo & Mobile", desc: "Pass photo & contact" },
-        { num: 3, title: "Sign Up", desc: "Email & password" },
+        { num: 2, title: "Photo & mobile", desc: "Pass photo & contact" },
+        { num: 3, title: "Account", desc: "Email & password" },
       ];
 
   // Password visibility
@@ -236,7 +230,7 @@ export default function Register({
     }
   };
 
-  // Toggle between Function Manager and Function-wise Vice President
+  // Toggle between Function Manager, Function-wise Vice President, and Committee Member
   const handleExecutiveTierChange = (tier) => {
     setExecutiveTier(tier);
     setErrorMessage("");
@@ -244,11 +238,16 @@ export default function Register({
       ...prev,
       executiveManager: null,
     }));
-    if (tier === "vice_president") {
+    if (tier === "committee") {
+      setExecutiveManager(EXECUTIVE_COMMITTEE_ROLE);
+    } else if (tier === "vice_president") {
       setExecutiveManager(
         executiveFunction ? EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction] || "" : ""
       );
-    } else if (executiveManager.startsWith("Vice President")) {
+    } else if (
+      executiveManager.startsWith("Vice President") ||
+      executiveManager === EXECUTIVE_COMMITTEE_ROLE
+    ) {
       setExecutiveManager("");
     }
   };
@@ -256,7 +255,9 @@ export default function Register({
   // Dependent Dropdown Handler: changing Function updates/resets Manager or Vice President role
   const handleExecutiveFunctionChange = (fn) => {
     setExecutiveFunction(fn);
-    if (fn && executiveTier === "vice_president") {
+    if (executiveTier === "committee") {
+      setExecutiveManager(EXECUTIVE_COMMITTEE_ROLE);
+    } else if (fn && executiveTier === "vice_president") {
       setExecutiveManager(EXECUTIVE_FUNCTION_VICE_PRESIDENTS[fn] || "");
     } else {
       setExecutiveManager("");
@@ -401,7 +402,11 @@ export default function Register({
         if (!executiveFunction) {
           errs.executiveFunction = "Please select your Executive Board Function.";
         }
-        if (!executiveManager) {
+        if (executiveTier === "committee") {
+          if (executiveManager !== EXECUTIVE_COMMITTEE_ROLE) {
+            errs.executiveManager = "Please select the Committee Member role.";
+          }
+        } else if (!executiveManager) {
           errs.executiveManager =
             executiveTier === "vice_president"
               ? "Please select your Vice President role."
@@ -590,8 +595,9 @@ export default function Register({
 
     if (memberType === "executive") {
       const validPositions = getValidExecutivePositions(executiveFunction);
-      if (!executiveFunction || !executiveManager || !validPositions.includes(executiveManager)) {
-        setErrorMessage("Please select a valid Executive Board Function and corresponding Manager or Vice President role.");
+      const isCommitteeRole = executiveTier === "committee" && executiveManager === EXECUTIVE_COMMITTEE_ROLE;
+      if (!executiveFunction || (!isCommitteeRole && (!executiveManager || !validPositions.includes(executiveManager)))) {
+        setErrorMessage("Please select a valid Executive Board Function and corresponding Manager, Vice President, or Committee Member role.");
         return;
       }
     } else {
@@ -791,9 +797,14 @@ export default function Register({
       const assessmentPayload = isExecutive
         ? {
             type: "executive_board",
-            executiveTier: executiveManager.startsWith("Vice President") ? "vice_president" : "manager",
+            executiveTier:
+              executiveTier === "committee" || executiveManager === EXECUTIVE_COMMITTEE_ROLE
+                ? "committee"
+                : executiveManager.startsWith("Vice President")
+                ? "vice_president"
+                : "manager",
             executiveFunction,
-            executiveManager,
+            executiveManager: executiveTier === "committee" ? EXECUTIVE_COMMITTEE_ROLE : executiveManager,
             academicStanding: `Level ${finalLevel === "4" ? "IV" : finalLevel === "3" ? "III" : finalLevel === "2" ? "II" : "I"}`,
           }
         : isMemberAppeal
@@ -969,253 +980,326 @@ export default function Register({
     }
   };
 
+  // Ink + Cobalt design tokens (aligned with Landing.jsx & Login.jsx)
+  const pageBg = isDark
+    ? "bg-[#0b0d14] text-[#eef0f5]"
+    : "bg-[#f5f7fa] text-[#111827]";
+  const cardBg = isDark
+    ? "bg-[#11141c] border-[rgba(238,240,245,0.08)]"
+    : "bg-white border-[rgba(17,24,39,0.08)] shadow-[0_1px_2px_rgba(17,24,39,0.05)]";
+  const raisedBg = isDark
+    ? "bg-[#1a1e28] border-[rgba(238,240,245,0.08)]"
+    : "bg-[#eceff4] border-[rgba(17,24,39,0.08)]";
+  const subtleBg = isDark
+    ? "bg-[#0b0d14] border-[rgba(238,240,245,0.08)]"
+    : "bg-[#f5f7fa] border-[rgba(17,24,39,0.08)]";
+  const hairline = isDark
+    ? "border-[rgba(238,240,245,0.08)]"
+    : "border-[rgba(17,24,39,0.08)]";
+  const primaryText = isDark ? "text-[#eef0f5]" : "text-[#111827]";
+  const secondaryText = isDark ? "text-[#a3a9b8]" : "text-[#4b5565]";
+  const mutedText = isDark ? "text-[#7a8296]" : "text-[#6b7487]";
+  const accentText = isDark ? "text-[#60a5fa]" : "text-[#2563eb]";
+  const positiveText = isDark ? "text-[#4cc38a]" : "text-[#16a34a]";
+  const negativeText = isDark ? "text-[#e5484d]" : "text-[#dc2626]";
+
+  const focusRing =
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6]/70 focus-visible:ring-offset-2 " +
+    (isDark
+      ? "focus-visible:ring-offset-[#0b0d14]"
+      : "focus-visible:ring-offset-[#f5f7fa]");
+
+  const getInputClass = (hasError = false, extra = "") =>
+    `w-full h-11 px-3 rounded-[8px] border text-[14px] transition-colors duration-150 focus:outline-none ${
+      hasError
+        ? isDark
+          ? "border-[#e5484d] bg-[#e5484d]/5 text-[#eef0f5] placeholder:text-[#7a8296]"
+          : "border-[#dc2626] bg-[#fef2f2] text-[#111827] placeholder:text-[#6b7487]"
+        : isDark
+        ? "bg-[#0b0d14] border-[rgba(238,240,245,0.1)] hover:border-[rgba(238,240,245,0.18)] focus:border-[#3b82f6] text-[#eef0f5] placeholder:text-[#7a8296]"
+        : "bg-[#f5f7fa] border-[rgba(17,24,39,0.12)] hover:border-[rgba(17,24,39,0.22)] focus:border-[#2563eb] focus:bg-white text-[#111827] placeholder:text-[#6b7487]"
+    } ${extra}`;
+
+  const primaryBtn = isDark
+    ? `bg-[#eef0f5] text-[#0b0d14] hover:bg-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`
+    : `bg-[#111827] text-white hover:bg-[#1f2937] shadow-[0_1px_2px_rgba(17,24,39,0.08)] active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`;
+
+  const secondaryBtn = isDark
+    ? `bg-[#1a1e28] text-[#eef0f5] border border-[rgba(238,240,245,0.1)] hover:border-[rgba(238,240,245,0.2)] hover:bg-[#222736] active:scale-[0.98] transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`
+    : `bg-white text-[#111827] border border-[rgba(17,24,39,0.12)] hover:border-[rgba(17,24,39,0.24)] hover:bg-[#f9fafb] shadow-[0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.98] transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`;
+
+  const selectedCardClass = isDark
+    ? "bg-[#3b82f6]/10 border-[#3b82f6] text-[#eef0f5]"
+    : "bg-[#eff6ff] border-[#2563eb] text-[#111827]";
+
+  const unselectedCardClass = isDark
+    ? "bg-[#0b0d14] border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:border-[rgba(238,240,245,0.18)] hover:text-[#eef0f5]"
+    : "bg-white border-[rgba(17,24,39,0.1)] text-[#4b5565] hover:border-[rgba(17,24,39,0.22)] hover:text-[#111827]";
+
+  const disabledCardClass = isDark
+    ? "bg-[#0b0d14] border-[rgba(238,240,245,0.06)] text-[#7a8296] opacity-50 cursor-not-allowed"
+    : "bg-[#eceff4] border-[rgba(17,24,39,0.08)] text-[#6b7487] opacity-60 cursor-not-allowed";
+
+  const errorBannerClass = isDark
+    ? "p-4 rounded-[12px] border bg-[#e5484d]/10 border-[#e5484d]/30 text-[#f28b8e] text-[13px] flex items-start gap-3"
+    : "p-4 rounded-[12px] border bg-[#fef2f2] border-[#fecaca] text-[#b91c1c] text-[13px] flex items-start gap-3";
+
+  const progressPct = Math.round((currentStep / totalSteps) * 100);
+
   return (
-    <div className={`min-h-screen ${isDark ? "bg-[#08090a] text-[#d0d6e0] selection:bg-[#e4f222] selection:text-[#08090a]" : "bg-[#f8f9fa] text-gray-800 selection:bg-gray-900 selection:text-white"} font-inter-variable relative flex flex-col justify-between overflow-x-hidden`}>
-      {/* Background Subtle Radial Grid Dots (Linear style) */}
-      <div
-        className={`absolute inset-0 pointer-events-none ${isDark ? "opacity-[0.03]" : "opacity-[0.05]"}`}
-        style={{
-          backgroundImage: `radial-gradient(${isDark ? "#ffffff" : "#000000"} 1px, transparent 1px)`,
-          backgroundSize: "24px 24px",
-        }}
-      />
+    <div
+      className={`adss-landing min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-[#2563eb] selection:text-white ${pageBg}`}
+    >
+      {/* Top Header */}
+      <header className={`w-full border-b ${hairline}`}>
+        <div className="max-w-[1120px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={handleNavigateHome}
+            className={`inline-flex items-center gap-3 cursor-pointer rounded-[8px] ${focusRing}`}
+          >
+            <div
+              className={`w-9 h-9 rounded-[8px] border flex items-center justify-center p-1 shrink-0 ${raisedBg}`}
+            >
+              <img
+                alt="ADSS Ruhuna logo"
+                className="w-full h-full object-contain"
+                src={`${import.meta.env.BASE_URL}${
+                  isDark ? "logo_trans_light.png" : "logo_trans_dark.png"
+                }`}
+              />
+            </div>
+            <span className={`text-[16px] font-semibold leading-none ${primaryText}`}>
+              ADSS Ruhuna
+            </span>
+          </button>
 
-      {/* Atmospheric Glow at top */}
-      <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[300px] bg-gradient-to-b ${
-        isDark ? "from-white/[0.04]" : "from-black/[0.02]"
-      } to-transparent blur-3xl pointer-events-none`} />
-
-      {/* ── Top Header Navigation ────────────────────────────────────────── */}
-      <header className="relative z-10 w-full max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between">
-        {/* Back to Home Button */}
-        <button
-          onClick={handleNavigateHome}
-          className={`inline-flex items-center gap-2 text-[13px] transition-colors cursor-pointer group ${
-            isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900"
-          }`}
-        >
-          <ArrowLeft className={`w-4 h-4 group-hover:-translate-x-0.5 transition-transform ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`} />
-          <span>Back to ADSS Ruhuna</span>
-        </button>
-
-        {/* Brand Wordmark & Logo */}
-        <div
-          onClick={handleNavigateHome}
-          className="flex items-center gap-2.5 cursor-pointer"
-        >
-          <div className={`w-9 h-9 rounded-[7px] border flex items-center justify-center p-1 ${
-            isDark ? "bg-[#161718] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-          }`}>
-            <img
-              alt="ADSS Logo"
-              className="w-full h-full object-contain"
-              src={`${import.meta.env.BASE_URL}${isDark ? "logo_trans_light.png" : "logo_trans_dark.png"}`}
-            />
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={handleNavigateLogin}
+              className={`text-[14px] cursor-pointer rounded-[6px] px-2 py-1 transition-colors duration-150 ${secondaryText} hover:${primaryText} ${focusRing}`}
+            >
+              Already registered?{" "}
+              <span className={`font-medium ${accentText}`}>Sign in</span>
+            </button>
           </div>
-          <span className={`text-[15px] font-[590] tracking-[-0.015em] hidden sm:inline ${
-            isDark ? "text-white" : "text-gray-900 font-semibold"
-          }`}>
-            ADSS Ruhuna
-          </span>
         </div>
-
-        {/* Login CTA Link */}
-        <button
-          onClick={handleNavigateLogin}
-          className={`text-[13px] transition-colors cursor-pointer hidden sm:flex items-center gap-1.5 ${
-            isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900"
-          }`}
-        >
-          <span>Already registered?</span>
-          <span className={`font-[510] hover:underline ${isDark ? "text-[#d0d6e0]" : "text-gray-900 font-semibold"}`}>Log in</span>
-        </button>
       </header>
 
-      {/* ── Main Content Container ────────────────────────────────────────── */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[620px]">
-          {/* Card Container */}
-          <div className={`rounded-[12px] border p-6 sm:p-9 relative ${
-            isDark
-              ? "bg-[#0f1011] border-[#23252a] shadow-[rgb(35,37,42)_0px_0px_0px_1px_inset]"
-              : "bg-white border-gray-200 shadow-lg shadow-gray-200/50"
-          }`}>
-
-            {/* Success View: Confirmation Required */}
+      {/* Main Content */}
+      <main className="flex-1 flex items-start sm:items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+        <div className="w-full max-w-[680px] adss-enter">
+          <div className={`rounded-[16px] border p-6 sm:p-8 ${cardBg}`}>
             {successInfo ? (
-              <div className="py-4 text-center">
-                <div className={`w-12 h-12 rounded-[10px] flex items-center justify-center mx-auto mb-4 ${
-                  isDark ? "bg-[#27a644]/10 border border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 border border-emerald-200 text-emerald-600"
-                }`}>
-                  <CheckCircle2 className="w-6 h-6" />
+              <div className="py-4 text-center space-y-6">
+                <div
+                  className={`w-12 h-12 rounded-[12px] border flex items-center justify-center mx-auto ${
+                    isDark
+                      ? "bg-[#4cc38a]/10 border-[#4cc38a]/30 text-[#4cc38a]"
+                      : "bg-[#f0fdf4] border-[#bbf7d0] text-[#16a34a]"
+                  }`}
+                >
+                  <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
                 </div>
-                <h2 className={`text-[24px] font-[510] tracking-[-0.022em] mb-2 ${
-                  isDark ? "text-white" : "text-gray-900 font-semibold"
-                }`}>
-                  Account Created Successfully
-                </h2>
-                <p className={`text-[14px] max-w-[440px] mx-auto leading-relaxed mb-6 ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-600"
-                }`}>
-                  A verification confirmation link was dispatched to{" "}
-                  <strong className={`font-[510] font-berkeley-mono ${isDark ? "text-white" : "text-gray-900 font-semibold"}`}>
-                    {successInfo.email}
-                  </strong>
-                  . Please check your inbox or spam folder to activate your account, then sign in.
-                </p>
+
+                <div className="space-y-2">
+                  <h1
+                    className={`text-[24px] font-medium leading-tight tracking-[-0.015em] ${primaryText}`}
+                  >
+                    Account created
+                  </h1>
+                  <p className={`text-[14px] max-w-[460px] mx-auto leading-relaxed ${secondaryText}`}>
+                    We sent a verification link to{" "}
+                    <span className={`font-medium adss-mono ${primaryText}`}>
+                      {successInfo.email}
+                    </span>
+                    . Open it to activate your account, then sign in.
+                  </p>
+                </div>
 
                 {successInfo.pendingEditorReview ? (
-                  <div className={`max-w-[480px] mx-auto mb-6 p-4 rounded-[8px] border text-[13px] text-left flex items-start gap-3 ${
-                    isDark ? "bg-[#f59e0b]/10 border-[#f59e0b]/30 text-[#f59e0b]" : "bg-amber-50 border-amber-200 text-amber-900"
-                  }`}>
-                    <ShieldAlert className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#f59e0b]" />
-                    <div>
-                      <strong className="block text-[13.5px] font-[510] mb-0.5">
-                        Function Appeal Submitted for Executive Review
-                      </strong>
-                      <span className="leading-relaxed block">
-                        You registered under <strong>{successInfo.assignedFunction}</strong> and submitted an appeal to move to <strong>{successInfo.appealFunction}</strong>. The executive committee will review your skills explanation.
-                      </span>
+                  <div
+                    className={`max-w-[500px] mx-auto p-4 rounded-[12px] border text-[13px] text-left flex items-start gap-3 ${
+                      isDark
+                        ? "bg-[#d9a036]/10 border-[#d9a036]/30 text-[#eef0f5]"
+                        : "bg-[#fffbeb] border-[#fde68a] text-[#78350f]"
+                    }`}
+                  >
+                    <ShieldAlert
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        isDark ? "text-[#d9a036]" : "text-[#b45309]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-1">
+                      <p className="font-medium">
+                        Function appeal submitted for review
+                      </p>
+                      <p className={`leading-relaxed ${secondaryText}`}>
+                        You registered under{" "}
+                        <span className={`font-medium ${primaryText}`}>
+                          {successInfo.assignedFunction}
+                        </span>{" "}
+                        and requested a transfer to{" "}
+                        <span className={`font-medium ${primaryText}`}>
+                          {successInfo.appealFunction}
+                        </span>
+                        . The executive committee will review your explanation.
+                      </p>
                     </div>
                   </div>
                 ) : successInfo.autoApproved ? (
-                  <div className={`max-w-[480px] mx-auto mb-6 p-4 rounded-[8px] border text-[13px] text-left flex items-start gap-3 ${
-                    isDark ? "bg-[#27a644]/10 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                  }`}>
-                    <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#27a644]" />
-                    <div>
-                      <strong className="block text-[13.5px] font-[510] mb-0.5">
-                        Auto-Approval Enabled
-                      </strong>
-                      <span className="leading-relaxed block">
-                        Your registration is pre-approved. Once you verify your email link, you can sign in immediately.
-                      </span>
+                  <div
+                    className={`max-w-[500px] mx-auto p-4 rounded-[12px] border text-[13px] text-left flex items-start gap-3 ${
+                      isDark
+                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/30 text-[#eef0f5]"
+                        : "bg-[#f0fdf4] border-[#bbf7d0] text-[#14532d]"
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${positiveText}`}
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-1">
+                      <p className="font-medium">Pre-approved registration</p>
+                      <p className={`leading-relaxed ${secondaryText}`}>
+                        Once you confirm your email link, you can sign in
+                        immediately.
+                      </p>
                     </div>
                   </div>
                 ) : (
-                  <div className={`max-w-[480px] mx-auto mb-6 p-4 rounded-[8px] border text-[13px] text-left flex items-start gap-3 ${
-                    isDark ? "bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "bg-gray-50 border-gray-200 text-gray-800"
-                  }`}>
-                    <Info className="w-5 h-5 flex-shrink-0 mt-0.5 text-sky-400" />
-                    <div>
-                      <strong className="block text-[13.5px] font-[510] mb-0.5">
-                        Pending Administrator Approval
-                      </strong>
-                      <span className="leading-relaxed block">
-                        After confirming your email, an administrator will review and approve your registration.
-                      </span>
+                  <div
+                    className={`max-w-[500px] mx-auto p-4 rounded-[12px] border text-[13px] text-left flex items-start gap-3 ${subtleBg}`}
+                  >
+                    <Info
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${accentText}`}
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-1">
+                      <p className={`font-medium ${primaryText}`}>
+                        Pending administrator approval
+                      </p>
+                      <p className={`leading-relaxed ${secondaryText}`}>
+                        After you confirm your email, an administrator will
+                        review and approve your registration.
+                      </p>
                     </div>
                   </div>
                 )}
 
                 {successInfo.photoDeferred && (
-                  <div className={`max-w-[440px] mx-auto mb-6 p-3 rounded-[8px] border text-[12.5px] text-left flex items-start gap-2.5 ${
-                    isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-amber-50 border-amber-200 text-amber-800"
-                  }`}>
-                    <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#e4f222]" />
-                    <span>Your account details were registered. Once you confirm your email and log in, you can add your digital pass photo under <strong>My Info</strong>.</span>
+                  <div
+                    className={`max-w-[500px] mx-auto p-4 rounded-[12px] border text-[13px] text-left flex items-start gap-3 ${subtleBg}`}
+                  >
+                    <Info
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${mutedText}`}
+                      strokeWidth={1.5}
+                    />
+                    <p className={secondaryText}>
+                      Your account details are saved. After signing in, you can
+                      upload your digital pass photo under{" "}
+                      <span className={`font-medium ${primaryText}`}>My Info</span>.
+                    </p>
                   </div>
                 )}
 
-                <button
-                  onClick={handleNavigateLogin}
-                  className="linear-btn-primary px-6 py-2.5 text-[14px]"
-                >
-                  <span>Proceed to Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={handleNavigateLogin}
+                    className={`h-11 px-6 rounded-[8px] text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer ${primaryBtn}`}
+                  >
+                    <span>Go to sign in</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             ) : (
               <>
-                {/* Top Metadata Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-[5px] border text-[11px] font-berkeley-mono tracking-wider ${
-                    isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border-gray-200 text-gray-600"
-                  }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#e4f222]" : "bg-lime-500"}`} />
-                    <span>ONBOARDING // {activeCycle?.name || "2024/2025"} CYCLE</span>
-                  </div>
-                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] border text-[11px] font-berkeley-mono tracking-wider ${
-                    isDark ? "bg-[#161718]/70 border-[#23252a]/80 text-[#8a8f98]" : "bg-gray-50 border-gray-200 text-gray-600"
-                  }`}>
-                    <GraduationCap className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-gray-700"}`} />
-                    <span>STUDENT REGISTRY</span>
-                  </div>
-                </div>
-
-                {/* Title & Subtitle */}
-                <div className="mb-6">
-                  <h1 className={`text-[24px] sm:text-[28px] font-[510] tracking-[-0.022em] leading-tight mb-2 ${
-                    isDark ? "text-white" : "text-gray-900 font-semibold"
-                  }`}>
-                    Join ADSS Ruhuna
+                {/* Page Header */}
+                <div className="mb-6 space-y-2">
+                  <p className={`text-[12px] adss-mono ${mutedText}`}>
+                    Academic cycle {activeCycle?.name || "2024/2025"} · Student registry
+                  </p>
+                  <h1
+                    className={`text-[28px] font-medium leading-[1.15] tracking-[-0.02em] ${primaryText}`}
+                  >
+                    Create your member account
                   </h1>
-                  <p className={`text-[13.5px] font-[400] leading-relaxed ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}>
-                    Create your student member identity to receive your digital membership pass, access attendance telemetry, and join society operations.
+                  <p className={`text-[14px] leading-relaxed ${secondaryText}`}>
+                    Register with your University of Ruhuna details to receive
+                    your digital membership pass and join a functional team.
                   </p>
                 </div>
 
                 {/* General Registration Closed Notice */}
                 {!regEnabled && (
-                  <div className={`mb-5 p-3.5 rounded-[8px] border text-[13px] flex items-start gap-2.5 ${
-                    isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-rose-50 border-rose-200 text-rose-700"
-                  }`}>
-                    <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="font-[510] block mb-0.5">General Registration Closed</strong>
-                      <span>
-                        Undergraduate registration is currently offline. Please check back later or contact society administrators for assistance.
-                      </span>
+                  <div className={`mb-6 ${errorBannerClass}`}>
+                    <ShieldAlert
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${negativeText}`}
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-1">
+                      <p className="font-medium">Registration is currently closed</p>
+                      <p className="leading-relaxed">
+                        Undergraduate registration is paused. Check back later
+                        or contact society administrators for assistance.
+                      </p>
                     </div>
                   </div>
                 )}
 
-                {/* Error Banner */}
+                {/* Top Error Banner */}
                 {errorMessage && (
-                  <div className={`mb-5 p-3 rounded-[6px] border text-[13px] flex items-start gap-2.5 ${
-                    isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-rose-50 border-rose-200 text-rose-700"
-                  }`}>
-                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <div className="leading-snug">{errorMessage}</div>
+                  <div role="alert" className={`mb-6 ${errorBannerClass}`}>
+                    <AlertCircle
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${negativeText}`}
+                      strokeWidth={1.5}
+                    />
+                    <p className="leading-snug">{errorMessage}</p>
                   </div>
                 )}
 
-                {/* Registration Multi-Step Form */}
+                {/* Multi-Step Form */}
                 <form onSubmit={handleFormSubmit} className="space-y-6">
-                  {/* Redesigned Professional Stepper Progress Module */}
-                  <div className={`p-3.5 sm:p-4 rounded-[10px] border space-y-3 ${
-                    isDark ? "bg-[#131416]/85 border-[#23252a]" : "bg-gray-50/90 border-gray-200"
-                  }`}>
+                  {/* Stepper Progress Module */}
+                  <div className={`p-4 rounded-[12px] border space-y-3 ${subtleBg}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`text-[10.5px] font-berkeley-mono uppercase tracking-wider font-semibold px-2 py-0.5 rounded-[4px] border flex-shrink-0 ${
-                          isDark
-                            ? "bg-[#161718] border-[#27292e] text-[#e4f222]"
-                            : "bg-lime-50 border-lime-200 text-lime-800"
-                        }`}>
-                          STEP {currentStep} OF {totalSteps}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`text-[12px] adss-mono shrink-0 ${accentText}`}>
+                          Step {currentStep} of {totalSteps}
                         </span>
-                        <span className={`text-[13.5px] font-[550] truncate ${isDark ? "text-white" : "text-gray-900"}`}>
+                        <span className={`text-[14px] font-medium truncate ${primaryText}`}>
                           {stepLabels[currentStep - 1]?.title}
                         </span>
                       </div>
-                      <span className={`text-[11.5px] font-berkeley-mono flex-shrink-0 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                        {Math.round((currentStep / totalSteps) * 100)}%
+                      <span className={`text-[12px] adss-mono shrink-0 ${mutedText}`}>
+                        {progressPct}%
                       </span>
                     </div>
 
-                    {/* Progress Bar Track */}
-                    <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-[#1c1e22]" : "bg-gray-200/80"}`}>
+                    {/* Progress Track (solid Cobalt fill) */}
+                    <div
+                      className={`w-full h-1 rounded-full overflow-hidden ${
+                        isDark ? "bg-[#1a1e28]" : "bg-[#e2e8f0]"
+                      }`}
+                    >
                       <div
-                        className="h-full bg-gradient-to-r from-[#e4f222] to-emerald-400 transition-all duration-300 ease-out rounded-full"
+                        className={`h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isDark ? "bg-[#3b82f6]" : "bg-[#2563eb]"
+                        }`}
                         style={{ width: `${(currentStep / totalSteps) * 100}%` }}
                       />
                     </div>
 
-                    {/* Segmented Step Buttons */}
-                    <div className={`grid ${totalSteps === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"} gap-1.5 pt-0.5`}>
+                    {/* Step Tabs */}
+                    <div
+                      className={`grid ${
+                        totalSteps === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+                      } gap-2`}
+                    >
                       {stepLabels.map((s) => {
                         const isPast = s.num < currentStep;
                         const isCurrent = s.num === currentStep;
@@ -1225,32 +1309,33 @@ export default function Register({
                             type="button"
                             onClick={() => handleJumpToStep(s.num)}
                             disabled={!isPast && !isCurrent}
-                            className={`text-left py-1.5 px-2.5 rounded-[6px] border transition-all text-[11px] truncate flex items-center gap-1.5 ${
+                            className={`text-left h-8 px-2 rounded-[8px] border text-[12px] truncate flex items-center gap-2 transition-colors duration-150 ${
                               isCurrent
                                 ? isDark
-                                  ? "bg-[#191b1f] border-[#e4f222]/50 text-white font-[510] shadow-sm"
-                                  : "bg-white border-lime-500 text-gray-900 shadow-sm font-semibold"
+                                  ? "bg-[#1a1e28] border-[#3b82f6]/60 text-[#eef0f5] font-medium cursor-pointer"
+                                  : "bg-white border-[#2563eb] text-[#111827] font-medium cursor-pointer"
                                 : isPast
                                 ? isDark
-                                  ? "bg-[#0f1011] border-[#23252a] text-[#27a644] hover:border-[#383b3f] cursor-pointer"
-                                  : "bg-white/70 border-gray-200 text-emerald-600 hover:border-gray-300 cursor-pointer"
-                                : isDark
-                                ? "bg-transparent border-transparent text-[#62666d] cursor-not-allowed opacity-55"
-                                : "bg-transparent border-transparent text-gray-400 cursor-not-allowed opacity-55"
+                                  ? "bg-[#11141c] border-[rgba(238,240,245,0.08)] text-[#4cc38a] hover:border-[rgba(238,240,245,0.16)] cursor-pointer"
+                                  : "bg-white border-[rgba(17,24,39,0.08)] text-[#16a34a] hover:border-[rgba(17,24,39,0.18)] cursor-pointer"
+                                : "bg-transparent border-transparent opacity-50 cursor-not-allowed " +
+                                  mutedText
                             }`}
                           >
                             {isPast ? (
-                              <Check className="w-3 h-3 text-[#27a644] flex-shrink-0" />
+                              <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                             ) : (
-                              <span className={`w-3.5 h-3.5 rounded-full text-[9px] flex items-center justify-center font-berkeley-mono flex-shrink-0 ${
-                                isCurrent
-                                  ? isDark
-                                    ? "bg-[#e4f222] text-[#08090a] font-bold"
-                                    : "bg-gray-900 text-white font-bold"
-                                  : isDark
-                                  ? "bg-[#23252a] text-[#8a8f98]"
-                                  : "bg-gray-200 text-gray-600"
-                              }`}>
+                              <span
+                                className={`w-4 h-4 rounded-full text-[11px] adss-mono flex items-center justify-center shrink-0 ${
+                                  isCurrent
+                                    ? isDark
+                                      ? "bg-[#3b82f6] text-white"
+                                      : "bg-[#2563eb] text-white"
+                                    : isDark
+                                    ? "bg-[#1a1e28] text-[#7a8296]"
+                                    : "bg-[#e2e8f0] text-[#4b5565]"
+                                }`}
+                              >
                                 {s.num}
                               </span>
                             )}
@@ -1261,693 +1346,691 @@ export default function Register({
                     </div>
                   </div>
 
-                  {/* ── STEP 1: Academic Identity & Membership Status ── */}
+                  {/* ── STEP 1: Academic Identity & Role ── */}
                   {currentStep === 1 && (
-                    <div className="space-y-4 animate-in fade-in-50 duration-200">
-                      <div className={`flex items-center gap-2 pb-1 border-b ${
-                        isDark ? "border-[#23252a]/60" : "border-gray-200"
-                      }`}>
-                        <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${
-                          isDark ? "text-[#8a8f98]" : "text-gray-500 font-semibold"
-                        }`}>
-                          01 // Academic Identity
-                        </span>
+                    <div className="space-y-6">
+                      <div className={`pb-2 border-b ${hairline}`}>
+                        <h2 className={`text-[14px] font-medium ${primaryText}`}>
+                          Academic identity
+                        </h2>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {/* Full Name */}
                         <div id="field-name">
-                          <label className={`block text-[13px] font-[510] mb-1.5 ${
-                            isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                          }`}>
-                            Full Name <span className="text-[#eb5757]">*</span>
+                          <label
+                            htmlFor="reg-full-name"
+                            className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                          >
+                            Full name <span className={negativeText}>*</span>
                           </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              required
-                              placeholder="e.g. A.B. Pathum Nissanka"
-                              value={name}
-                              onChange={(e) => {
-                                setName(e.target.value);
-                                if (validationErrors.name) {
-                                  setValidationErrors((prev) => ({ ...prev, name: null }));
-                                }
-                              }}
-                              className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                validationErrors.name
-                                  ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                  : isDark
-                                  ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                  : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                              }`}
-                            />
-                          </div>
+                          <input
+                            id="reg-full-name"
+                            type="text"
+                            required
+                            placeholder="A.B. Pathum Nissanka"
+                            value={name}
+                            onChange={(e) => {
+                              setName(e.target.value);
+                              if (validationErrors.name) {
+                                setValidationErrors((prev) => ({ ...prev, name: null }));
+                              }
+                            }}
+                            className={getInputClass(!!validationErrors.name)}
+                          />
                           {validationErrors.name && (
-                            <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                            <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                               <span>{validationErrors.name}</span>
                             </p>
                           )}
                         </div>
 
-                        {/* Preferred / Calling Name */}
+                        {/* Calling Name */}
                         <div>
-                          <label className={`block text-[13px] font-[510] mb-1.5 ${
-                            isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                          }`}>
-                            Calling Name <span className={`font-[400] text-[12px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>(Badge / ID)</span>
+                          <label
+                            htmlFor="reg-calling-name"
+                            className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                          >
+                            Calling name{" "}
+                            <span className={`font-normal ${mutedText}`}>(for pass)</span>
                           </label>
                           <input
+                            id="reg-calling-name"
                             type="text"
-                            placeholder="e.g. Pathum"
+                            placeholder="Pathum"
                             value={preferredName}
                             onChange={(e) => setPreferredName(e.target.value)}
-                            className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                              isDark
-                                ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                            }`}
+                            className={getInputClass(false)}
                           />
                         </div>
                       </div>
 
-                      {/* Member Specific Fields: ST ID & Level */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {/* Student ID */}
-                            <div id="field-stId">
-                              <div className="flex items-center justify-between mb-1.5">
-                                <label className={`text-[13px] font-[510] ${
-                                  isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                                }`}>
-                                  Student ID (ST ID) <span className="text-[#eb5757]">*</span>
-                                </label>
-                                {trimmedStId && (
-                                  <span
-                                    className={`text-[11px] font-berkeley-mono inline-flex items-center gap-1 ${isValidStIdFormat
-                                      ? "text-[#27a644]"
-                                      : "text-[#eb5757]"
-                                      }`}
-                                  >
-                                    {isValidStIdFormat ? (
-                                      <>
-                                        <Check className="w-3 h-3" />
-                                        <span>Valid ID</span>
-                                      </>
-                                    ) : (
-                                      <span>SC/YYYY/NNNNN</span>
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                              <input
-                                type="text"
-                                required
-                                placeholder="e.g. SC/2022/12984"
-                                value={stId}
-                                onChange={(e) => {
-                                  setStId(e.target.value);
-                                  if (validationErrors.stId) {
-                                    setValidationErrors((prev) => ({ ...prev, stId: null }));
-                                  }
-                                }}
-                                className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] font-berkeley-mono transition-colors focus:outline-none ${
-                                  validationErrors.stId
-                                    ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                    : isDark
-                                    ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                    : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
+                        {/* Student ID */}
+                        <div id="field-stId">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <label
+                              htmlFor="reg-st-id"
+                              className={`text-[13px] font-medium ${primaryText}`}
+                            >
+                              Student ID <span className={negativeText}>*</span>
+                            </label>
+                            {trimmedStId && (
+                              <span
+                                className={`text-[12px] adss-mono inline-flex items-center gap-1 ${
+                                  isValidStIdFormat ? positiveText : negativeText
                                 }`}
-                              />
-                              {validationErrors.stId && (
-                                <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                  <span>{validationErrors.stId}</span>
+                              >
+                                {isValidStIdFormat ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                    <span>Valid</span>
+                                  </>
+                                ) : (
+                                  <span>SC/YYYY/NNNNN</span>
+                                )}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            id="reg-st-id"
+                            type="text"
+                            required
+                            placeholder="SC/2022/12984"
+                            value={stId}
+                            onChange={(e) => {
+                              setStId(e.target.value);
+                              if (validationErrors.stId) {
+                                setValidationErrors((prev) => ({ ...prev, stId: null }));
+                              }
+                            }}
+                            className={getInputClass(!!validationErrors.stId, "adss-mono")}
+                          />
+                          {validationErrors.stId && (
+                            <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                              <span>{validationErrors.stId}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Academic Level */}
+                        <div>
+                          <label
+                            htmlFor="reg-level"
+                            className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                          >
+                            Academic level
+                          </label>
+                          <select
+                            id="reg-level"
+                            value={level}
+                            onChange={(e) => setLevel(e.target.value)}
+                            className={getInputClass(false)}
+                          >
+                            <option value="1">Year 1 (Level I)</option>
+                            <option value="2">Year 2 (Level II)</option>
+                            <option value="3">Year 3 (Level III)</option>
+                            <option value="4">Year 4 (Level IV)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Executive vs Member */}
+                      <div
+                        id="field-memberType"
+                        className={`space-y-3 rounded-[12px] ${
+                          validationErrors.memberType
+                            ? isDark
+                              ? "p-4 border border-[#e5484d] bg-[#e5484d]/5"
+                              : "p-4 border border-[#dc2626] bg-[#fef2f2]"
+                            : ""
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label className={`text-[13px] font-medium ${primaryText}`}>
+                            Are you an executive or a member?{" "}
+                            <span className={negativeText}>*</span>
+                          </label>
+                          <span
+                            className={`text-[12px] adss-mono ${
+                              validationErrors.memberType ? negativeText : mutedText
+                            }`}
+                          >
+                            Required
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Executive Option */}
+                          <label
+                            className={`p-4 rounded-[12px] border flex items-start gap-3 transition-colors duration-150 ${
+                              !executiveRegEnabled
+                                ? disabledCardClass
+                                : memberType === "executive"
+                                ? `${selectedCardClass} cursor-pointer`
+                                : `${unselectedCardClass} cursor-pointer`
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="member_type"
+                              disabled={!executiveRegEnabled}
+                              checked={memberType === "executive"}
+                              onChange={() =>
+                                executiveRegEnabled && handleMemberTypeChange("executive")
+                              }
+                              className="sr-only"
+                            />
+                            <span
+                              className={`w-4 h-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                memberType === "executive"
+                                  ? isDark
+                                    ? "border-[#3b82f6] bg-[#3b82f6]"
+                                    : "border-[#2563eb] bg-[#2563eb]"
+                                  : isDark
+                                  ? "border-[rgba(238,240,245,0.2)] bg-[#11141c]"
+                                  : "border-[rgba(17,24,39,0.25)] bg-white"
+                              }`}
+                            >
+                              {memberType === "executive" && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`text-[14px] font-medium leading-tight ${primaryText}`}>
+                                  Executive
+                                </span>
+                                <span
+                                  className={`text-[12px] adss-mono ${
+                                    executiveRegEnabled ? positiveText : negativeText
+                                  }`}
+                                >
+                                  {executiveRegEnabled ? "Open" : "Closed"}
+                                </span>
+                              </div>
+                              <p className={`text-[12px] ${mutedText}`}>
+                                Elected executive board
+                              </p>
+                            </div>
+                          </label>
+
+                          {/* Member Option */}
+                          <label
+                            className={`p-4 rounded-[12px] border flex items-start gap-3 transition-colors duration-150 ${
+                              !memberRegEnabled
+                                ? disabledCardClass
+                                : memberType === "member"
+                                ? `${selectedCardClass} cursor-pointer`
+                                : `${unselectedCardClass} cursor-pointer`
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="member_type"
+                              disabled={!memberRegEnabled}
+                              checked={memberType === "member"}
+                              onChange={() =>
+                                memberRegEnabled && handleMemberTypeChange("member")
+                              }
+                              className="sr-only"
+                            />
+                            <span
+                              className={`w-4 h-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                memberType === "member"
+                                  ? isDark
+                                    ? "border-[#3b82f6] bg-[#3b82f6]"
+                                    : "border-[#2563eb] bg-[#2563eb]"
+                                  : isDark
+                                  ? "border-[rgba(238,240,245,0.2)] bg-[#11141c]"
+                                  : "border-[rgba(17,24,39,0.25)] bg-white"
+                              }`}
+                            >
+                              {memberType === "member" && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`text-[14px] font-medium leading-tight ${primaryText}`}>
+                                  Member
+                                </span>
+                                <span
+                                  className={`text-[12px] adss-mono ${
+                                    memberRegEnabled ? positiveText : negativeText
+                                  }`}
+                                >
+                                  {memberRegEnabled ? "Open" : "Closed"}
+                                </span>
+                              </div>
+                              <p className={`text-[12px] ${mutedText}`}>
+                                Join a functional team
+                              </p>
+                            </div>
+                          </label>
+                        </div>
+
+                        {validationErrors.memberType && (
+                          <p className={`text-[12px] flex items-center gap-1.5 ${negativeText}`}>
+                            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                            <span>{validationErrors.memberType}</span>
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Executive Flow */}
+                      {memberType === "executive" && (
+                        <div className={`p-4 sm:p-5 rounded-[12px] border space-y-4 ${subtleBg}`}>
+                          <div className="space-y-1">
+                            <h3 className={`text-[14px] font-medium ${primaryText}`}>
+                              Executive board placement
+                            </h3>
+                            <p className={`text-[13px] ${secondaryText}`}>
+                              Select your tier, then choose your function and role.
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {[
+                              {
+                                id: "manager",
+                                title: "Function manager",
+                                sub: "Function & manager role",
+                              },
+                              {
+                                id: "vice_president",
+                                title: "Vice president",
+                                sub: "Function vice president",
+                              },
+                              {
+                                id: "committee",
+                                title: "Committee member",
+                                sub: "Level I & II committee",
+                              },
+                            ].map((tier) => (
+                              <button
+                                key={tier.id}
+                                type="button"
+                                onClick={() => handleExecutiveTierChange(tier.id)}
+                                className={`p-3 rounded-[8px] border text-left cursor-pointer transition-colors duration-150 ${
+                                  executiveTier === tier.id
+                                    ? selectedCardClass
+                                    : unselectedCardClass
+                                }`}
+                              >
+                                <span className={`text-[13px] font-medium block ${primaryText}`}>
+                                  {tier.title}
+                                </span>
+                                <span className={`text-[12px] block mt-0.5 ${mutedText}`}>
+                                  {tier.sub}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div id="field-executiveFunction">
+                              <label
+                                htmlFor="field-executiveFunction-select"
+                                className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                              >
+                                Function <span className={negativeText}>*</span>
+                              </label>
+                              <select
+                                id="field-executiveFunction-select"
+                                value={executiveFunction}
+                                required
+                                onChange={(e) => handleExecutiveFunctionChange(e.target.value)}
+                                className={getInputClass(!!validationErrors.executiveFunction)}
+                              >
+                                <option value="">Select a function</option>
+                                {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => (
+                                  <option key={fn} value={fn}>
+                                    {fn}
+                                  </option>
+                                ))}
+                              </select>
+                              {validationErrors.executiveFunction && (
+                                <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                                  <span>{validationErrors.executiveFunction}</span>
                                 </p>
                               )}
                             </div>
 
-                            {/* Academic Year / Level */}
-                            <div>
-                              <label className={`block text-[13px] font-[510] mb-1.5 ${
-                                isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                              }`}>
-                                Academic Year / Level
-                              </label>
-                              <select
-                                value={level}
-                                onChange={(e) => setLevel(e.target.value)}
-                                className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                  isDark
-                                    ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] text-[#d0d6e0]"
-                                    : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 shadow-sm"
-                                }`}
+                            <div id="field-executiveManager">
+                              <label
+                                htmlFor="field-executiveManager-select"
+                                className={`block text-[13px] font-medium mb-2 ${primaryText}`}
                               >
-                                <option value="1">Year 1 (Level I)</option>
-                                <option value="2">Year 2 (Level II)</option>
-                                <option value="3">Year 3 (Level III)</option>
-                                <option value="4">Year 4 (Level IV)</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* ── Required Question: Are you an executive or a member? ── */}
-                          <div id="field-memberType" className={`space-y-2 pt-1 p-2.5 -mx-2.5 rounded-[8px] transition-all ${
-                            validationErrors.memberType
-                              ? "border border-[#eb5757] ring-1 ring-[#eb5757] bg-[#eb5757]/5"
-                              : ""
-                          }`}>
-                            <div className="flex items-center justify-between">
-                              <label className={`block text-[13px] font-[510] ${
-                                isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                              }`}>
-                                Are you an executive or a member? <span className="text-[#eb5757]">*</span>
+                                {executiveTier === "committee"
+                                  ? "Committee role"
+                                  : executiveTier === "vice_president"
+                                  ? "Vice president role"
+                                  : "Manager role"}{" "}
+                                <span className={negativeText}>*</span>
                               </label>
-                              <span className={`text-[11px] font-berkeley-mono ${
-                                validationErrors.memberType
-                                  ? "text-[#eb5757] font-semibold"
-                                  : isDark ? "text-[#8a8f98]" : "text-gray-500"
-                              }`}>
-                                Required
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                              {/* Option: Executive */}
-                              <label className={`p-3 rounded-[6px] border flex items-center gap-3 transition-all ${
-                                !executiveRegEnabled
-                                  ? isDark
-                                    ? "bg-[#111214] border-[#23252a] text-[#62666d] opacity-60 cursor-not-allowed"
-                                    : "bg-gray-100 border-gray-200 text-gray-400 opacity-70 cursor-not-allowed"
-                                  : memberType === "executive"
-                                  ? isDark
-                                    ? "bg-[#161718] border-[#e4f222] text-white shadow-sm cursor-pointer"
-                                    : "bg-indigo-50 border-indigo-500 text-indigo-900 font-medium shadow-sm cursor-pointer"
-                                  : isDark
-                                  ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f] cursor-pointer"
-                                  : "bg-white border-gray-200 text-gray-700 hover:border-gray-300 cursor-pointer"
-                              }`}>
-                                <input
-                                  type="radio"
-                                  name="member_type"
-                                  disabled={!executiveRegEnabled}
-                                  checked={memberType === "executive"}
-                                  onChange={() => executiveRegEnabled && handleMemberTypeChange("executive")}
-                                  className="sr-only"
-                                />
-                                <div className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
-                                  memberType === "executive"
-                                    ? isDark
-                                      ? "border-[#e4f222] bg-[#e4f222]"
-                                      : "border-indigo-600 bg-indigo-600"
-                                    : isDark
-                                    ? "border-[#383b3f] bg-[#0f1011]"
-                                    : "border-gray-300 bg-white"
-                                }`}>
-                                  {memberType === "executive" && <div className="w-1.5 h-1.5 rounded-full bg-[#08090a]" />}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[13px] font-[510] block leading-tight">Executive</span>
-                                    <span className={`font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] border ${
-                                      executiveRegEnabled
-                                        ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                                        : "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                                    }`}>
-                                      {executiveRegEnabled ? "OPEN" : "CLOSED"}
-                                    </span>
-                                  </div>
-                                  <span className={`text-[11px] block truncate ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                    ADSS Ruhuna Elected Executive Board
-                                  </span>
-                                </div>
-                              </label>
-
-                              {/* Option: Member */}
-                              <label className={`p-3 rounded-[6px] border flex items-center gap-3 transition-all ${
-                                !memberRegEnabled
-                                  ? isDark
-                                    ? "bg-[#111214] border-[#23252a] text-[#62666d] opacity-60 cursor-not-allowed"
-                                    : "bg-gray-100 border-gray-200 text-gray-400 opacity-70 cursor-not-allowed"
-                                  : memberType === "member"
-                                  ? isDark
-                                    ? "bg-[#161718] border-[#e4f222] text-white shadow-sm cursor-pointer"
-                                    : "bg-indigo-50 border-indigo-500 text-indigo-900 font-medium shadow-sm cursor-pointer"
-                                  : isDark
-                                  ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f] cursor-pointer"
-                                  : "bg-white border-gray-200 text-gray-700 hover:border-gray-300 cursor-pointer"
-                              }`}>
-                                <input
-                                  type="radio"
-                                  name="member_type"
-                                  disabled={!memberRegEnabled}
-                                  checked={memberType === "member"}
-                                  onChange={() => memberRegEnabled && handleMemberTypeChange("member")}
-                                  className="sr-only"
-                                />
-                                <div className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
-                                  memberType === "member"
-                                    ? isDark
-                                      ? "border-[#e4f222] bg-[#e4f222]"
-                                      : "border-indigo-600 bg-indigo-600"
-                                    : isDark
-                                    ? "border-[#383b3f] bg-[#0f1011]"
-                                    : "border-gray-300 bg-white"
-                                }`}>
-                                  {memberType === "member" && <div className="w-1.5 h-1.5 rounded-full bg-[#08090a]" />}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[13px] font-[510] block leading-tight">Member</span>
-                                    <span className={`font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] border ${
-                                      memberRegEnabled
-                                        ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                                        : "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                                    }`}>
-                                      {memberRegEnabled ? "OPEN" : "CLOSED"}
-                                    </span>
-                                  </div>
-                                  <span className={`text-[11px] block truncate ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                    Select a functional team & register
-                                  </span>
-                                </div>
-                              </label>
-                            </div>
-                            {validationErrors.memberType && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                <span>{validationErrors.memberType}</span>
-                              </p>
-                            )}
-                          </div>
-
-                          {/* ── EXECUTIVE FLOW: Function-wise Dependent Dropdown System ── */}
-                          {memberType === "executive" && (
-                            <div className={`p-4 rounded-[10px] border space-y-4 animate-in fade-in-50 duration-200 ${
-                              isDark ? "bg-[#131416] border-[#27292e]" : "bg-gray-50/80 border-gray-200"
-                            }`}>
-                              <div className="flex items-start gap-2.5">
-                                <Briefcase className={`w-4 h-4 flex-shrink-0 mt-0.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                                <div>
-                                  <span className={`text-[13px] font-[510] block ${isDark ? "text-white" : "text-gray-900"}`}>
-                                    ADSS Ruhuna Elected Executive Board
-                                  </span>
-                                  <span className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                                    Choose whether you are applying as a Function Manager or Function-wise Vice President, then select your Function.
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Executive Role Type: Function Manager vs Vice President */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleExecutiveTierChange("manager")}
-                                  className={`p-2.5 rounded-[6px] border text-left transition-all cursor-pointer ${
-                                    executiveTier === "manager"
-                                      ? isDark
-                                        ? "bg-[#161718] border-[#e4f222] text-white shadow-sm"
-                                        : "bg-indigo-50 border-indigo-500 text-indigo-900 shadow-sm"
-                                      : isDark
-                                      ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f]"
-                                      : "bg-white border-gray-200 text-gray-700 hover:border-gray-300"
-                                  }`}
+                              {executiveTier === "committee" ? (
+                                <select
+                                  id="field-executiveManager-select"
+                                  value={EXECUTIVE_COMMITTEE_ROLE}
+                                  required
+                                  onChange={(e) => {
+                                    setExecutiveManager(e.target.value);
+                                    if (validationErrors.executiveManager) {
+                                      setValidationErrors((prev) => ({
+                                        ...prev,
+                                        executiveManager: null,
+                                      }));
+                                    }
+                                  }}
+                                  className={getInputClass(false)}
                                 >
-                                  <span className="text-[12.5px] font-[510] block">Function Manager</span>
-                                  <span className={`text-[11px] block ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                    Select Function & Manager role
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleExecutiveTierChange("vice_president")}
-                                  className={`p-2.5 rounded-[6px] border text-left transition-all cursor-pointer ${
-                                    executiveTier === "vice_president"
-                                      ? isDark
-                                        ? "bg-[#161718] border-[#e4f222] text-white shadow-sm"
-                                        : "bg-indigo-50 border-indigo-500 text-indigo-900 shadow-sm"
-                                      : isDark
-                                      ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f]"
-                                      : "bg-white border-gray-200 text-gray-700 hover:border-gray-300"
-                                  }`}
-                                >
-                                  <span className="text-[12.5px] font-[510] block">Vice President</span>
-                                  <span className={`text-[11px] block ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                    Function-wise Vice President
-                                  </span>
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {/* Function Dropdown */}
-                                <div id="field-executiveFunction">
-                                  <label
-                                    htmlFor="field-executiveFunction-select"
-                                    className={`block text-[13px] font-[510] mb-1.5 ${
-                                      isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                                    }`}
-                                  >
-                                    Function <span className="text-[#eb5757]">*</span>
-                                  </label>
-                                  <select
-                                    id="field-executiveFunction-select"
-                                    value={executiveFunction}
-                                    required
-                                    onChange={(e) => handleExecutiveFunctionChange(e.target.value)}
-                                    className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                      validationErrors.executiveFunction
-                                        ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                        : isDark
-                                        ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] text-[#d0d6e0]"
-                                        : "bg-white border-gray-200 hover:border-gray-300 focus:border-gray-900 text-gray-900 shadow-sm"
-                                    }`}
-                                  >
-                                    <option value="">Select a function</option>
-                                    {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => (
-                                      <option key={fn} value={fn}>
-                                        {fn}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  {validationErrors.executiveFunction && (
-                                    <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                      <span>{validationErrors.executiveFunction}</span>
-                                    </p>
+                                  <option value={EXECUTIVE_COMMITTEE_ROLE}>
+                                    {EXECUTIVE_COMMITTEE_ROLE}
+                                  </option>
+                                </select>
+                              ) : (
+                                <select
+                                  id="field-executiveManager-select"
+                                  value={executiveManager}
+                                  disabled={!executiveFunction}
+                                  required
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setExecutiveManager(val);
+                                    if (val) {
+                                      setExecutiveTier(
+                                        val.startsWith("Vice President")
+                                          ? "vice_president"
+                                          : "manager"
+                                      );
+                                    }
+                                    if (validationErrors.executiveManager) {
+                                      setValidationErrors((prev) => ({
+                                        ...prev,
+                                        executiveManager: null,
+                                      }));
+                                    }
+                                  }}
+                                  className={getInputClass(
+                                    !!validationErrors.executiveManager,
+                                    !executiveFunction ? "opacity-50 cursor-not-allowed" : ""
                                   )}
-                                </div>
-
-                                {/* Manager / Vice President Dependent Dropdown */}
-                                <div id="field-executiveManager">
-                                  <label
-                                    htmlFor="field-executiveManager-select"
-                                    className={`block text-[13px] font-[510] mb-1.5 ${
-                                      isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                                    }`}
-                                  >
-                                    {executiveTier === "vice_president" ? "Vice President Role" : "Manager"}{" "}
-                                    <span className="text-[#eb5757]">*</span>
-                                  </label>
-                                  <select
-                                    id="field-executiveManager-select"
-                                    value={executiveManager}
-                                    disabled={!executiveFunction}
-                                    required
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setExecutiveManager(val);
-                                      if (val) {
-                                        setExecutiveTier(val.startsWith("Vice President") ? "vice_president" : "manager");
-                                      }
-                                      if (validationErrors.executiveManager) {
-                                        setValidationErrors((prev) => ({ ...prev, executiveManager: null }));
-                                      }
-                                    }}
-                                    className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                      !executiveFunction
-                                        ? isDark
-                                          ? "bg-[#111214] border-[#23252a] text-[#62666d] cursor-not-allowed opacity-70"
-                                          : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
-                                        : validationErrors.executiveManager
-                                        ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                        : isDark
-                                        ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] text-[#d0d6e0]"
-                                        : "bg-white border-gray-200 hover:border-gray-300 focus:border-gray-900 text-gray-900 shadow-sm"
-                                    }`}
-                                  >
-                                    <option value="">
-                                      {!executiveFunction
-                                        ? "Select a function first"
-                                        : executiveTier === "vice_president"
-                                        ? "Select Vice President role"
-                                        : "Select a manager"}
-                                    </option>
-                                    {executiveFunction && EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction] && (
+                                >
+                                  <option value="">
+                                    {!executiveFunction
+                                      ? "Select a function first"
+                                      : executiveTier === "vice_president"
+                                      ? "Select vice president role"
+                                      : "Select a manager"}
+                                  </option>
+                                  {executiveFunction &&
+                                    EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction] && (
                                       <optgroup label="Function Vice President">
-                                        <option value={EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction]}>
+                                        <option
+                                          value={
+                                            EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction]
+                                          }
+                                        >
                                           {EXECUTIVE_FUNCTION_VICE_PRESIDENTS[executiveFunction]}
                                         </option>
                                       </optgroup>
                                     )}
-                                    {executiveFunction && (EXECUTIVE_FUNCTION_MANAGERS[executiveFunction] || []).length > 0 && (
+                                  {executiveFunction &&
+                                    (EXECUTIVE_FUNCTION_MANAGERS[executiveFunction] || []).length >
+                                      0 && (
                                       <optgroup label="Function Managers">
-                                        {(EXECUTIVE_FUNCTION_MANAGERS[executiveFunction] || []).map((mgr) => (
+                                        {(
+                                          EXECUTIVE_FUNCTION_MANAGERS[executiveFunction] || []
+                                        ).map((mgr) => (
                                           <option key={mgr} value={mgr}>
                                             {mgr}
                                           </option>
                                         ))}
                                       </optgroup>
                                     )}
-                                  </select>
-                                  {validationErrors.executiveManager && (
-                                    <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                      <span>{validationErrors.executiveManager}</span>
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* ── MEMBER FLOW: Function-wise information cards ── */}
-                          {memberType === "member" && (
-                            <div id="field-memberFunction" className="space-y-3 pt-1 animate-in fade-in-50 duration-200">
-                              <div className="flex items-center justify-between gap-2">
-                                <div>
-                                  <h3 className={`text-[14px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>
-                                    Function-wise information. <span className="text-[#eb5757]">*</span>
-                                  </h3>
-                                  <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                                    Read each function&apos;s scope and click Register on an available function. Full functions cannot be selected.
-                                  </p>
-                                </div>
-                                {availabilityLoading && (
-                                  <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                    Syncing...
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className={`space-y-3 p-1 rounded-[10px] ${
-                                validationErrors.memberFunction
-                                  ? isDark
-                                    ? "border border-[#eb5757]/60 bg-[#eb5757]/5"
-                                    : "border border-rose-400 bg-rose-50/40"
-                                  : ""
-                              }`}>
-                                {FUNCTION_INFO_CARDS.map((card) => {
-                                  const Icon = card.icon;
-                                  const avail = functionAvailability[card.functionName] || {
-                                    filled: 0,
-                                    capacity: card.defaultCapacity || 30,
-                                    isFull: false,
-                                  };
-                                  const isFull = Boolean(avail.isFull) || avail.filled >= avail.capacity;
-                                  const isSelected = memberFunction === card.functionName;
-
-                                  return (
-                                    <div
-                                      key={card.id}
-                                      className={`rounded-[10px] border p-4 transition-all ${
-                                        isFull
-                                          ? isDark
-                                            ? "bg-[#0c0d0e] border-[#1f2126] opacity-55 grayscale cursor-not-allowed"
-                                            : "bg-gray-100/90 border-gray-200 opacity-60 grayscale cursor-not-allowed"
-                                          : isSelected
-                                          ? isDark
-                                            ? "bg-[#15171b] border-[#e4f222] shadow-sm shadow-[#e4f222]/10"
-                                            : "bg-indigo-50/70 border-indigo-500 shadow-sm"
-                                          : isDark
-                                          ? "bg-[#121316] border-[#25272d] hover:border-[#3a3d45]"
-                                          : "bg-white border-gray-200 hover:border-gray-300 shadow-sm"
-                                      }`}
-                                    >
-                                      {/* Card Header: Function Name + Availability Badge */}
-                                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                          <div
-                                            className="w-7 h-7 rounded-[6px] flex items-center justify-center flex-shrink-0"
-                                            style={{
-                                              backgroundColor: `${card.color}18`,
-                                              color: card.color,
-                                              border: `1px solid ${card.color}35`,
-                                            }}
-                                          >
-                                            <Icon className="w-4 h-4" />
-                                          </div>
-                                          <div className="min-w-0">
-                                            <span className={`text-[14px] font-[590] block leading-tight ${
-                                              isDark ? "text-white" : "text-gray-900"
-                                            }`}>
-                                              {card.functionName}
-                                            </span>
-                                            <span className={`text-[11px] font-berkeley-mono ${
-                                              isDark ? "text-[#8a8f98]" : "text-gray-500"
-                                            }`}>
-                                              {card.badge}
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        <span
-                                          className={`text-[11.5px] font-berkeley-mono px-2.5 py-1 rounded-[6px] border flex-shrink-0 ${
-                                            isFull
-                                              ? isDark
-                                                ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]"
-                                                : "bg-red-50 border-red-200 text-red-700"
-                                              : isDark
-                                              ? "bg-[#181a1f] border-[#2e3138] text-[#d0d6e0]"
-                                              : "bg-gray-50 border-gray-300 text-gray-800"
-                                          }`}
-                                        >
-                                          {isFull
-                                            ? `Full ${avail.filled}/${avail.capacity}`
-                                            : `Now available ${avail.filled}/${avail.capacity}`}
-                                        </span>
-                                      </div>
-
-                                      {/* 4-Line Function Description */}
-                                      <div className={`space-y-1 text-[12.5px] leading-relaxed mb-3.5 ${
-                                        isDark ? "text-[#9ca3af]" : "text-gray-600"
-                                      }`}>
-                                        {card.descriptionLines.map((line, idx) => (
-                                          <p key={idx}>{line}</p>
-                                        ))}
-                                      </div>
-
-                                      {/* Register / Selected Action */}
-                                      <div className="flex justify-center sm:justify-end">
-                                        <button
-                                          type="button"
-                                          disabled={isFull}
-                                          onClick={() => handleSelectMemberFunction(card.functionName)}
-                                          className={`px-5 py-1.5 rounded-[6px] border text-[12.5px] font-[510] transition-all flex items-center gap-1.5 ${
-                                            isFull
-                                              ? isDark
-                                                ? "bg-[#161718] border-[#23252a] text-[#62666d] cursor-not-allowed"
-                                                : "bg-gray-200 border-gray-300 text-gray-500 cursor-not-allowed"
-                                              : isSelected
-                                              ? isDark
-                                                ? "bg-[#e4f222] border-[#e4f222] text-[#08090a] font-semibold cursor-pointer"
-                                                : "bg-indigo-600 border-indigo-600 text-white font-semibold cursor-pointer"
-                                              : isDark
-                                              ? "bg-[#161718] border-[#32353e] text-[#d0d6e0] hover:text-white hover:border-[#e4f222]/60 cursor-pointer"
-                                              : "bg-white border-gray-300 text-gray-800 hover:border-indigo-500 hover:text-indigo-700 cursor-pointer shadow-sm"
-                                          }`}
-                                        >
-                                          {isFull ? (
-                                            <>
-                                              <Lock className="w-3.5 h-3.5" />
-                                              <span>Full — Cannot Select</span>
-                                            </>
-                                          ) : isSelected ? (
-                                            <>
-                                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                              <span>Registered ({card.functionName})</span>
-                                            </>
-                                          ) : (
-                                            <span>Register</span>
-                                          )}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-
-                              {validationErrors.memberFunction && (
-                                <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                  <span>{validationErrors.memberFunction}</span>
+                                </select>
+                              )}
+                              {validationErrors.executiveManager && (
+                                <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                                  <span>{validationErrors.executiveManager}</span>
                                 </p>
                               )}
                             </div>
-                          )}
+                          </div>
 
-                      {/* Step 1 Inline Error Banner */}
-                      {errorMessage && (
-                        <div className={`p-3 rounded-[6px] border text-[13px] flex items-start gap-2.5 ${
-                          isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-rose-50 border-rose-200 text-rose-700"
-                        }`}>
-                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                          <div className="leading-snug">{errorMessage}</div>
+                          {executiveTier === "committee" &&
+                            (level === "3" || level === "4") && (
+                              <p
+                                className={`text-[12px] flex items-start gap-2 p-3 rounded-[8px] border ${
+                                  isDark
+                                    ? "bg-[#d9a036]/10 border-[#d9a036]/30 text-[#e8c26b]"
+                                    : "bg-[#fffbeb] border-[#fde68a] text-[#92400e]"
+                                }`}
+                              >
+                                <Info className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                                <span>
+                                  General committee seats are normally designated
+                                  for Level I and Level II representatives.
+                                </span>
+                              </p>
+                            )}
                         </div>
                       )}
 
-                      {/* Step 1 Actions */}
-                      <div className="pt-2 flex items-center justify-end">
+                      {/* Member Flow: Function Capacity Cards */}
+                      {memberType === "member" && (
+                        <div id="field-memberFunction" className="space-y-4">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="space-y-1">
+                              <h3 className={`text-[15px] font-medium ${primaryText}`}>
+                                Choose a functional team{" "}
+                                <span className={negativeText}>*</span>
+                              </h3>
+                              <p className={`text-[13px] ${secondaryText}`}>
+                                Review each team&apos;s scope and select an available
+                                slot. Full teams cannot be selected.
+                              </p>
+                            </div>
+                            {availabilityLoading && (
+                              <span className={`text-[12px] adss-mono shrink-0 ${mutedText}`}>
+                                Syncing
+                              </span>
+                            )}
+                          </div>
+
+                          <div
+                            className={`space-y-3 rounded-[12px] ${
+                              validationErrors.memberFunction
+                                ? isDark
+                                  ? "p-3 border border-[#e5484d] bg-[#e5484d]/5"
+                                  : "p-3 border border-[#dc2626] bg-[#fef2f2]"
+                                : ""
+                            }`}
+                          >
+                            {FUNCTION_INFO_CARDS.map((card) => {
+                              const Icon = card.icon;
+                              const avail = functionAvailability[card.functionName] || {
+                                filled: 0,
+                                capacity: card.defaultCapacity || 30,
+                                isFull: false,
+                              };
+                              const isFull =
+                                Boolean(avail.isFull) || avail.filled >= avail.capacity;
+                              const isSelected = memberFunction === card.functionName;
+
+                              return (
+                                <div
+                                  key={card.id}
+                                  className={`rounded-[12px] border p-4 transition-colors duration-150 ${
+                                    isFull
+                                      ? disabledCardClass
+                                      : isSelected
+                                      ? selectedCardClass
+                                      : unselectedCardClass
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div
+                                        className={`w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 ${raisedBg} ${
+                                          isSelected ? accentText : mutedText
+                                        }`}
+                                      >
+                                        <Icon className="w-4 h-4" strokeWidth={1.5} />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className={`text-[14px] font-medium leading-tight ${primaryText}`}>
+                                          {card.functionName}
+                                        </p>
+                                        <p className={`text-[12px] ${mutedText}`}>
+                                          {card.badge}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <span
+                                      className={`text-[12px] adss-mono shrink-0 ${
+                                        isFull ? negativeText : secondaryText
+                                      }`}
+                                    >
+                                      {isFull
+                                        ? `Full · ${avail.filled}/${avail.capacity}`
+                                        : `${avail.filled}/${avail.capacity} seats`}
+                                    </span>
+                                  </div>
+
+                                  <div className={`space-y-1 text-[13px] leading-relaxed mb-4 ${secondaryText}`}>
+                                    {card.descriptionLines.map((line, idx) => (
+                                      <p key={idx}>{line}</p>
+                                    ))}
+                                  </div>
+
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      disabled={isFull}
+                                      onClick={() =>
+                                        handleSelectMemberFunction(card.functionName)
+                                      }
+                                      className={`h-9 px-4 rounded-[8px] border text-[13px] font-medium inline-flex items-center gap-2 transition-colors duration-150 ${
+                                        isFull
+                                          ? isDark
+                                            ? "bg-[#1a1e28] border-[rgba(238,240,245,0.08)] text-[#7a8296] cursor-not-allowed"
+                                            : "bg-[#eceff4] border-[rgba(17,24,39,0.08)] text-[#6b7487] cursor-not-allowed"
+                                          : isSelected
+                                          ? isDark
+                                            ? "bg-[#3b82f6] border-[#3b82f6] text-white cursor-pointer"
+                                            : "bg-[#2563eb] border-[#2563eb] text-white cursor-pointer"
+                                          : `${secondaryBtn} cursor-pointer`
+                                      }`}
+                                    >
+                                      {isFull ? (
+                                        <>
+                                          <Lock className="w-4 h-4" strokeWidth={1.5} />
+                                          <span>Full</span>
+                                        </>
+                                      ) : isSelected ? (
+                                        <>
+                                          <Check className="w-4 h-4" strokeWidth={1.75} />
+                                          <span>Selected</span>
+                                        </>
+                                      ) : (
+                                        <span>Select team</span>
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {validationErrors.memberFunction && (
+                            <p className={`text-[12px] flex items-center gap-1.5 ${negativeText}`}>
+                              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                              <span>{validationErrors.memberFunction}</span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {errorMessage && (
+                        <div role="alert" className={errorBannerClass}>
+                          <AlertCircle
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${negativeText}`}
+                            strokeWidth={1.5}
+                          />
+                          <p className="leading-snug">{errorMessage}</p>
+                        </div>
+                      )}
+
+                      <div className={`pt-4 border-t flex items-center justify-end ${hairline}`}>
                         <button
                           type="button"
                           onClick={handleNextStep}
-                          className="linear-btn-primary px-5 py-2.5 text-[13.5px] font-[510] flex items-center gap-2 cursor-pointer"
+                          className={`h-11 px-5 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${primaryBtn}`}
                         >
                           <span>
                             {memberType === "member"
-                              ? "Next: Make an Appeal"
-                              : "Next: Photo & Mobile"}
+                              ? "Continue to appeal"
+                              : "Continue to photo & mobile"}
                           </span>
-                          <ArrowRight className="w-4 h-4" />
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
                   )}
 
-                  {/* ── STEP 2 (when Member flow = 3 steps): Make an Appeal ── */}
+                  {/* ── STEP 2 (Member flow): Function Appeal ── */}
                   {baseSteps === 3 && currentStep === 2 && (
-                    <div className="space-y-5 animate-in fade-in-50 duration-200">
-                      <div className={`flex items-center justify-between pb-1 border-b ${
-                        isDark ? "border-[#23252a]/60" : "border-gray-200"
-                      }`}>
-                        <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${
-                          isDark ? "text-[#8a8f98]" : "text-gray-500 font-semibold"
-                        }`}>
-                          02 // Function Appeal
-                        </span>
-                        <span className={`text-[11.5px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-                          isDark
-                            ? "bg-[#161718] border-[#27292e] text-[#e4f222]"
-                            : "bg-indigo-50 border-indigo-200 text-indigo-700"
-                        }`}>
-                          Registered: {memberFunction}
+                    <div className="space-y-6">
+                      <div className={`pb-2 border-b flex items-center justify-between gap-2 ${hairline}`}>
+                        <h2 className={`text-[14px] font-medium ${primaryText}`}>
+                          Function appeal
+                        </h2>
+                        <span className={`text-[12px] adss-mono ${accentText}`}>
+                          Selected: {memberFunction}
                         </span>
                       </div>
 
-                      {/* Ask whether member wants to make an appeal */}
-                      <div id="field-wantsAppeal" className={`space-y-2.5 p-2.5 -mx-2.5 rounded-[8px] transition-all ${
-                        validationErrors.wantsAppeal
-                          ? "border border-[#eb5757] ring-1 ring-[#eb5757] bg-[#eb5757]/5"
-                          : ""
-                      }`}>
-                        <div className="flex items-center justify-between">
-                          <label className={`block text-[13.5px] font-[510] ${
-                            isDark ? "text-white" : "text-gray-900"
-                          }`}>
-                            Do you want to make an appeal for another function? <span className="text-[#eb5757]">*</span>
+                      <div
+                        id="field-wantsAppeal"
+                        className={`space-y-3 rounded-[12px] ${
+                          validationErrors.wantsAppeal
+                            ? isDark
+                              ? "p-4 border border-[#e5484d] bg-[#e5484d]/5"
+                              : "p-4 border border-[#dc2626] bg-[#fef2f2]"
+                            : ""
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label className={`text-[14px] font-medium ${primaryText}`}>
+                            Do you want to appeal for another functional team?{" "}
+                            <span className={negativeText}>*</span>
                           </label>
-                          <span className={`text-[11px] font-berkeley-mono ${
-                            validationErrors.wantsAppeal
-                              ? "text-[#eb5757] font-semibold"
-                              : isDark ? "text-[#8a8f98]" : "text-gray-500"
-                          }`}>
+                          <span
+                            className={`text-[12px] adss-mono ${
+                              validationErrors.wantsAppeal ? negativeText : mutedText
+                            }`}
+                          >
                             Required
                           </span>
                         </div>
-                        <p className={`text-[12px] leading-relaxed ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                          If your first-choice function was full or you want to move to another function based on your skills, select <strong>Yes</strong> to submit an appeal.
+                        <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+                          If your preferred team was full or matches your
+                          background better, select yes to request a transfer.
                         </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                          <label className={`p-3 rounded-[6px] border flex items-center gap-3 cursor-pointer transition-all ${
-                            wantsAppeal === "no"
-                              ? isDark
-                                ? "bg-[#161718] border-[#e4f222] text-white shadow-sm"
-                                : "bg-indigo-50 border-indigo-500 text-indigo-900 font-medium shadow-sm"
-                              : isDark
-                              ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f]"
-                              : "bg-white border-gray-200 text-gray-700 hover:border-gray-300"
-                          }`}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          <label
+                            className={`p-4 rounded-[12px] border flex items-start gap-3 cursor-pointer transition-colors duration-150 ${
+                              wantsAppeal === "no" ? selectedCardClass : unselectedCardClass
+                            }`}
+                          >
                             <input
                               type="radio"
                               name="wants_appeal"
@@ -1966,34 +2049,36 @@ export default function Register({
                               }}
                               className="sr-only"
                             />
-                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
-                              wantsAppeal === "no"
-                                ? isDark
-                                  ? "border-[#e4f222] bg-[#e4f222]"
-                                  : "border-indigo-600 bg-indigo-600"
-                                : isDark
-                                ? "border-[#383b3f] bg-[#0f1011]"
-                                : "border-gray-300 bg-white"
-                            }`}>
-                              {wantsAppeal === "no" && <div className="w-1.5 h-1.5 rounded-full bg-[#08090a]" />}
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-[13px] font-[510] block leading-tight">No, keep {memberFunction}</span>
-                              <span className={`text-[11px] block truncate ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
+                            <span
+                              className={`w-4 h-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                wantsAppeal === "no"
+                                  ? isDark
+                                    ? "border-[#3b82f6] bg-[#3b82f6]"
+                                    : "border-[#2563eb] bg-[#2563eb]"
+                                  : isDark
+                                  ? "border-[rgba(238,240,245,0.2)] bg-[#11141c]"
+                                  : "border-[rgba(17,24,39,0.25)] bg-white"
+                              }`}
+                            >
+                              {wantsAppeal === "no" && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              )}
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                              <span className={`text-[14px] font-medium block leading-tight ${primaryText}`}>
+                                Keep {memberFunction}
+                              </span>
+                              <span className={`text-[12px] block ${mutedText}`}>
                                 Continue without an appeal
                               </span>
                             </div>
                           </label>
 
-                          <label className={`p-3 rounded-[6px] border flex items-center gap-3 cursor-pointer transition-all ${
-                            wantsAppeal === "yes"
-                              ? isDark
-                                ? "bg-[#161718] border-[#e4f222] text-white shadow-sm"
-                                : "bg-indigo-50 border-indigo-500 text-indigo-900 font-medium shadow-sm"
-                              : isDark
-                              ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98] hover:text-[#d0d6e0] hover:border-[#383b3f]"
-                              : "bg-white border-gray-200 text-gray-700 hover:border-gray-300"
-                          }`}>
+                          <label
+                            className={`p-4 rounded-[12px] border flex items-start gap-3 cursor-pointer transition-colors duration-150 ${
+                              wantsAppeal === "yes" ? selectedCardClass : unselectedCardClass
+                            }`}
+                          >
                             <input
                               type="radio"
                               name="wants_appeal"
@@ -2001,69 +2086,65 @@ export default function Register({
                               onChange={() => {
                                 setWantsAppeal("yes");
                                 setErrorMessage("");
-                                setValidationErrors((prev) => ({ ...prev, wantsAppeal: null }));
+                                setValidationErrors((prev) => ({
+                                  ...prev,
+                                  wantsAppeal: null,
+                                }));
                               }}
                               className="sr-only"
                             />
-                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
-                              wantsAppeal === "yes"
-                                ? isDark
-                                  ? "border-[#e4f222] bg-[#e4f222]"
-                                  : "border-indigo-600 bg-indigo-600"
-                                : isDark
-                                ? "border-[#383b3f] bg-[#0f1011]"
-                                : "border-gray-300 bg-white"
-                            }`}>
-                              {wantsAppeal === "yes" && <div className="w-1.5 h-1.5 rounded-full bg-[#08090a]" />}
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-[13px] font-[510] block leading-tight">Yes, make an appeal</span>
-                              <span className={`text-[11px] block truncate ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                                Request a move & explain skills
+                            <span
+                              className={`w-4 h-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                wantsAppeal === "yes"
+                                  ? isDark
+                                    ? "border-[#3b82f6] bg-[#3b82f6]"
+                                    : "border-[#2563eb] bg-[#2563eb]"
+                                  : isDark
+                                  ? "border-[rgba(238,240,245,0.2)] bg-[#11141c]"
+                                  : "border-[rgba(17,24,39,0.25)] bg-white"
+                              }`}
+                            >
+                              {wantsAppeal === "yes" && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              )}
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                              <span className={`text-[14px] font-medium block leading-tight ${primaryText}`}>
+                                Request a transfer
+                              </span>
+                              <span className={`text-[12px] block ${mutedText}`}>
+                                Choose target team and explain skills
                               </span>
                             </div>
                           </label>
                         </div>
+
                         {validationErrors.wantsAppeal && (
-                          <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                          <p className={`text-[12px] flex items-center gap-1.5 ${negativeText}`}>
+                            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                             <span>{validationErrors.wantsAppeal}</span>
                           </p>
                         )}
                       </div>
 
-                      {/* Make an appeal Panel (shown when Yes is selected) */}
                       {wantsAppeal === "yes" && (
-                        <div className={`p-5 rounded-[10px] border space-y-4 animate-in fade-in-50 duration-200 ${
-                          isDark ? "bg-[#131416] border-[#2a2d34]" : "bg-gray-50/80 border-gray-200"
-                        }`}>
-                          <div>
-                            <h3 className={`text-[18px] font-[590] tracking-[-0.015em] ${
-                              isDark ? "text-white" : "text-gray-900"
-                            }`}>
-                              Make an appeal
+                        <div className={`p-4 sm:p-5 rounded-[12px] border space-y-4 ${subtleBg}`}>
+                          <div className="space-y-1">
+                            <h3 className={`text-[15px] font-medium ${primaryText}`}>
+                              Transfer appeal details
                             </h3>
-                            <p className={`text-[12.5px] mt-1 leading-relaxed ${
-                              isDark ? "text-[#8a8f98]" : "text-gray-600"
-                            }`}>
-                              Tell the executive committee which function you want to move to and explain your relevant skills.
-                            </p>
-                            <p className={`text-[13px] font-[510] mt-2 ${
-                              isDark ? "text-[#d0d6e0]" : "text-gray-800"
-                            }`}>
-                              What are your skills — explain
+                            <p className={`text-[13px] ${secondaryText}`}>
+                              Tell the executive committee which team you want to
+                              move to and describe your relevant skills.
                             </p>
                           </div>
 
-                          {/* Target Function Dropdown */}
                           <div id="field-appealFunction" className="max-w-sm">
                             <label
                               htmlFor="field-appealFunction-select"
-                              className={`block text-[12.5px] font-[510] mb-1.5 ${
-                                isDark ? "text-[#d0d6e0]" : "text-gray-700"
-                              }`}
+                              className={`block text-[13px] font-medium mb-2 ${primaryText}`}
                             >
-                              Function <span className="text-[#eb5757]">*</span>
+                              Target team <span className={negativeText}>*</span>
                             </label>
                             <select
                               id="field-appealFunction-select"
@@ -2071,186 +2152,164 @@ export default function Register({
                               onChange={(e) => {
                                 setAppealFunction(e.target.value);
                                 if (validationErrors.appealFunction) {
-                                  setValidationErrors((prev) => ({ ...prev, appealFunction: null }));
+                                  setValidationErrors((prev) => ({
+                                    ...prev,
+                                    appealFunction: null,
+                                  }));
                                 }
                               }}
-                              className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                validationErrors.appealFunction
-                                  ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                  : isDark
-                                  ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] text-[#d0d6e0]"
-                                  : "bg-white border-gray-200 hover:border-gray-300 focus:border-gray-900 text-gray-900 shadow-sm"
-                              }`}
+                              className={getInputClass(!!validationErrors.appealFunction)}
                             >
-                              <option value="">Select target function...</option>
-                              {FUNCTION_INFO_CARDS.filter((c) => c.functionName !== memberFunction).map((c) => {
+                              <option value="">Select target team</option>
+                              {FUNCTION_INFO_CARDS.filter(
+                                (c) => c.functionName !== memberFunction
+                              ).map((c) => {
                                 const avail = functionAvailability[c.functionName];
-                                const isFull = avail && (avail.isFull || avail.filled >= avail.capacity);
+                                const isFull =
+                                  avail && (avail.isFull || avail.filled >= avail.capacity);
                                 return (
                                   <option key={c.functionName} value={c.functionName}>
-                                    {c.functionName}{isFull ? " (Full — Appeal)" : ""}
+                                    {c.functionName}
+                                    {isFull ? " (Full)" : ""}
                                   </option>
                                 );
                               })}
                             </select>
                             {validationErrors.appealFunction && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                              <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                                 <span>{validationErrors.appealFunction}</span>
                               </p>
                             )}
                           </div>
 
-                          {/* Type / Skills Explanation Textarea */}
                           <div id="field-appealReason">
                             <label
                               htmlFor="field-appealReason-input"
-                              className={`block text-[12.5px] font-[510] mb-1.5 ${
-                                isDark ? "text-[#d0d6e0]" : "text-gray-700"
-                              }`}
+                              className={`block text-[13px] font-medium mb-2 ${primaryText}`}
                             >
-                              Your skills & reason for appeal <span className="text-[#eb5757]">*</span>
+                              Skills and reason for appeal{" "}
+                              <span className={negativeText}>*</span>
                             </label>
                             <textarea
                               id="field-appealReason-input"
                               rows={4}
-                              placeholder="Type your skills, relevant experience, and why you want to join this function..."
+                              placeholder="Describe your relevant skills, experience, and why you want to join this team"
                               value={appealReason}
                               onChange={(e) => {
                                 setAppealReason(e.target.value);
                                 if (validationErrors.appealReason) {
-                                  setValidationErrors((prev) => ({ ...prev, appealReason: null }));
+                                  setValidationErrors((prev) => ({
+                                    ...prev,
+                                    appealReason: null,
+                                  }));
                                 }
                               }}
-                              className={`w-full px-3 py-2.5 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none resize-y ${
+                              className={`w-full p-3 rounded-[8px] border text-[14px] transition-colors duration-150 focus:outline-none resize-y ${
                                 validationErrors.appealReason
-                                  ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
+                                  ? isDark
+                                    ? "border-[#e5484d] bg-[#e5484d]/5 text-[#eef0f5] placeholder:text-[#7a8296]"
+                                    : "border-[#dc2626] bg-[#fef2f2] text-[#111827] placeholder:text-[#6b7487]"
                                   : isDark
-                                  ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                  : "bg-white border-gray-200 hover:border-gray-300 focus:border-gray-900 text-gray-900 placeholder:text-gray-400 shadow-sm"
+                                  ? "bg-[#11141c] border-[rgba(238,240,245,0.1)] hover:border-[rgba(238,240,245,0.18)] focus:border-[#3b82f6] text-[#eef0f5] placeholder:text-[#7a8296]"
+                                  : "bg-white border-[rgba(17,24,39,0.12)] hover:border-[rgba(17,24,39,0.22)] focus:border-[#2563eb] text-[#111827] placeholder:text-[#6b7487]"
                               }`}
                             />
                             {validationErrors.appealReason && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                              <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                                 <span>{validationErrors.appealReason}</span>
                               </p>
                             )}
                           </div>
-
-                          {/* Done Button */}
-                          <div className="flex justify-end pt-1">
-                            <button
-                              type="button"
-                              onClick={handleNextStep}
-                              className="linear-btn-primary px-5 py-2 text-[13px] font-[510] flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <Check className="w-4 h-4" />
-                              <span>Done</span>
-                            </button>
-                          </div>
                         </div>
                       )}
 
-                      {/* Step 2 Inline Error Banner */}
                       {errorMessage && (
-                        <div className={`p-3 rounded-[6px] border text-[13px] flex items-start gap-2.5 ${
-                          isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-rose-50 border-rose-200 text-rose-700"
-                        }`}>
-                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                          <div className="leading-snug">{errorMessage}</div>
+                        <div role="alert" className={errorBannerClass}>
+                          <AlertCircle
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${negativeText}`}
+                            strokeWidth={1.5}
+                          />
+                          <p className="leading-snug">{errorMessage}</p>
                         </div>
                       )}
 
-                      {/* Step 2 Navigation Footer */}
-                      <div className={`pt-4 flex items-center justify-between border-t ${
-                        isDark ? "border-[#23252a]/60" : "border-gray-200"
-                      }`}>
+                      <div className={`pt-4 border-t flex items-center justify-between gap-3 ${hairline}`}>
                         <button
                           type="button"
                           onClick={handlePrevStep}
-                          className={`px-4 py-2 rounded-[6px] border text-[13px] font-[510] flex items-center gap-2 cursor-pointer transition-colors ${
-                            isDark
-                              ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
-                              : "bg-white border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm"
-                          }`}
+                          className={`h-11 px-4 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
                         >
-                          <ArrowLeft className="w-4 h-4" />
-                          <span>Back to Identity</span>
+                          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                          <span>Back</span>
                         </button>
 
-                        {wantsAppeal !== "yes" && (
-                          <button
-                            type="button"
-                            onClick={handleNextStep}
-                            className="linear-btn-primary px-5 py-2 text-[13.5px] font-[510] flex items-center gap-2 cursor-pointer"
-                          >
-                            <span>Next: Photo & Mobile</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={handleNextStep}
+                          className={`h-11 px-5 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${primaryBtn}`}
+                        >
+                          <span>Continue to photo &amp; mobile</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
                       </div>
                     </div>
                   )}
 
-                  {/* ── CONTACT STEP: Digital Pass Photo & Mobile ── */}
+                  {/* ── CONTACT STEP: Pass Photo & Mobile ── */}
                   {currentStep === contactStep && (
-                    <div className="space-y-5 animate-in fade-in-50 duration-200">
+                    <div className="space-y-6">
                       {/* Photo Section */}
-                      <div className="space-y-3">
-                        <div className={`flex items-center gap-2 pb-1 border-b ${
-                          isDark ? "border-[#23252a]/60" : "border-gray-200"
-                        }`}>
-                          <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${
-                            isDark ? "text-[#8a8f98]" : "text-gray-500 font-semibold"
-                          }`}>
-                            {String(contactStep).padStart(2, "0")} // Member Photo (For Digital Pass)
+                      <div className="space-y-4">
+                        <div className={`pb-2 border-b flex items-center justify-between gap-2 ${hairline}`}>
+                          <h2 className={`text-[14px] font-medium ${primaryText}`}>
+                            Digital pass photo
+                          </h2>
+                          <span className={`text-[12px] adss-mono ${mutedText}`}>
+                            Optional
                           </span>
                         </div>
 
-                        <div className={`p-3.5 rounded-[8px] border flex items-center gap-4 ${
-                          isDark ? "bg-[#161718]/60 border-[#23252a]" : "bg-gray-50 border-gray-200"
-                        }`}>
-                          {/* Avatar preview */}
-                          <div className="relative flex-shrink-0">
+                        <div className={`p-4 rounded-[12px] border flex items-center gap-4 ${subtleBg}`}>
+                          <div className="shrink-0">
                             {previewUrl ? (
                               <img
                                 src={previewUrl}
-                                alt="Preview"
-                                className="w-14 h-14 rounded-full object-cover border-2 border-[#e4f222]"
+                                alt="Selected pass photo preview"
+                                className={`w-14 h-14 rounded-full object-cover border-2 ${
+                                  isDark ? "border-[#3b82f6]" : "border-[#2563eb]"
+                                }`}
                               />
                             ) : (
-                              <div className={`w-14 h-14 rounded-full border flex items-center justify-center ${
-                                isDark ? "bg-[#08090a] border-[#23252a] text-[#62666d]" : "bg-white border-gray-200 text-gray-400"
-                              }`}>
-                                <Camera className="w-5 h-5" />
+                              <div
+                                className={`w-14 h-14 rounded-full border flex items-center justify-center ${raisedBg} ${mutedText}`}
+                              >
+                                <Camera className="w-5 h-5" strokeWidth={1.5} />
                               </div>
                             )}
                           </div>
 
-                          {/* Photo actions */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
+                          <div className="flex-1 min-w-0 space-y-2">
+                            <div className="flex items-center gap-3">
                               <label
                                 htmlFor="register-photo-upload"
-                                className={`text-[12px] px-3 py-1.5 rounded-[6px] border inline-flex items-center font-[510] transition-colors ${
-                                  photoProcessing ? "opacity-60 pointer-events-none" : "cursor-pointer"
-                                } ${
-                                  isDark
-                                    ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
-                                    : "bg-white border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-100 shadow-sm"
-                                }`}
+                                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 ${
+                                  photoProcessing
+                                    ? "opacity-50 pointer-events-none"
+                                    : "cursor-pointer"
+                                } ${secondaryBtn}`}
                               >
-                                <UploadCloud className="w-3.5 h-3.5 mr-1" />
-                                <span>{photoProcessing ? "Optimizing..." : "Choose Photo"}</span>
+                                <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
+                                <span>{photoProcessing ? "Optimizing" : "Choose photo"}</span>
                               </label>
                               {previewUrl && (
                                 <button
                                   type="button"
                                   onClick={handleRemovePhoto}
-                                  className="text-[12px] text-[#eb5757] hover:underline cursor-pointer flex items-center gap-1 p-1"
+                                  className={`text-[13px] inline-flex items-center gap-1.5 cursor-pointer hover:underline ${negativeText}`}
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                                   <span>Remove</span>
                                 </button>
                               )}
@@ -2262,216 +2321,180 @@ export default function Register({
                               onChange={handleFileChange}
                               className="hidden"
                             />
-                            <p className={`text-[11.5px] truncate ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
+                            <p className={`text-[12px] truncate ${mutedText}`}>
                               {profileImageFile
                                 ? profileImageFile.name
-                                : "Auto-optimized to 500×600px for gate scanner identity"}
+                                : "Resized automatically to 500x600 px for your gate pass"}
                             </p>
                           </div>
                         </div>
                       </div>
 
-                      {/* Contact & Security Credentials */}
-                      <div className="space-y-4 pt-1">
-                        <div className={`flex items-center gap-2 pb-1 border-b ${
-                          isDark ? "border-[#23252a]/60" : "border-gray-200"
-                        }`}>
-                          <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${
-                            isDark ? "text-[#8a8f98]" : "text-gray-500 font-semibold"
-                          }`}>
+                      {/* Contact Section */}
+                      <div className="space-y-4">
+                        <div className={`pb-2 border-b ${hairline}`}>
+                          <h2 className={`text-[14px] font-medium ${primaryText}`}>
                             Contact
-                          </span>
+                          </h2>
                         </div>
 
-
-                        {/* Phone */}
                         <div id="field-phone">
-                          <label className={`block text-[13px] font-[510] mb-1.5 ${
-                            isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                          }`}>
-                            Mobile / WhatsApp{" "}
-                            <span className="text-[#eb5757]">*</span>
+                          <label
+                            htmlFor="reg-phone"
+                            className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                          >
+                            Mobile or WhatsApp number{" "}
+                            <span className={negativeText}>*</span>
                           </label>
-                          <div className="relative">
-                            <input
-                              type="tel"
-                              required
-                              placeholder="+94 77 123 4567"
-                              value={phone}
-                              onChange={(e) => {
-                                setPhone(e.target.value);
-                                if (validationErrors.phone) {
-                                  setValidationErrors((prev) => ({ ...prev, phone: null }));
-                                }
-                              }}
-                              className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                validationErrors.phone
-                                  ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                  : isDark
-                                  ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                  : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                              }`}
-                            />
-                          </div>
+                          <input
+                            id="reg-phone"
+                            type="tel"
+                            required
+                            placeholder="+94 77 123 4567"
+                            value={phone}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              if (validationErrors.phone) {
+                                setValidationErrors((prev) => ({ ...prev, phone: null }));
+                              }
+                            }}
+                            className={getInputClass(!!validationErrors.phone, "adss-mono")}
+                          />
                           {validationErrors.phone && (
-                            <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                            <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                               <span>{validationErrors.phone}</span>
                             </p>
                           )}
                         </div>
-
                       </div>
 
-                      {/* Contact step navigation */}
-                      <div className={`pt-4 flex items-center justify-between border-t ${
-                        isDark ? "border-[#23252a]/60" : "border-gray-200"
-                      } gap-3`}>
+                      <div className={`pt-4 border-t flex items-center justify-between gap-3 ${hairline}`}>
                         <button
                           type="button"
                           onClick={handlePrevStep}
-                          className={`px-4 py-2.5 rounded-[6px] border text-[13px] font-[510] flex items-center gap-2 cursor-pointer transition-colors ${
-                            isDark
-                              ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
-                              : "bg-white border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm"
-                          }`}
+                          className={`h-11 px-4 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
                         >
-                          <ArrowLeft className="w-4 h-4" />
+                          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
                           <span>Back</span>
                         </button>
                         <button
                           type="button"
                           onClick={handleNextStep}
-                          className="linear-btn-primary px-5 py-2 text-[13.5px] font-[510] flex items-center gap-2 cursor-pointer"
+                          className={`h-11 px-5 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${primaryBtn}`}
                         >
-                          <span>Next: Sign Up</span>
-                          <ArrowRight className="w-4 h-4" />
+                          <span>Continue to account</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
                   )}
 
-                  {/* ── FINAL STEP: Sign up with Email ── */}
+                  {/* ── FINAL STEP: Account Credentials & Consent ── */}
                   {currentStep === totalSteps && (
-                    <div className="space-y-5 animate-in fade-in-50 duration-200">
-                      <div className="space-y-4 pt-1">
-                        <div className={`flex items-center gap-2 pb-1 border-b ${
-                          isDark ? "border-[#23252a]/60" : "border-gray-200"
-                        }`}>
-                          <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${
-                            isDark ? "text-[#8a8f98]" : "text-gray-500 font-semibold"
-                          }`}>
-                            {String(totalSteps).padStart(2, "0")} // Sign Up
-                          </span>
+                    <div className="space-y-6">
+                      <div className="space-y-4">
+                        <div className={`pb-2 border-b ${hairline}`}>
+                          <h2 className={`text-[14px] font-medium ${primaryText}`}>
+                            Account credentials
+                          </h2>
                         </div>
 
                         {/* Email */}
-                        <div className="grid grid-cols-1 gap-4">
-                          {/* Email */}
-                          <div id="field-email">
-                            <label className={`block text-[13px] font-[510] mb-1.5 ${
-                              isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                            }`}>
-                              Email address <span className="text-[#eb5757]">*</span>
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="email"
-                                required
-                                autoComplete="email"
-                                placeholder="student@email.com"
-                                value={email}
-                                onChange={(e) => {
-                                  setEmail(e.target.value);
-                                  if (validationErrors.email) {
-                                    setValidationErrors((prev) => ({ ...prev, email: null }));
-                                  }
-                                }}
-                                className={`w-full px-3 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                  validationErrors.email
-                                    ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                    : isDark
-                                    ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                    : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                                }`}
-                              />
-                            </div>
-                            {validationErrors.email && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                <span>{validationErrors.email}</span>
-                              </p>
-                            )}
-                          </div>
-
+                        <div id="field-email">
+                          <label
+                            htmlFor="reg-email"
+                            className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                          >
+                            Email address <span className={negativeText}>*</span>
+                          </label>
+                          <input
+                            id="reg-email"
+                            type="email"
+                            required
+                            autoComplete="email"
+                            placeholder="student@sci.ruh.ac.lk"
+                            value={email}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              if (validationErrors.email) {
+                                setValidationErrors((prev) => ({ ...prev, email: null }));
+                              }
+                            }}
+                            className={getInputClass(!!validationErrors.email)}
+                          />
+                          {validationErrors.email && (
+                            <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                              <span>{validationErrors.email}</span>
+                            </p>
+                          )}
                         </div>
 
                         {/* Password & Confirm Password */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {/* Password */}
                           <div id="field-password">
-                            <label className={`block text-[13px] font-[510] mb-1.5 ${
-                              isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                            }`}>
-                              Password <span className="text-[#eb5757]">*</span>
+                            <label
+                              htmlFor="reg-password"
+                              className={`block text-[13px] font-medium mb-2 ${primaryText}`}
+                            >
+                              Password <span className={negativeText}>*</span>
                             </label>
                             <div className="relative">
                               <input
+                                id="reg-password"
                                 type={showPassword ? "text" : "password"}
                                 required
                                 autoComplete="new-password"
-                                placeholder="Min. 6 characters"
+                                placeholder="At least 6 characters"
                                 value={password}
                                 onChange={(e) => {
                                   setPassword(e.target.value);
                                   if (validationErrors.password) {
-                                    setValidationErrors((prev) => ({ ...prev, password: null }));
+                                    setValidationErrors((prev) => ({
+                                      ...prev,
+                                      password: null,
+                                    }));
                                   }
                                 }}
-                                className={`w-full pl-3 pr-9 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                  validationErrors.password
-                                    ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                    : isDark
-                                    ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                    : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                                }`}
+                                className={getInputClass(!!validationErrors.password, "pr-10")}
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer p-0.5 ${
-                                  isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-400 hover:text-gray-700"
-                                }`}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                className={`absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[4px] cursor-pointer transition-colors duration-150 ${mutedText} hover:${primaryText}`}
                               >
                                 {showPassword ? (
-                                  <EyeOff className="w-3.5 h-3.5" />
+                                  <EyeOff className="w-4 h-4" strokeWidth={1.5} />
                                 ) : (
-                                  <Eye className="w-3.5 h-3.5" />
+                                  <Eye className="w-4 h-4" strokeWidth={1.5} />
                                 )}
                               </button>
                             </div>
                             {validationErrors.password && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                              <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                                 <span>{validationErrors.password}</span>
                               </p>
                             )}
                           </div>
 
-                          {/* Confirm Password */}
                           <div id="field-confirmPassword">
-                            <div className="flex items-center justify-between mb-1.5">
-                              <label className={`text-[13px] font-[510] ${
-                                isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"
-                              }`}>
-                                Confirm Password <span className="text-[#eb5757]">*</span>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <label
+                                htmlFor="reg-confirm-password"
+                                className={`text-[13px] font-medium ${primaryText}`}
+                              >
+                                Confirm password <span className={negativeText}>*</span>
                               </label>
                               {confirmPassword && (
                                 <span
-                                  className={`text-[11px] font-berkeley-mono ${password === confirmPassword
-                                    ? "text-[#27a644]"
-                                    : "text-[#eb5757]"
-                                    }`}
+                                  className={`text-[12px] adss-mono ${
+                                    password === confirmPassword
+                                      ? positiveText
+                                      : negativeText
+                                  }`}
                                 >
                                   {password === confirmPassword ? "Match" : "Mismatch"}
                                 </span>
@@ -2479,6 +2502,7 @@ export default function Register({
                             </div>
                             <div className="relative">
                               <input
+                                id="reg-confirm-password"
                                 type={showConfirmPassword ? "text" : "password"}
                                 required
                                 autoComplete="new-password"
@@ -2487,36 +2511,37 @@ export default function Register({
                                 onChange={(e) => {
                                   setConfirmPassword(e.target.value);
                                   if (validationErrors.confirmPassword) {
-                                    setValidationErrors((prev) => ({ ...prev, confirmPassword: null }));
+                                    setValidationErrors((prev) => ({
+                                      ...prev,
+                                      confirmPassword: null,
+                                    }));
                                   }
                                 }}
-                                className={`w-full pl-3 pr-9 py-2 rounded-[6px] border text-[13.5px] transition-colors focus:outline-none ${
-                                  validationErrors.confirmPassword
-                                    ? "border-[#eb5757] focus:border-[#eb5757] ring-1 ring-[#eb5757] bg-rose-500/5"
-                                    : isDark
-                                    ? "bg-[rgba(255,255,255,0.02)] border-[#23252a] hover:border-[#383b3f] focus:border-[#d0d6e0] focus:bg-[#0f1011] text-[#d0d6e0] placeholder:text-[#62666d]"
-                                    : "bg-gray-50/80 border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:bg-white text-gray-900 placeholder:text-gray-400 shadow-sm"
-                                }`}
+                                className={getInputClass(
+                                  !!validationErrors.confirmPassword,
+                                  "pr-10"
+                                )}
                               />
                               <button
                                 type="button"
                                 onClick={() =>
                                   setShowConfirmPassword(!showConfirmPassword)
                                 }
-                                className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer p-0.5 ${
-                                  isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-400 hover:text-gray-700"
-                                }`}
+                                aria-label={
+                                  showConfirmPassword ? "Hide password" : "Show password"
+                                }
+                                className={`absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[4px] cursor-pointer transition-colors duration-150 ${mutedText} hover:${primaryText}`}
                               >
                                 {showConfirmPassword ? (
-                                  <EyeOff className="w-3.5 h-3.5" />
+                                  <EyeOff className="w-4 h-4" strokeWidth={1.5} />
                                 ) : (
-                                  <Eye className="w-3.5 h-3.5" />
+                                  <Eye className="w-4 h-4" strokeWidth={1.5} />
                                 )}
                               </button>
                             </div>
                             {validationErrors.confirmPassword && (
-                              <p className="text-[11.5px] text-[#eb5757] mt-1 font-berkeley-mono flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                              <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                                 <span>{validationErrors.confirmPassword}</span>
                               </p>
                             )}
@@ -2524,22 +2549,19 @@ export default function Register({
                         </div>
                       </div>
 
-                      {/* Terms & Agreement Touch-Friendly Card */}
-                      <div id="field-agreedTerms" className="pt-2">
+                      {/* Terms & Consent */}
+                      <div id="field-agreedTerms">
                         <label
-                          className={`p-3.5 sm:p-4 rounded-[8px] border transition-all cursor-pointer select-none flex items-start gap-3.5 group ${
+                          className={`p-4 rounded-[12px] border transition-colors duration-150 cursor-pointer select-none flex items-start gap-3 ${
                             validationErrors.agreedTerms
-                              ? "border-[#eb5757] ring-1 ring-[#eb5757] bg-[#eb5757]/5"
-                              : agreedTerms
                               ? isDark
-                                ? "bg-[#e4f222]/[0.05] border-[#e4f222]/50 shadow-sm shadow-[#e4f222]/5"
-                                : "bg-lime-50/80 border-lime-500 shadow-sm"
-                              : isDark
-                              ? "bg-[#121316] border-[#2d3038] hover:border-[#424652] hover:bg-[#16171b]"
-                              : "bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-white"
+                                ? "border-[#e5484d] bg-[#e5484d]/5"
+                                : "border-[#dc2626] bg-[#fef2f2]"
+                              : agreedTerms
+                              ? selectedCardClass
+                              : unselectedCardClass
                           }`}
                         >
-                          {/* Hidden native input for full screen-reader and form accessibility */}
                           <input
                             type="checkbox"
                             required
@@ -2547,68 +2569,38 @@ export default function Register({
                             onChange={(e) => {
                               setAgreedTerms(e.target.checked);
                               if (validationErrors.agreedTerms) {
-                                setValidationErrors((prev) => ({ ...prev, agreedTerms: null }));
+                                setValidationErrors((prev) => ({
+                                  ...prev,
+                                  agreedTerms: null,
+                                }));
                               }
                             }}
                             className="sr-only"
                           />
 
-                          {/* Custom Touch-Friendly Checkbox (Highly visible on all screens & mobile) */}
-                          <div
-                            className={`w-5 h-5 min-w-[20px] min-h-[20px] rounded-[5px] border-2 mt-0.5 flex items-center justify-center flex-shrink-0 transition-all ${
+                          <span
+                            className={`w-5 h-5 rounded-[4px] border mt-0.5 flex items-center justify-center shrink-0 transition-colors duration-150 ${
                               validationErrors.agreedTerms
-                                ? "border-[#eb5757] bg-[#eb5757]/10"
+                                ? "border-[#e5484d]"
                                 : agreedTerms
                                 ? isDark
-                                  ? "bg-[#e4f222] border-[#e4f222] text-[#08090a] shadow-sm shadow-[#e4f222]/20 scale-105"
-                                  : "bg-gray-900 border-gray-900 text-white shadow-sm scale-105"
+                                  ? "bg-[#3b82f6] border-[#3b82f6] text-white"
+                                  : "bg-[#2563eb] border-[#2563eb] text-white"
                                 : isDark
-                                ? "border-[#4e5360] bg-[#090a0b] group-hover:border-[#e4f222] group-hover:bg-[#16171a]"
-                                : "border-gray-400 bg-white group-hover:border-gray-900 group-hover:bg-gray-50"
+                                ? "border-[rgba(238,240,245,0.24)] bg-[#11141c]"
+                                : "border-[rgba(17,24,39,0.28)] bg-white"
                             }`}
                           >
-                            {agreedTerms ? (
-                              <Check className="w-3.5 h-3.5 stroke-[3] animate-in zoom-in-75 duration-150" />
-                            ) : (
-                              <div className="w-1.5 h-1.5 rounded-full opacity-0 group-hover:opacity-40 bg-[#e4f222] transition-opacity" />
-                            )}
-                          </div>
+                            {agreedTerms && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
+                          </span>
 
-                          {/* Terms Agreement Label & Links */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span
-                                className={`text-[13px] font-[510] leading-snug transition-colors ${
-                                  agreedTerms
-                                    ? isDark
-                                      ? "text-white"
-                                      : "text-gray-900"
-                                    : isDark
-                                    ? "text-[#d0d6e0] group-hover:text-white"
-                                    : "text-gray-800"
-                                }`}
-                              >
-                                Society Terms & Academic Consent <span className="text-[#eb5757]">*</span>
-                              </span>
-
-                              {/* Status Badge */}
-                              <span
-                                className={`text-[10.5px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border uppercase tracking-wider flex-shrink-0 transition-colors ${
-                                  agreedTerms
-                                    ? isDark
-                                      ? "bg-[#27a644]/15 border-[#27a644]/30 text-[#27a644] font-medium"
-                                      : "bg-emerald-50 border-emerald-200 text-emerald-700 font-medium"
-                                    : isDark
-                                    ? "bg-[#1c1d21] border-[#2e3138] text-[#8a8f98] group-hover:border-[#e4f222]/40 group-hover:text-[#e4f222]"
-                                    : "bg-gray-100 border-gray-200 text-gray-500 group-hover:border-gray-400 group-hover:text-gray-700"
-                                }`}
-                              >
-                                {agreedTerms ? "Agreed ✓" : "Tap to Agree"}
-                              </span>
-                            </div>
-
-                            <p className={`text-[12px] leading-relaxed ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                              I agree to the society{" "}
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <span className={`text-[14px] font-medium block ${primaryText}`}>
+                              Terms and academic consent{" "}
+                              <span className={negativeText}>*</span>
+                            </span>
+                            <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+                              I agree to the{" "}
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -2616,9 +2608,7 @@ export default function Register({
                                   window.history.pushState({}, "", "/terms");
                                   window.dispatchEvent(new Event("popstate"));
                                 }}
-                                className={`underline font-medium hover:text-[#e4f222] transition-colors ${
-                                  isDark ? "text-[#d0d6e0]" : "text-gray-900 font-semibold"
-                                }`}
+                                className={`underline font-medium cursor-pointer ${accentText}`}
                               >
                                 Terms of Service
                               </button>{" "}
@@ -2630,67 +2620,68 @@ export default function Register({
                                   window.history.pushState({}, "", "/privacy");
                                   window.dispatchEvent(new Event("popstate"));
                                 }}
-                                className={`underline font-medium hover:text-[#e4f222] transition-colors ${
-                                  isDark ? "text-[#d0d6e0]" : "text-gray-900 font-semibold"
-                                }`}
+                                className={`underline font-medium cursor-pointer ${accentText}`}
                               >
                                 Privacy Policy
                               </button>
-                              . My details will be preserved for academic verification.
+                              . My details will be stored for academic verification.
                             </p>
                           </div>
                         </label>
                         {validationErrors.agreedTerms && (
-                          <p className="text-[11.5px] text-[#eb5757] mt-1.5 font-berkeley-mono flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                          <p className={`text-[12px] mt-2 flex items-center gap-1.5 ${negativeText}`}>
+                            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                             <span>{validationErrors.agreedTerms}</span>
                           </p>
                         )}
                       </div>
 
-                      {/* Appeal Notice Banner (when Member selected Yes to Make an appeal) */}
+                      {/* Appeal Summary Notice */}
                       {memberType === "member" && wantsAppeal === "yes" && (
-                        <div className={`p-3.5 rounded-[8px] border text-[13px] flex items-start gap-2.5 ${
-                          isDark
-                            ? "bg-[#f59e0b]/10 border-[#f59e0b]/30 text-[#f59e0b]"
-                            : "bg-amber-50 border-amber-200 text-amber-900"
-                        }`}>
-                          <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#f59e0b]" />
-                          <div className="leading-relaxed">
-                            <strong className="font-[510] block mb-0.5">
-                              Function Appeal Included ({memberFunction} → {appealFunction})
-                            </strong>
-                            <span>
-                              Your initial selection ({memberFunction}) and your appeal for {appealFunction} will be reviewed by the executive committee.
-                            </span>
+                        <div
+                          className={`p-4 rounded-[12px] border text-[13px] flex items-start gap-3 ${
+                            isDark
+                              ? "bg-[#d9a036]/10 border-[#d9a036]/30 text-[#eef0f5]"
+                              : "bg-[#fffbeb] border-[#fde68a] text-[#78350f]"
+                          }`}
+                        >
+                          <ShieldAlert
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              isDark ? "text-[#d9a036]" : "text-[#b45309]"
+                            }`}
+                            strokeWidth={1.5}
+                          />
+                          <div className="space-y-1">
+                            <p className="font-medium">
+                              Transfer appeal included ({memberFunction} to{" "}
+                              {appealFunction})
+                            </p>
+                            <p className={`leading-relaxed ${secondaryText}`}>
+                              Your initial team selection and transfer request
+                              will be reviewed by the executive committee.
+                            </p>
                           </div>
                         </div>
                       )}
 
-                      {/* Final Step Inline Error Banner */}
                       {errorMessage && (
-                        <div className={`p-3 rounded-[6px] border text-[13px] flex items-start gap-2.5 ${
-                          isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-rose-50 border-rose-200 text-rose-700"
-                        }`}>
-                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                          <div className="leading-snug">{errorMessage}</div>
+                        <div role="alert" className={errorBannerClass}>
+                          <AlertCircle
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${negativeText}`}
+                            strokeWidth={1.5}
+                          />
+                          <p className="leading-snug">{errorMessage}</p>
                         </div>
                       )}
 
-                      {/* Final Step Navigation Actions */}
-                      <div className={`pt-4 flex items-center justify-between border-t ${
-                        isDark ? "border-[#23252a]/60" : "border-gray-200"
-                      } gap-3`}>
+                      {/* Submit Actions */}
+                      <div className={`pt-4 border-t flex items-center justify-between gap-3 ${hairline}`}>
                         <button
                           type="button"
                           onClick={handlePrevStep}
-                          className={`px-4 py-2.5 rounded-[6px] border text-[13px] font-[510] flex items-center gap-2 cursor-pointer transition-colors ${
-                            isDark
-                              ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
-                              : "bg-white border-gray-200 text-gray-700 hover:text-gray-900 hover:bg-gray-50 shadow-sm"
-                          }`}
+                          className={`h-11 px-4 rounded-[8px] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
                         >
-                          <ArrowLeft className="w-4 h-4" />
+                          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
                           <span>Back</span>
                         </button>
 
@@ -2702,43 +2693,43 @@ export default function Register({
                             (memberType === "executive" && !executiveRegEnabled) ||
                             (memberType === "member" && !memberRegEnabled)
                           }
-                          className="linear-btn-primary flex-1 py-2.5 text-[14px] font-[510] tracking-[-0.011em] disabled:opacity-50 disabled:cursor-not-allowed justify-center"
+                          className={`h-11 flex-1 px-5 rounded-[8px] text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${primaryBtn}`}
                         >
                           {loading ? (
                             <>
-                              <span className={`w-4 h-4 border-2 ${isDark ? "border-[#08090a]" : "border-white"} border-t-transparent rounded-full animate-spin`} />
-                              <span>Creating member profile...</span>
+                              <span
+                                className={`w-4 h-4 border-2 ${
+                                  isDark ? "border-[#0b0d14]" : "border-white"
+                                } border-t-transparent rounded-full animate-spin`}
+                              />
+                              <span>Creating account</span>
                             </>
                           ) : (
                             <>
                               <span>
                                 {memberType === "member" && wantsAppeal === "yes"
-                                  ? "Submit Registration & Appeal"
-                                  : "Complete Registration"}
+                                  ? "Submit registration & appeal"
+                                  : "Complete registration"}
                               </span>
-                              <ArrowRight className="w-4 h-4" />
+                              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                             </>
                           )}
                         </button>
                       </div>
-
                     </div>
                   )}
                 </form>
 
-                {/* Switch to Login */}
-                <div className={`border-t mt-6 pt-5 text-center ${isDark ? "border-[#23252a]" : "border-gray-200"}`}>
-                  <p className={`text-[13px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                    Already registered with the society?{" "}
+                {/* Switch to Sign In */}
+                <div className={`border-t mt-6 pt-6 text-center ${hairline}`}>
+                  <p className={`text-[14px] ${secondaryText}`}>
+                    Already have an account?{" "}
                     <button
                       type="button"
                       onClick={handleNavigateLogin}
-                      className={`hover:underline font-[510] cursor-pointer inline-flex items-center gap-1 ${
-                        isDark ? "text-white" : "text-gray-900 font-semibold"
-                      }`}
+                      className={`font-medium hover:underline cursor-pointer rounded-[4px] ${accentText} ${focusRing}`}
                     >
-                      Sign in to Console
-                      <ArrowRight className={`w-3 h-3 ${isDark ? "text-[#e4f222]" : "text-gray-900"}`} />
+                      Sign in
                     </button>
                   </p>
                 </div>
@@ -2748,37 +2739,36 @@ export default function Register({
         </div>
       </main>
 
-      {/* ── Footer ──────────────────────────────────────────────────────── */}
-      <footer className={`relative z-10 w-full max-w-[1200px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] ${
-        isDark ? "text-[#62666d]" : "text-gray-400"
-      }`}>
-        <div className="flex items-center gap-2">
-          <span>Actuarial & Data Science Society</span>
-          <span>•</span>
-          <span>University of Ruhuna</span>
-        </div>
-        <div className={`flex items-center gap-4 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-          <button
-            onClick={() => {
-              window.history.pushState({}, "", "/privacy");
-              window.dispatchEvent(new Event("popstate"));
-            }}
-            className={`transition-colors cursor-pointer ${isDark ? "hover:text-white" : "hover:text-gray-900"}`}
-          >
-            Privacy
-          </button>
-          <button
-            onClick={() => {
-              window.history.pushState({}, "", "/terms");
-              window.dispatchEvent(new Event("popstate"));
-            }}
-            className={`transition-colors cursor-pointer ${isDark ? "hover:text-white" : "hover:text-gray-900"}`}
-          >
-            Terms
-          </button>
+      {/* Footer */}
+      <footer className={`w-full border-t ${hairline}`}>
+        <div
+          className={`max-w-[1120px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] ${mutedText}`}
+        >
+          <div>Actuarial &amp; Data Science Society · University of Ruhuna</div>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/privacy");
+                window.dispatchEvent(new Event("popstate"));
+              }}
+              className={`cursor-pointer transition-colors duration-150 hover:${primaryText}`}
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/terms");
+                window.dispatchEvent(new Event("popstate"));
+              }}
+              className={`cursor-pointer transition-colors duration-150 hover:${primaryText}`}
+            >
+              Terms
+            </button>
+          </div>
         </div>
       </footer>
     </div>
   );
 }
-

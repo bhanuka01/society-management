@@ -27,13 +27,13 @@ export default function MinimalFooter({ session, isDark, className = "" }) {
         <button
           type="button"
           onClick={() => setShowContact(true)}
-          className={`transition-colors cursor-pointer inline-flex items-center ${
+          className={`transition-colors duration-150 cursor-pointer inline-flex items-center ${
             darkMode
-              ? "text-[#8a8f98] hover:text-[#e4f222]"
-              : "text-gray-600 hover:text-indigo-600 font-medium"
+              ? "text-[#a3a9b8] hover:text-[#eef0f5]"
+              : "text-[#4b5565] hover:text-[#111827] font-medium"
           }`}
         >
-          Contact For Issues
+          Contact for issues
         </button>
       </div>
 

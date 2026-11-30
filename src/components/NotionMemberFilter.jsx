@@ -39,6 +39,7 @@ const ALL_STANDARD_ROLES = [
   "Editor",
   "Assistant Secretary",
   "Assistant Treasurer",
+  "Committee Member",
   ...Object.values(EXECUTIVE_FUNCTION_VICE_PRESIDENTS),
   ...Object.values(EXECUTIVE_FUNCTION_MANAGERS).flat(),
   "Member",

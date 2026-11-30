@@ -186,47 +186,63 @@ export default function CycleSelector({
     );
   }
 
-  // ── 2. TOOLBAR VARIANT (For Events, Attendance, Committee, Notices) ──
+  // ── 2. TOOLBAR VARIANT (For Dashboard, Events, Attendance, Committee, Notices) ──
   return (
     <div className={`relative inline-block ${className}`} ref={dropdownRef}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-[6px] border text-left transition-all ${
+        className={`h-9 px-3 rounded-[8px] border text-left inline-flex items-center gap-2 cursor-pointer transition-[background-color,border-color,color] duration-150 ${
           isDark
-            ? "bg-[#0f1011] hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]"
-            : "bg-white hover:bg-gray-50 border-gray-200 text-gray-800 shadow-xs"
+            ? "bg-[#232325] hover:bg-[#2a2a2d] border-[rgba(237,237,237,0.1)] hover:border-[rgba(237,237,237,0.2)] text-[#ededed]"
+            : "bg-white hover:bg-[#f4f4f5] border-[rgba(23,23,23,0.12)] hover:border-[rgba(23,23,23,0.24)] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
         }`}
-        title="Filter by Academic Cycle"
+        title="Filter by academic cycle"
       >
-        <Calendar className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-amber-500"}`} />
-        <div className="flex items-center gap-1.5 text-[12px] font-inter-variable">
-          <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-            Cycle:
+        <Calendar
+          className={`w-4 h-4 shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
+          strokeWidth={1.5}
+        />
+        <span className={`text-[13px] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
+          Cycle
+        </span>
+        <span className="text-[13px] adss-mono font-medium">
+          {currentLabel}
+        </span>
+        {isActiveSelected && (
+          <span
+            className={`text-[12px] adss-mono ${
+              isDark ? "text-[#4cc38a]" : "text-[#16a34a]"
+            }`}
+          >
+            Active
           </span>
-          <span className="font-berkeley-mono font-[510]">
-            {currentLabel}
-          </span>
-          {isActiveSelected && (
-            <span className="text-[9px] font-berkeley-mono px-1 py-0.2 rounded-[3px] bg-[#27a644]/15 text-[#27a644] border border-[#27a644]/30">
-              ACTIVE
-            </span>
-          )}
-        </div>
-        <ChevronDown className={`w-3.5 h-3.5 opacity-60 transition-transform ${open ? "rotate-180" : ""}`} />
+        )}
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+            isDark ? "text-[#85858b]" : "text-[#737373]"
+          } ${open ? "rotate-180" : ""}`}
+          strokeWidth={1.5}
+        />
       </button>
 
       {open && (
         <div
-          className={`absolute left-0 mt-1 w-64 rounded-[8px] border shadow-2xl z-50 p-1.5 font-inter-variable text-[12px] animate-in fade-in zoom-in-95 duration-100 ${
+          className={`absolute right-0 mt-2 w-64 rounded-[12px] border z-50 p-1.5 text-[13px] ${
             isDark
-              ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-              : "bg-white border-gray-200 text-gray-800 shadow-xl"
+              ? "bg-[#19191b] border-[rgba(237,237,237,0.12)] text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+              : "bg-white border-[rgba(23,23,23,0.12)] text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
           }`}
         >
-          <div className="px-2 py-1 text-[10px] font-berkeley-mono uppercase tracking-wider text-[#8a8f98] border-b border-[#23252a]/40 mb-1 flex items-center justify-between">
-            <span>Filter By Academic Cycle</span>
-            <span className="text-[9px] opacity-75">{visibleCycles.length} Visible</span>
+          <div
+            className={`px-2.5 py-2 text-[12px] border-b mb-1 flex items-center justify-between ${
+              isDark
+                ? "text-[#85858b] border-[rgba(237,237,237,0.08)]"
+                : "text-[#737373] border-[rgba(23,23,23,0.08)]"
+            }`}
+          >
+            <span>Academic cycle</span>
+            <span className="adss-mono">{visibleCycles.length}</span>
           </div>
 
           <div className="space-y-0.5">
@@ -241,59 +257,91 @@ export default function CycleSelector({
                   key={c.id}
                   type="button"
                   onClick={() => handleSelect(isCurrentActive ? "active" : c.id)}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] text-left transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] text-left transition-colors duration-150 cursor-pointer ${
                     isSelected
                       ? isDark
-                        ? "bg-[#161718] text-white font-[510] border border-[#23252a]"
-                        : "bg-gray-100 text-gray-900 font-[510] border border-gray-200"
+                        ? "bg-[#232325] text-[#ededed] font-medium"
+                        : "bg-[#f4f4f5] text-[#171717] font-medium"
                       : isDark
-                      ? "hover:bg-[#161718]/60 text-[#8a8f98] hover:text-white"
-                      : "hover:bg-gray-50 text-gray-600 hover:text-gray-900"
+                      ? "hover:bg-[#232325]/60 text-[#a1a1a6] hover:text-[#ededed]"
+                      : "hover:bg-[#f4f4f5]/70 text-[#525252] hover:text-[#171717]"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-berkeley-mono text-[12px] font-[510]">
-                        {c.name}
-                      </span>
+                    <div className="flex items-center gap-2">
+                      <span className="adss-mono text-[13px]">{c.name}</span>
                       {isCurrentActive && (
-                        <span className="text-[9px] font-berkeley-mono px-1 py-0.2 rounded-[3px] bg-[#27a644]/15 text-[#27a644] border border-[#27a644]/30">
-                          ACTIVE CYCLE
+                        <span
+                          className={`text-[12px] adss-mono ${
+                            isDark ? "text-[#4cc38a]" : "text-[#16a34a]"
+                          }`}
+                        >
+                          Active
                         </span>
                       )}
                     </div>
                     {c.startDate && c.endDate && (
-                      <div className="text-[10px] font-berkeley-mono opacity-60 mt-0.5">
-                        {c.startDate} → {c.endDate}
+                      <div
+                        className={`text-[12px] adss-mono mt-0.5 ${
+                          isDark ? "text-[#85858b]" : "text-[#737373]"
+                        }`}
+                      >
+                        {c.startDate} – {c.endDate}
                       </div>
                     )}
                   </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#e4f222] flex-shrink-0" />}
+                  {isSelected && (
+                    <Check
+                      className={`w-4 h-4 shrink-0 ${
+                        isDark ? "text-[#3b82f6]" : "text-[#2563eb]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  )}
                 </button>
               );
             })}
 
             {showAllOption && (
               <>
-                <div className={`my-1 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"}`} />
+                <div
+                  className={`my-1 border-t ${
+                    isDark
+                      ? "border-[rgba(237,237,237,0.08)]"
+                      : "border-[rgba(23,23,23,0.08)]"
+                  }`}
+                />
                 <button
                   type="button"
                   onClick={() => handleSelect("all")}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] text-left transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] text-left transition-colors duration-150 cursor-pointer ${
                     isAllSelected
                       ? isDark
-                        ? "bg-[#161718] text-white font-[510] border border-[#23252a]"
-                        : "bg-gray-100 text-gray-900 font-[510] border border-gray-200"
+                        ? "bg-[#232325] text-[#ededed] font-medium"
+                        : "bg-[#f4f4f5] text-[#171717] font-medium"
                       : isDark
-                      ? "hover:bg-[#161718]/60 text-[#8a8f98] hover:text-white"
-                      : "hover:bg-gray-50 text-gray-600 hover:text-gray-900"
+                      ? "hover:bg-[#232325]/60 text-[#a1a1a6] hover:text-[#ededed]"
+                      : "hover:bg-[#f4f4f5]/70 text-[#525252] hover:text-[#171717]"
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="font-berkeley-mono text-[12px] font-[510]">All Academic Cycles</div>
-                    <div className="text-[10px] font-berkeley-mono opacity-60 mt-0.5">Show all past & current data</div>
+                    <div className="text-[13px]">All academic cycles</div>
+                    <div
+                      className={`text-[12px] mt-0.5 ${
+                        isDark ? "text-[#85858b]" : "text-[#737373]"
+                      }`}
+                    >
+                      Past and current records
+                    </div>
                   </div>
-                  {isAllSelected && <Check className="w-3.5 h-3.5 text-[#e4f222] flex-shrink-0" />}
+                  {isAllSelected && (
+                    <Check
+                      className={`w-4 h-4 shrink-0 ${
+                        isDark ? "text-[#3b82f6]" : "text-[#2563eb]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  )}
                 </button>
               </>
             )}

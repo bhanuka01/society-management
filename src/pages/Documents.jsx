@@ -27,7 +27,6 @@ import CycleSelector from "../components/CycleSelector";
 import {
   Folder,
   FolderOpen,
-  FolderArchive,
   FileArchive,
   FileText,
   FileSpreadsheet,
@@ -38,7 +37,6 @@ import {
   UploadCloud,
   Search,
   Plus,
-  Filter,
   Download,
   ExternalLink,
   Eye,
@@ -49,25 +47,19 @@ import {
   Calendar,
   User,
   Users,
-  Shield,
   ShieldAlert,
   Lock,
   Globe,
   X,
   AlertCircle,
   CheckCircle2,
-  Clock,
   LayoutGrid,
   List as ListIcon,
   RefreshCw,
   Loader2,
-  Sparkles,
   Info,
-  ChevronRight,
-  ArrowUpDown,
-  HardDrive,
-  PieChart,
-  BarChart2
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 
 const CATEGORY_ICONS = {
@@ -77,111 +69,34 @@ const CATEGORY_ICONS = {
   Guidance: FileText
 };
 
-const CATEGORY_COLORS = {
-  Events: {
-    badge: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30",
-    dot: "bg-indigo-400",
-    border: "border-indigo-500/30"
-  },
-  Budgets: {
-    badge: "text-[#27a644] bg-[#27a644]/10 border-[#27a644]/30",
-    dot: "bg-[#27a644]",
-    border: "border-[#27a644]/30"
-  },
-  Permissions: {
-    badge: "text-amber-400 bg-amber-400/10 border-amber-400/30",
-    dot: "bg-amber-400",
-    border: "border-amber-400/30"
-  },
-  Guidance: {
-    badge: "text-[#e4f222] bg-[#e4f222]/10 border-[#e4f222]/30",
-    dot: "bg-[#e4f222]",
-    border: "border-[#e4f222]/30"
-  }
-};
-
-function getCategoryBadgeClass(category, isDark = true) {
-  if (isDark) {
-    const map = {
-      Events: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30",
-      Budgets: "text-[#27a644] bg-[#27a644]/10 border-[#27a644]/30",
-      Permissions: "text-amber-400 bg-amber-400/10 border-amber-400/30",
-      Guidance: "text-[#e4f222] bg-[#e4f222]/10 border-[#e4f222]/30",
-    };
-    return map[category] || map.Guidance;
-  }
-  const map = {
-    Events: "text-indigo-700 bg-indigo-50 border-indigo-200",
-    Budgets: "text-emerald-700 bg-emerald-50 border-emerald-200",
-    Permissions: "text-amber-700 bg-amber-50 border-amber-200",
-    Guidance: "text-yellow-800 bg-yellow-50 border-yellow-200",
+function getCategoryDotColor(category, isDark = true) {
+  const darkMap = {
+    Events: "bg-[#5b8def]",
+    Budgets: "bg-[#4cc38a]",
+    Permissions: "bg-[#d9a036]",
+    Guidance: "bg-[#a1a1a6]"
   };
+  const lightMap = {
+    Events: "bg-[#2557c7]",
+    Budgets: "bg-[#16a34a]",
+    Permissions: "bg-[#b45309]",
+    Guidance: "bg-[#525252]"
+  };
+  const map = isDark ? darkMap : lightMap;
   return map[category] || map.Guidance;
 }
 
-function getTypeBadgeStyle(type, isDark = true) {
-  if (isDark) {
-    const map = {
-      PDF: { color: "text-[#eb5757]", bg: "bg-[#eb5757]/10", border: "border-[#eb5757]/25" },
-      Word: { color: "text-indigo-400", bg: "bg-indigo-400/10", border: "border-indigo-400/25" },
-      Image: { color: "text-[#02b8cc]", bg: "bg-[#02b8cc]/10", border: "border-[#02b8cc]/25" },
-      Archive: { color: "text-amber-400", bg: "bg-amber-400/10", border: "border-amber-400/25" },
-      Other: { color: "text-[#8a8f98]", bg: "bg-[#161718]", border: "border-[#23252a]" },
-    };
-    return map[type] || map.Other;
-  }
-  const map = {
-    PDF: { color: "text-red-700", bg: "bg-red-50", border: "border-red-200" },
-    Word: { color: "text-indigo-700", bg: "bg-indigo-50", border: "border-indigo-200" },
-    Image: { color: "text-cyan-700", bg: "bg-cyan-50", border: "border-cyan-200" },
-    Archive: { color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200" },
-    Other: { color: "text-gray-600", bg: "bg-gray-100", border: "border-gray-200" },
-  };
-  return map[type] || map.Other;
-}
-
 const FILE_TYPE_CONFIG = {
-  PDF: {
-    icon: FileText,
-    color: "text-[#eb5757]",
-    bg: "bg-[#eb5757]/10",
-    border: "border-[#eb5757]/25",
-    label: "PDF Document"
-  },
-  Word: {
-    icon: FileCode,
-    color: "text-indigo-400",
-    bg: "bg-indigo-400/10",
-    border: "border-indigo-400/25",
-    label: "Word Document"
-  },
-  Image: {
-    icon: ImageIcon,
-    color: "text-[#02b8cc]",
-    bg: "bg-[#02b8cc]/10",
-    border: "border-[#02b8cc]/25",
-    label: "Image / Flyer"
-  },
-  Archive: {
-    icon: FileArchive,
-    color: "text-amber-400",
-    bg: "bg-amber-400/10",
-    border: "border-amber-400/25",
-    label: "Archive (.zip, .7z)"
-  },
-  Other: {
-    icon: File,
-    color: "text-[#8a8f98]",
-    bg: "bg-[#161718]",
-    border: "border-[#23252a]",
-    label: "File"
-  }
+  PDF: { icon: FileText, label: "PDF" },
+  Word: { icon: FileCode, label: "Word" },
+  Image: { icon: ImageIcon, label: "Image" },
+  Archive: { icon: FileArchive, label: "Archive" },
+  Other: { icon: File, label: "File" }
 };
 
-function getDocTypeInfo(doc, isDark = true) {
+function getDocTypeInfo(doc) {
   if (!doc) {
-    const style = getTypeBadgeStyle("Other", isDark);
-    return { type: "Other", config: { ...FILE_TYPE_CONFIG.Other, ...style } };
+    return { type: "Other", config: FILE_TYPE_CONFIG.Other };
   }
   let type = "Other";
   if (doc.file_type === "Archive" || (doc.file_type && FILE_TYPE_CONFIG[doc.file_type] && doc.file_type !== "Other")) {
@@ -194,9 +109,19 @@ function getDocTypeInfo(doc, isDark = true) {
       type = doc.file_type || "Other";
     }
   }
-  const baseConfig = FILE_TYPE_CONFIG[type] || FILE_TYPE_CONFIG.Other;
-  const style = getTypeBadgeStyle(type, isDark);
-  return { type, config: { ...baseConfig, ...style } };
+  const config = FILE_TYPE_CONFIG[type] || FILE_TYPE_CONFIG.Other;
+  return { type, config };
+}
+
+function formatCatalogDate(dateString) {
+  if (!dateString) return "—";
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
 }
 
 const INITIAL_FORM = {
@@ -842,13 +767,13 @@ export default function Documents({
       }
 
       setUploadProgress(100);
-      setUploadStage("Upload complete!");
+      setUploadStage("Upload complete");
       setFeedbackMsg({
         type: "success",
         text:
           selectedFiles.length === 1
-            ? `Document "${form.name || selectedFiles[0].file.name}" uploaded successfully!`
-            : `${uploadedCount} documents uploaded successfully!`
+            ? `Uploaded "${form.name || selectedFiles[0].file.name}"`
+            : `Uploaded ${uploadedCount} documents`
       });
       setUploadModalOpen(false);
       setForm(INITIAL_FORM);
@@ -988,28 +913,30 @@ export default function Documents({
         <button
           onClick={() => handleDownloadDocument(doc)}
           disabled={isBusy}
-          className={`h-7 px-2 rounded-[4px] border text-[11px] flex items-center gap-1 transition-colors disabled:cursor-not-allowed ${
+          className={`h-8 w-8 rounded-[8px] border flex items-center justify-center transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 ${
+            isDark ? "focus-visible:ring-[#5b8def]" : "focus-visible:ring-[#2557c7]"
+          } disabled:cursor-not-allowed ${
             isDownloading
               ? isDark
-                ? "bg-[#e4f222]/10 text-[#e4f222] border-[#e4f222]/40"
-                : "bg-indigo-50 text-indigo-600 border-indigo-300"
+                ? "bg-[#5b8def]/12 text-[#5b8def] border-[#5b8def]/35"
+                : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30"
               : isStarted
               ? isDark
-                ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/40"
-                : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                ? "bg-[#4cc38a]/12 text-[#4cc38a] border-[#4cc38a]/35"
+                : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/30"
               : isDark
-              ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-              : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
+              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+              : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
           }`}
-          title={isDownloading ? "Preparing download..." : isStarted ? "Download started" : title}
+          title={isDownloading ? "Preparing download" : isStarted ? "Download started" : title}
           aria-label={isDownloading ? `Preparing download for ${doc.name}` : isStarted ? `Download started for ${doc.name}` : `Download ${doc.name}`}
         >
           {isDownloading ? (
-            <Loader2 className="w-3 h-3 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
           ) : isStarted ? (
-            <Check className="w-3 h-3" />
+            <Check className="w-4 h-4" strokeWidth={1.5} />
           ) : (
-            <Download className="w-3 h-3" />
+            <Download className="w-4 h-4" strokeWidth={1.5} />
           )}
         </button>
       );
@@ -1019,29 +946,31 @@ export default function Documents({
       <button
         onClick={() => handleDownloadDocument(doc)}
         disabled={isBusy}
-        className={`h-8 ${variant === "cta" ? "px-4 inline-flex" : "px-3 flex"} rounded-[6px] text-xs font-[510] items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
+        className={`h-9 ${variant === "cta" ? "px-4 inline-flex" : "px-4 flex"} rounded-[8px] text-[13px] font-medium items-center gap-2 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 ${
+          isDark ? "focus-visible:ring-[#5b8def]" : "focus-visible:ring-[#2557c7]"
+        } disabled:cursor-not-allowed ${
           isStarted
             ? isDark
-              ? "bg-[#27a644] text-white"
-              : "bg-emerald-600 text-white shadow-xs"
+              ? "bg-[#4cc38a] text-[#141415]"
+              : "bg-[#16a34a] text-[#ffffff]"
             : isDark
-            ? "bg-[#e4f222] hover:bg-[#d5e31d] disabled:opacity-75 text-black"
-            : "bg-indigo-600 hover:bg-indigo-700 disabled:opacity-75 text-white shadow-xs"
+            ? "bg-[#ededed] hover:bg-[#ffffff] disabled:opacity-70 text-[#141415]"
+            : "bg-[#171717] hover:bg-[#2b2b2b] disabled:opacity-70 text-[#ffffff]"
         }`}
       >
         {isDownloading ? (
           <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            Preparing...
+            <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+            Preparing
           </>
         ) : isStarted ? (
           <>
-            <Check className="w-3.5 h-3.5" />
-            Download Started
+            <Check className="w-4 h-4" strokeWidth={1.5} />
+            Download started
           </>
         ) : (
           <>
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4" strokeWidth={1.5} />
             {label}
           </>
         )}
@@ -1058,11 +987,11 @@ export default function Documents({
       setTimeout(() => setCopiedId(null), 2500);
       setFeedbackMsg({
         type: "success",
-        text: `Secure 1-hour access link copied to clipboard!`
+        text: "Temporary 1-hour link copied to clipboard"
       });
     } catch (err) {
       console.error("Copy link error:", err);
-      setFeedbackMsg({ type: "error", text: "Failed to generate copy link." });
+      setFeedbackMsg({ type: "error", text: "Failed to generate link" });
     }
   };
 
@@ -1268,29 +1197,45 @@ export default function Documents({
     }
   };
 
+  // Shared palette classes (Graphite + Cobalt)
+  const uiFont = "font-['IBM_Plex_Sans',ui-sans-serif,system-ui,sans-serif]";
+  const monoFont = "font-['IBM_Plex_Mono',ui-monospace,monospace] tabular-nums";
+  const focusRing = isDark
+    ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b8def]"
+    : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2557c7]";
+  const btnMotion = "transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]";
+  const secondaryBtn = isDark
+    ? `bg-[#19191b] border-[#ededed]/8 hover:bg-[#232325] hover:border-[#ededed]/14 text-[#ededed]`
+    : `bg-[#ffffff] border-[#171717]/10 hover:bg-[#f4f4f5] hover:border-[#171717]/16 text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]`;
+  const primaryBtn = isDark
+    ? `bg-[#ededed] hover:bg-[#ffffff] text-[#141415]`
+    : `bg-[#171717] hover:bg-[#2b2b2b] text-[#ffffff]`;
+
   // If user is a member but NOT in the admin-selected list:
   if (accessSettingsLoaded && !isAuthorized) {
     return (
-      <div className={`min-h-screen ${isDark ? "bg-[#08090a] text-white" : "bg-gray-50/50 text-gray-900"} p-4 md:p-8 font-inter flex items-center justify-center`}>
-        <div className={`${isDark ? "bg-[#0f1011] border-[#23252a] shadow-2xl" : "bg-white border-gray-200 shadow-xl"} border rounded-[12px] p-8 max-w-md w-full text-center`}>
-          <div className={`w-12 h-12 rounded-full ${isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600"} border flex items-center justify-center mx-auto mb-4`}>
-            <Lock className="w-6 h-6" />
+      <div className={`min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} px-6 py-8 md:px-8 ${uiFont} flex items-center justify-center`}>
+        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[16px] p-6 max-w-md w-full`}>
+          <div className="flex items-center gap-3 mb-4">
+            <Lock className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} flex-shrink-0`} strokeWidth={1.5} />
+            <h2 className={`text-[18px] font-medium leading-[1.2] ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+              Document access restricted
+            </h2>
           </div>
-          <h2 className={`text-lg font-[510] ${isDark ? "text-white" : "text-gray-900"} mb-2`}>Document Section Restricted</h2>
-          <p className={`text-xs ${isDark ? "text-[#8a8f98]" : "text-gray-600"} leading-relaxed mb-6`}>
-            The society Document Repository is currently accessible only to administrator-selected members and officers. Your account {session?.stId ? `(${session.stId})` : ""} has not been granted document access yet.
+          <p className={`text-[14px] leading-[1.55] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-5`}>
+            The Document Repository is currently limited to selected members and officers. Your account {session?.stId ? `(${session.stId})` : ""} has not been granted access yet.
           </p>
-          <div className={`p-3 ${isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-50 border-gray-200 text-gray-600"} border rounded-[8px] text-[11px] font-berkeley-mono mb-6 text-left space-y-1`}>
-            <div>User: {session?.name || session?.email}</div>
+          <div className={`p-4 ${isDark ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/8 text-[#525252]"} border rounded-[8px] text-[12px] leading-[18px] ${monoFont} mb-6 space-y-1`}>
+            <div>Account: {session?.name || session?.email}</div>
             <div>Role: {role}</div>
-            <div>Access Status: Not in Authorized Member List</div>
+            <div>Status: Not authorized</div>
           </div>
           {onNavigate && (
             <button
               onClick={() => onNavigate(role === "member" ? "attendance" : "dashboard")}
-              className={`w-full h-9 rounded-[6px] ${isDark ? "bg-[#e4f222] hover:bg-[#d5e31d] text-black" : "bg-indigo-600 hover:bg-indigo-700 text-white"} font-[510] text-xs transition-colors shadow-xs`}
+              className={`w-full h-9 rounded-[8px] text-[13px] font-medium ${primaryBtn} ${btnMotion} ${focusRing}`}
             >
-              Back to Portal
+              Back to portal
             </button>
           )}
         </div>
@@ -1304,53 +1249,31 @@ export default function Documents({
   const isStorageFull = totalStorageBytes >= MAX_TOTAL_STORAGE_BYTES;
 
   return (
-    <div className={`min-h-screen ${isDark ? "bg-[#08090a] text-white" : "bg-gray-50/50 text-gray-900"} p-4 md:p-6 font-inter`}>
-      {/* ── Page Header (Compact) ──────────────────────────────────────────────── */}
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b ${isDark ? "border-[#23252a]" : "border-gray-200"}`}>
+    <div className={`doc-repo min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} ${uiFont}`}>
+      <div className="max-w-[1440px] mx-auto px-6 py-5 md:px-8 md:py-6">
+      {/* ── Page Header ────────────────────────────────────────────────────────── */}
+      <header className={`flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className={`w-7 h-7 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#e4f222]" : "bg-amber-50 border-amber-200 text-amber-600"} border flex items-center justify-center flex-shrink-0`}>
-              <FolderArchive className="w-4 h-4" />
-            </div>
-            <h1 className={`text-base sm:text-lg font-[590] tracking-tight ${isDark ? "text-white" : "text-gray-900"} flex items-center gap-2 truncate`}>
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h1 className={`text-[24px] font-medium leading-[1.2] tracking-[-0.015em] ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
               Document Repository
-              <span className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-gray-100 border-gray-200"} border px-1.5 py-0.5 rounded-[4px]`}>
-                {totalCount} {totalCount === 1 ? "file" : "files"}
-              </span>
-              <span
-                className={`text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[4px] border ${
-                  isStorageFull
-                    ? isDark ? "text-[#eb5757] bg-[#eb5757]/10 border-[#eb5757]/30" : "text-red-700 bg-red-50 border-red-200"
-                    : isStorageCritical
-                    ? isDark ? "text-amber-400 bg-amber-400/10 border-amber-400/30" : "text-amber-700 bg-amber-50 border-amber-200"
-                    : isDark ? "text-[#e4f222] bg-[#161718] border-[#23252a]" : "text-emerald-700 bg-emerald-50 border-emerald-200"
-                }`}
-                title="Current repository storage usage out of 9 GB capacity"
-              >
-                {formatBytes(totalStorageBytes, 2)} / 9.0 GB ({storagePercent.toFixed(1)}%)
-              </span>
             </h1>
-            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border-gray-200 text-gray-600"} border font-berkeley-mono text-[9px]`}>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#27a644]" />
-              Cloudflare R2
+            <span className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+              {totalCount} {totalCount === 1 ? "file" : "files"}
             </span>
           </div>
-          <p className={`text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} mt-1 truncate`}>
-            Official repository for society flyers, budget reports, permission letters, and guidance manuals.
+          <p className={`text-[13px] leading-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mt-1`}>
+            Society flyers, budget reports, permission letters, and guidance manuals
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
           <button
             onClick={() => loadDocuments(page)}
-            className={`h-8 px-2.5 rounded-[6px] border text-[11px] font-medium transition-colors flex items-center gap-1.5 ${
-              isDark
-                ? "bg-[#161718] border-[#23252a] hover:border-[#383b3f] text-[#8a8f98] hover:text-white"
-                : "bg-white border-gray-200 hover:border-gray-300 text-gray-700 hover:text-gray-900 shadow-xs"
-            }`}
+            className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${btnMotion} ${focusRing}`}
             title="Refresh repository"
           >
-            <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${isDark ? "text-[#85858b]" : "text-[#737373]"} ${loading ? "animate-spin" : ""}`} strokeWidth={1.5} />
             <span>Refresh</span>
           </button>
 
@@ -1362,18 +1285,12 @@ export default function Documents({
                   setAccessSearch("");
                   setAccessModalOpen(true);
                 }}
-                className={`h-8 px-2.5 rounded-[6px] border text-[11px] font-medium transition-colors flex items-center gap-1.5 ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] hover:border-[#383b3f] text-[#d0d6e0] hover:text-white"
-                    : "bg-white border-gray-200 hover:border-gray-300 text-gray-700 hover:text-gray-900 shadow-xs"
-                }`}
-                title="Select which members can view and access the Document section"
+                className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${btnMotion} ${focusRing}`}
+                title="Manage member access to document categories"
               >
-                <Users className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <span>Selected Members</span>
-                <span className={`text-[9px] font-berkeley-mono px-1.5 py-0.2 rounded border ${
-                  isDark ? "text-[#e4f222] bg-[#0f1011] border-[#23252a]" : "text-indigo-600 bg-indigo-50 border-indigo-200"
-                }`}>
+                <Users className={`w-4 h-4 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                <span>Member access</span>
+                <span className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
                   {Object.keys(docAccessMap).length}
                 </span>
               </button>
@@ -1388,275 +1305,241 @@ export default function Documents({
                   setFileError(null);
                   setUploadModalOpen(true);
                 }}
-                className={`h-8 px-3 rounded-[6px] font-[510] transition-colors flex items-center gap-1.5 text-[11px] shadow-sm hover:shadow ${
+                className={`h-9 px-4 rounded-[8px] font-medium flex items-center gap-2 text-[13px] ${btnMotion} ${focusRing} ${
                   isStorageFull
-                    ? isDark ? "bg-[#23252a] text-[#8a8f98] cursor-not-allowed opacity-60" : "bg-gray-200 text-gray-400 cursor-not-allowed opacity-60"
-                    : isDark ? "bg-[#e4f222] hover:bg-[#d5e31d] text-black" : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
+                    ? isDark ? "bg-[#232325] text-[#85858b] cursor-not-allowed" : "bg-[#f4f4f5] text-[#737373] cursor-not-allowed"
+                    : primaryBtn
                 }`}
-                title={isStorageFull ? "Storage limit reached (9 GB). Please delete files to upload." : "Upload Document"}
+                title={isStorageFull ? "Storage limit reached (9.0 GB)" : "Upload document"}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isStorageFull ? "Storage Full (9 GB)" : "Upload Document"}</span>
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>{isStorageFull ? "Storage full" : "Upload document"}</span>
               </button>
             </>
           )}
         </div>
-      </div>
+      </header>
 
       {/* ── Feedback Message Banner ────────────────────────────────────────────── */}
       {feedbackMsg && (
         <div
-          className={`mb-3.5 p-2.5 rounded-[6px] flex items-center justify-between gap-3 text-xs border ${
+          className={`mb-4 px-4 py-3 rounded-[10px] flex items-center justify-between gap-3 text-[13px] border ${
             feedbackMsg.type === "error"
-              ? isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-red-50 border-red-200 text-red-700"
+              ? isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
               : feedbackMsg.type === "success"
-              ? isDark ? "bg-[#27a644]/10 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-              : isDark ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-700"
+              ? isDark ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]" : "bg-[#16a34a]/8 border-[#16a34a]/20 text-[#16a34a]"
+              : isDark ? "bg-[#5b8def]/10 border-[#5b8def]/25 text-[#5b8def]" : "bg-[#2557c7]/8 border-[#2557c7]/20 text-[#2557c7]"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedbackMsg.type === "error" ? (
-              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
             ) : feedbackMsg.type === "success" ? (
-              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
             ) : (
-              <Info className="w-3.5 h-3.5 flex-shrink-0" />
+              <Info className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
             )}
             <span>{feedbackMsg.text}</span>
           </div>
           <button
             onClick={() => setFeedbackMsg(null)}
-            className="text-current hover:opacity-75 transition-opacity"
+            className={`p-1 rounded-[6px] text-current opacity-75 hover:opacity-100 transition-opacity ${focusRing}`}
+            aria-label="Dismiss message"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}
 
       {/* ── Storage Limit Full Warning ────────────────────────────────────────── */}
       {isStorageFull && (
-        <div className={`mb-3.5 p-3 rounded-[6px] border text-xs flex items-center justify-between gap-3 shadow-sm ${
-          isDark ? "bg-[#eb5757]/15 border-[#eb5757]/40 text-[#eb5757]" : "bg-red-50 border-red-200 text-red-700"
+        <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
+          isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
         }`}>
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <div>
-              <span className="font-semibold">Storage Limit Reached (9.0 GB / 9.0 GB): </span>
-              <span>The repository has reached its maximum 9 GB capacity. Document uploads are paused until existing files are deleted.</span>
-            </div>
+          <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <div>
+            <span className="font-medium">Storage limit reached (9.0 GB): </span>
+            <span>Uploads are paused until existing files are removed.</span>
           </div>
         </div>
       )}
 
       {/* ── Storage Near Capacity Warning ─────────────────────────────────────── */}
       {!isStorageFull && isStorageCritical && (
-        <div className={`mb-3.5 p-3 rounded-[6px] border text-xs flex items-center justify-between gap-3 ${
-          isDark ? "bg-amber-400/10 border-amber-400/30 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-700"
+        <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
+          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/8 border-[#b45309]/20 text-[#b45309]"
         }`}>
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <div>
-              <span className="font-semibold">Storage Space Low: </span>
-              <span>Repository is at {storagePercent.toFixed(1)}% of the 9 GB limit ({formatBytes(remainingStorageBytes, 2)} remaining).</span>
-            </div>
+          <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <div>
+            <span className="font-medium">Storage space low: </span>
+            <span className={monoFont}>{storagePercent.toFixed(1)}%</span> used ({formatBytes(remainingStorageBytes, 1)} remaining of 9.0 GB)
           </div>
         </div>
       )}
 
-      {/* ── Cloudflare R2 Configuration Status Alert (if not yet configured) ───── */}
+      {/* ── Storage Configuration Alert (if not yet configured) ───────────────── */}
       {r2ConfigStatus && !r2ConfigStatus.configured && (
-        <div className={`mb-3.5 p-3 rounded-[6px] border text-xs flex flex-col md:flex-row md:items-center justify-between gap-2.5 ${
-          isDark ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800"
+        <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
+          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/8 border-[#b45309]/20 text-[#b45309]"
         }`}>
-          <div className="flex items-start gap-2">
-            <ShieldAlert className="w-3.5 h-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
-            <div>
-              <span className="font-semibold">Cloudflare R2 Storage Setup: </span>
-              <span className={isDark ? "text-amber-300/80" : "text-amber-700"}>
-                Configure R2 credentials in Supabase Secrets to enable file uploads.
-              </span>
-            </div>
+          <ShieldAlert className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <div>
+            <span className="font-medium">Storage setup required: </span>
+            <span>Configure storage credentials in Supabase Secrets to enable uploads.</span>
           </div>
         </div>
       )}
 
-      {/* ── Storage Meter & Size Breakdown Panel (How full + 9 GB Limit) ───────── */}
-      <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[8px] p-3 mb-3.5`}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2">
-          <div className="flex items-center gap-2">
-            <div className={`w-6 h-6 rounded-[5px] flex items-center justify-center border ${
+      {/* ── Moment 1: Storage Capacity Strip ──────────────────────────────────── */}
+      <section className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] px-4 py-3 mb-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className={`text-[13px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+              Storage allocation
+            </h2>
+            <span className={`text-[12px] ${monoFont} ${
               isStorageFull
-                ? isDark ? "bg-[#eb5757]/15 border-[#eb5757]/40 text-[#eb5757]" : "bg-red-50 border-red-200 text-red-600"
+                ? isDark ? "text-[#e5484d]" : "text-[#dc2626]"
                 : isStorageCritical
-                ? isDark ? "bg-amber-400/15 border-amber-400/30 text-amber-400" : "bg-amber-50 border-amber-200 text-amber-600"
-                : isDark ? "bg-[#161718] border-[#23252a] text-[#e4f222]" : "bg-indigo-50 border-indigo-200 text-indigo-600"
+                ? isDark ? "text-[#d9a036]" : "text-[#b45309]"
+                : isDark ? "text-[#ededed]" : "text-[#171717]"
             }`}>
-              <HardDrive className="w-3.5 h-3.5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-xs font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>Repository Storage</span>
-                <span className={`text-[9px] font-berkeley-mono px-1.5 py-0.2 rounded-[3px] border uppercase tracking-wider ${
-                  isStorageFull
-                    ? isDark ? "bg-[#eb5757]/15 text-[#eb5757] border-[#eb5757]/30 font-semibold" : "bg-red-50 text-red-700 border-red-200 font-semibold"
-                    : isStorageCritical
-                    ? isDark ? "bg-amber-400/15 text-amber-300 border-amber-400/30" : "bg-amber-50 text-amber-700 border-amber-200"
-                    : isDark ? "bg-[#27a644]/15 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                }`}>
-                  {isStorageFull ? "Full (9 GB Reached)" : isStorageCritical ? "Running Low (>90%)" : `${storagePercent.toFixed(1)}% Full`}
-                </span>
-              </div>
-              <p className={`text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} font-berkeley-mono mt-0.5`}>
-                {formatBytes(totalStorageBytes, 2)} of 9.0 GB used • {formatBytes(remainingStorageBytes, 2)} available
-              </p>
-            </div>
+              {formatBytes(totalStorageBytes, 1)} <span className={isDark ? "text-[#85858b]" : "text-[#737373]"}>/ 9.0 GB</span>
+            </span>
+            <span className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+              {storagePercent.toFixed(1)}% used · {formatBytes(remainingStorageBytes, 1)} free
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setShowStorageBreakdown(!showStorageBreakdown)}
-              className={`h-7 px-2.5 rounded-[5px] border text-[10px] font-medium transition-colors flex items-center gap-1.5 ${
-                isDark
-                  ? "bg-[#161718] border-[#23252a] hover:border-[#383b3f] text-[#8a8f98] hover:text-white"
-                  : "bg-white border-gray-200 hover:border-gray-300 text-gray-700 hover:text-gray-900 shadow-xs"
-              }`}
-              title="Show size distribution across categories and file types"
-            >
-              <PieChart className={`w-3 h-3 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-              <span>{showStorageBreakdown ? "Hide Details" : "Size Breakdown"}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowStorageBreakdown(!showStorageBreakdown)}
+            className={`h-8 px-3 rounded-[8px] border text-[12px] font-medium flex items-center gap-1.5 ${secondaryBtn} ${btnMotion} ${focusRing}`}
+          >
+            <span>{showStorageBreakdown ? "Hide breakdown" : "Breakdown"}</span>
+            {showStorageBreakdown ? (
+              <ChevronUp className={`w-4 h-4 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className={`w-4 h-4 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+            )}
+          </button>
         </div>
 
-        {/* Visual Multi-Segment Storage Progress Bar */}
-        <div className="space-y-1">
-          <div className={`w-full h-2 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} rounded-full overflow-hidden border flex`}>
-            {totalStorageBytes === 0 ? (
-              <div className={`h-full w-full ${isDark ? "bg-[#161718]" : "bg-gray-100"}`} />
-            ) : (
+        {/* Segmented Storage Allocation Bar */}
+        <div className="space-y-2">
+          <div className={`w-full h-1.5 ${isDark ? "bg-[#232325]" : "bg-[#f4f4f5]"} rounded-full overflow-hidden flex gap-[2px]`}>
+            {totalStorageBytes > 0 &&
               ALLOWED_CATEGORIES.map(cat => {
                 const catBytes = categorySizes[cat.id] || 0;
                 if (!catBytes) return null;
                 const widthPct = (catBytes / MAX_TOTAL_STORAGE_BYTES) * 100;
-                const colorMap = {
-                  Events: "bg-indigo-500",
-                  Budgets: "bg-[#27a644]",
-                  Permissions: "bg-amber-400",
-                  Guidance: isDark ? "bg-[#e4f222]" : "bg-amber-500"
-                };
                 return (
                   <div
                     key={cat.id}
-                    style={{ width: `${Math.max(widthPct, 0.5)}%` }}
-                    className={`h-full ${colorMap[cat.id] || (isDark ? "bg-[#8a8f98]" : "bg-gray-400")} transition-all duration-500`}
-                    title={`${cat.label}: ${formatBytes(catBytes, 2)}`}
+                    style={{ width: `${Math.max(widthPct, 0.8)}%` }}
+                    className={`h-full ${getCategoryDotColor(cat.id, isDark)} first:rounded-l-full last:rounded-r-full`}
+                    title={`${cat.label}: ${formatBytes(catBytes, 1)}`}
                   />
                 );
-              })
-            )}
+              })}
           </div>
 
-          {/* Category mini-chips legend */}
-          <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-            <div className="flex flex-wrap items-center gap-3">
+          {/* Signature Category Dot Legend */}
+          <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {ALLOWED_CATEGORIES.map(cat => {
                 const catBytes = categorySizes[cat.id] || 0;
-                const dotMap = {
-                  Events: "bg-indigo-400",
-                  Budgets: "bg-[#27a644]",
-                  Permissions: "bg-amber-400",
-                  Guidance: isDark ? "bg-[#e4f222]" : "bg-amber-500"
-                };
                 return (
                   <div key={cat.id} className="flex items-center gap-1.5">
-                    <span className={`w-1.5 h-1.5 rounded-full ${dotMap[cat.id]}`} />
-                    <span className={isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"}>{cat.label}:</span>
+                    <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getCategoryDotColor(cat.id, isDark)}`} />
+                    <span className={`${uiFont} ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>{cat.label}</span>
                     <span>{formatBytes(catBytes, 1)}</span>
                   </div>
                 );
               })}
             </div>
-            <div className={`text-[9px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-              Capacity Ceiling: <span className={isDark ? "text-[#d0d6e0]" : "text-gray-700 font-medium"}>9.0 GB (Hard Limit)</span>
-            </div>
+            <span>Max 50 MB per file</span>
           </div>
         </div>
 
         {/* Expandable Breakdown Drawer */}
         {showStorageBreakdown && (
-          <div className={`mt-2.5 pt-2.5 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"} space-y-2 animate-in fade-in duration-200`}>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className={`mt-3 pt-3 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"} space-y-3`}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {ALLOWED_CATEGORIES.map(cat => {
                 const catBytes = categorySizes[cat.id] || 0;
                 const catCount = categoryCounts[cat.id] || 0;
-                const pctOfUsed = totalStorageBytes > 0 ? ((catBytes / totalStorageBytes) * 100).toFixed(1) : 0;
+                const pctOfUsed = totalStorageBytes > 0 ? ((catBytes / totalStorageBytes) * 100).toFixed(1) : "0.0";
                 return (
-                  <div key={cat.id} className={`${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border rounded-[6px] p-2`}>
-                    <div className={`flex items-center justify-between text-[11px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                      <span>{cat.label}</span>
-                      <span className={`font-berkeley-mono text-[10px] ${isDark ? "text-[#e4f222]" : "text-indigo-600 font-semibold"}`}>{formatBytes(catBytes, 1)}</span>
+                  <div key={cat.id} className={`${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"} border rounded-[8px] p-3`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-[13px] font-medium">
+                        <span className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(cat.id, isDark)}`} />
+                        <span className={isDark ? "text-[#ededed]" : "text-[#171717]"}>{cat.label}</span>
+                      </span>
+                      <span className={`text-[12px] ${monoFont} ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                        {formatBytes(catBytes, 1)}
+                      </span>
                     </div>
-                    <div className={`flex items-center justify-between text-[9px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-1`}>
+                    <div className={`flex items-center justify-between text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-1.5`}>
                       <span>{catCount} {catCount === 1 ? "file" : "files"}</span>
-                      <span>{pctOfUsed}% of used</span>
+                      <span>{pctOfUsed}%</span>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className={`${isDark ? "bg-[#161718]/60 border-[#23252a]" : "bg-gray-50/80 border-gray-200"} border rounded-[6px] p-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-berkeley-mono`}>
-              <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>Formats:</span>
+            <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+              <span className={uiFont}>By format</span>
               {["PDF", "Word", "Image", "Archive"].map(ft => (
-                <div key={ft} className="flex items-center gap-1">
-                  <span className={isDark ? "text-white" : "text-gray-900 font-medium"}>{ft}:</span>
-                  <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>{formatBytes(typeSizes[ft] || 0, 1)}</span>
+                <div key={ft} className="flex items-center gap-1.5">
+                  <span className={isDark ? "text-[#a1a1a6]" : "text-[#525252]"}>{ft}</span>
+                  <span>{formatBytes(typeSizes[ft] || 0, 1)}</span>
                 </div>
               ))}
-              <div className={`${isDark ? "text-[#8a8f98]" : "text-gray-500"} ml-auto text-[9px]`}>
-                Single file max: <span className={isDark ? "text-white" : "text-gray-900 font-medium"}>50 MB</span>
-              </div>
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* ── Category / Folder Cards (Compact with Sizes) ────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-3.5">
+      {/* ── Category / Folder Selector (Compact) ───────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
         <button
           onClick={() => {
             setSelectedFolder("All");
             setPage(0);
           }}
-          className={`text-left p-2.5 rounded-[8px] border transition-all ${
+          className={`text-left px-4 py-3 rounded-[10px] border ${btnMotion} ${focusRing} ${
             selectedFolder === "All"
               ? isDark
-                ? "bg-[#161718] border-[#e4f222] shadow-[0_0_15px_rgba(228,242,34,0.1)]"
-                : "bg-indigo-50/70 border-indigo-400 shadow-xs ring-1 ring-indigo-500/20"
+                ? "bg-[#232325] border-[#5b8def]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                : "bg-[#ffffff] border-[#2557c7]/50 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
               : isDark
-              ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] hover:bg-[#161718]"
-              : "bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50 shadow-xs"
+              ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14 hover:bg-[#232325]/60"
+              : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
           }`}
         >
-          <div className="flex items-center justify-between mb-1.5">
-            <FolderOpen className={`w-3.5 h-3.5 ${selectedFolder === "All" ? (isDark ? "text-[#e4f222]" : "text-indigo-600") : (isDark ? "text-[#8a8f98]" : "text-gray-400")}`} />
-            <div className="flex items-center gap-1">
-              <span className={`text-[9px] font-berkeley-mono px-1 py-0.2 rounded-[3px] border ${
-                isDark ? "text-[#e4f222] bg-[#161718] border-[#23252a]" : "text-indigo-600 bg-white border-gray-200"
-              }`}>
-                {formatBytes(categorySizes.All || 0)}
-              </span>
-              <span className={`text-[10px] font-berkeley-mono px-1.5 py-0.2 rounded-[3px] border ${
-                isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-white border-gray-200"
-              }`}>
-                {categoryCounts.All}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FolderOpen
+                className={`w-4 h-4 flex-shrink-0 ${
+                  selectedFolder === "All"
+                    ? isDark ? "text-[#5b8def]" : "text-[#2557c7]"
+                    : isDark ? "text-[#85858b]" : "text-[#737373]"
+                }`}
+                strokeWidth={1.5}
+              />
+              <span className={`text-[13px] font-medium truncate ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                All documents
               </span>
             </div>
+            <span className={`text-[12px] ${monoFont} flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+              {categoryCounts.All}
+            </span>
           </div>
-          <div className={`text-[11px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>All Documents</div>
-          <div className={`text-[9px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} truncate mt-0.5`}>
-            {formatBytes(categorySizes.All || 0)} • {categoryCounts.All} {categoryCounts.All === 1 ? "file" : "files"}
+          <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-1 pl-6`}>
+            {formatBytes(categorySizes.All || 0, 1)}
           </div>
         </button>
 
@@ -1675,53 +1558,63 @@ export default function Documents({
                   setSelectedFolder(cat.id);
                   setPage(0);
                 }}
-                className={`text-left p-2.5 rounded-[8px] border transition-all ${
+                title={cat.description}
+                className={`text-left px-4 py-3 rounded-[10px] border ${btnMotion} ${focusRing} ${
                   isSelected
                     ? isDark
-                      ? "bg-[#161718] border-[#e4f222] shadow-[0_0_15px_rgba(228,242,34,0.1)]"
-                      : "bg-indigo-50/70 border-indigo-400 shadow-xs ring-1 ring-indigo-500/20"
+                      ? "bg-[#232325] border-[#5b8def]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "bg-[#ffffff] border-[#2557c7]/50 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                     : isDark
-                    ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f] hover:bg-[#161718]"
-                    : "bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50 shadow-xs"
+                    ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14 hover:bg-[#232325]/60"
+                    : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <IconComponent className={`w-3.5 h-3.5 ${isSelected ? (isDark ? "text-[#e4f222]" : "text-indigo-600") : (isDark ? "text-[#8a8f98]" : "text-gray-400")}`} />
-                  <div className="flex items-center gap-1">
-                    <span className={`text-[9px] font-berkeley-mono px-1 py-0.2 rounded-[3px] border ${
-                      isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-white border-gray-200"
-                    }`}>
-                      {formatBytes(catSize)}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <IconComponent
+                      className={`w-4 h-4 flex-shrink-0 ${
+                        isSelected
+                          ? isDark ? "text-[#5b8def]" : "text-[#2557c7]"
+                          : isDark ? "text-[#85858b]" : "text-[#737373]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                    <span className={`text-[13px] font-medium truncate ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                      {cat.label}
                     </span>
-                    <span className={`text-[10px] font-berkeley-mono px-1.5 py-0.2 rounded-[3px] border ${
-                      isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-white border-gray-200"
-                    }`}>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <span className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(cat.id, isDark)}`} />
+                    <span className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
                       {count}
                     </span>
                   </div>
                 </div>
-                <div className={`text-[11px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>{cat.label}</div>
-                <div className={`text-[9px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} truncate mt-0.5`} title={cat.description}>
-                  {formatBytes(catSize)} • {count} {count === 1 ? "file" : "files"}
+                <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-1 pl-6`}>
+                  {formatBytes(catSize, 1)}
                 </div>
               </button>
             );
           })}
       </div>
 
-      {/* ── Search, Filters, and Display Controls (Compact Single Row) ─────────── */}
-      <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[8px] p-2 mb-3.5 flex flex-wrap items-center justify-between gap-2`}>
+      {/* ── Search, Filters, and Display Controls (Single Compact Row) ────────── */}
+      <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] p-2 mb-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2`}>
         {/* Search input */}
-        <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-60 md:w-72 flex-shrink-0">
+        <form onSubmit={handleSearchSubmit} className="relative w-full lg:w-56 xl:w-64 flex-shrink-0">
+          <Search
+            className={`w-4 h-4 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
+            strokeWidth={1.5}
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title, filename, desc..."
-            className={`w-full h-7 pl-3 pr-7 text-[11px] rounded-[5px] border transition-colors focus:outline-none ${
+            placeholder="Search documents"
+            className={`doc-repo-search w-full h-9 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#e4f222]"
-                : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 shadow-xs"
+                ? "bg-[#232325] border-[#ededed]/8 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                : "bg-[#f4f4f5] border-[#171717]/8 text-[#171717] placeholder-[#737373] focus:bg-[#ffffff] focus:border-[#2557c7]"
             }`}
           />
           {search && (
@@ -1732,20 +1625,20 @@ export default function Documents({
                 setPage(0);
                 loadDocuments(0);
               }}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-400 hover:text-gray-600"}`}
+              aria-label="Clear search"
+              className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[4px] ${isDark ? "text-[#85858b] hover:text-[#ededed]" : "text-[#737373] hover:text-[#171717]"} ${focusRing}`}
             >
-              <X className="w-3 h-3" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </form>
 
-        {/* Filter controls row */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] ml-auto sm:ml-0">
-          {/* Active Cycle Selector */}
+        {/* Filter controls */}
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
           <CycleSelector variant="toolbar" theme={currentTheme} />
 
-          {/* File Type Filter */}
-          <div className={`flex items-center rounded-[5px] p-0.5 border ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"}`}>
+          {/* File Type Segmented Filter (nested radius: 10px - 4px = 6px) */}
+          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
             {["ALL", "PDF", "Word", "Image", "Archive"].map((type) => (
               <button
                 key={type}
@@ -1753,13 +1646,17 @@ export default function Documents({
                   setFileTypeFilter(type);
                   setPage(0);
                 }}
-                className={`px-2 py-0.5 rounded-[4px] text-[10px] font-medium transition-colors ${
+                className={`h-7 px-2.5 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ${focusRing} ${
                   fileTypeFilter === type
-                    ? isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-xs font-semibold"
-                    : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900"
+                    ? isDark
+                      ? "bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    : isDark
+                    ? "text-[#85858b] hover:text-[#ededed]"
+                    : "text-[#737373] hover:text-[#171717]"
                 }`}
               >
-                {type === "ALL" ? "All Types" : type}
+                {type === "ALL" ? "All types" : type}
               </button>
             ))}
           </div>
@@ -1771,16 +1668,17 @@ export default function Documents({
               setDateFilter(e.target.value);
               setPage(0);
             }}
-            className={`h-7 px-2 text-[10px] rounded-[5px] border focus:outline-none ${
+            aria-label="Filter by date"
+            className={`h-9 px-3 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#161718] border-[#23252a] text-[#8a8f98] hover:text-white focus:border-[#e4f222]"
-                : "bg-white border-gray-300 text-gray-700 hover:text-gray-900 focus:border-indigo-500 shadow-xs"
+                ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
+                : "bg-[#ffffff] border-[#171717]/10 text-[#525252] hover:text-[#171717] focus:border-[#2557c7]"
             }`}
           >
-            <option value="ALL">All Time</option>
-            <option value="7d">Past 7 Days</option>
-            <option value="30d">Past 30 Days</option>
-            <option value="year">This Year</option>
+            <option value="ALL">All time</option>
+            <option value="7d">Past 7 days</option>
+            <option value="30d">Past 30 days</option>
+            <option value="year">This year</option>
           </select>
 
           {/* Sort By */}
@@ -1790,41 +1688,52 @@ export default function Documents({
               setSortBy(e.target.value);
               setPage(0);
             }}
-            className={`h-7 px-2 text-[10px] rounded-[5px] border focus:outline-none ${
+            aria-label="Sort documents"
+            className={`h-9 px-3 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#161718] border-[#23252a] text-[#8a8f98] hover:text-white focus:border-[#e4f222]"
-                : "bg-white border-gray-300 text-gray-700 hover:text-gray-900 focus:border-indigo-500 shadow-xs"
+                ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
+                : "bg-[#ffffff] border-[#171717]/10 text-[#525252] hover:text-[#171717] focus:border-[#2557c7]"
             }`}
           >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="name">Title (A-Z)</option>
-            <option value="size">Size (Largest)</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Title (A–Z)</option>
+            <option value="size">Largest first</option>
           </select>
 
           {/* View Mode Toggle */}
-          <div className={`flex items-center rounded-[5px] p-0.5 border ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"}`}>
+          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-1 rounded-[4px] transition-colors ${
+              className={`h-7 w-7 rounded-[6px] flex items-center justify-center transition-colors duration-150 ${focusRing} ${
                 viewMode === "grid"
-                  ? isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-xs"
-                  : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900"
+                  ? isDark
+                    ? "bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                  : isDark
+                  ? "text-[#85858b] hover:text-[#ededed]"
+                  : "text-[#737373] hover:text-[#171717]"
               }`}
               title="Grid view"
+              aria-label="Grid view"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`p-1 rounded-[4px] transition-colors ${
+              className={`h-7 w-7 rounded-[6px] flex items-center justify-center transition-colors duration-150 ${focusRing} ${
                 viewMode === "list"
-                  ? isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-xs"
-                  : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900"
+                  ? isDark
+                    ? "bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                  : isDark
+                  ? "text-[#85858b] hover:text-[#ededed]"
+                  : "text-[#737373] hover:text-[#171717]"
               }`}
-              title="List view"
+              title="Table view"
+              aria-label="Table view"
             >
-              <ListIcon className="w-3.5 h-3.5" />
+              <ListIcon className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -1833,38 +1742,41 @@ export default function Documents({
       {/* ── Document List / Grid ──────────────────────────────────────────────── */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className={`w-8 h-8 border-2 ${isDark ? "border-[#23252a] border-t-[#e4f222]" : "border-gray-200 border-t-indigo-600"} rounded-full animate-spin mx-auto mb-3`} />
-          <p className={`text-xs ${isDark ? "text-[#8a8f98]" : "text-gray-500"} font-berkeley-mono`}>Connecting to Cloudflare R2 &amp; Postgres...</p>
+          <Loader2
+            className={`w-5 h-5 animate-spin mx-auto mb-3 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
+            strokeWidth={1.5}
+          />
+          <p className={`text-[13px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+            Loading documents
+          </p>
         </div>
       ) : documents.length === 0 ? (
-        <div className={`py-16 px-4 text-center border border-dashed rounded-[12px] ${isDark ? "border-[#23252a] bg-[#0f1011]" : "border-gray-200 bg-white shadow-xs"}`}>
-          <FolderOpen className={`w-10 h-10 ${isDark ? "text-[#62666d]" : "text-gray-400"} mx-auto mb-3`} />
-          <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"} mb-1`}>No documents found</h3>
-          <p className={`text-xs ${isDark ? "text-[#8a8f98]" : "text-gray-600"} max-w-md mx-auto mb-4`}>
+        <div className={`py-16 px-6 text-center border rounded-[12px] mb-6 ${isDark ? "border-[#ededed]/8 bg-[#19191b]" : "border-[#171717]/8 bg-[#ffffff] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"}`}>
+          <FolderOpen className={`w-5 h-5 ${isDark ? "text-[#85858b]" : "text-[#737373]"} mx-auto mb-3`} strokeWidth={1.5} />
+          <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-1`}>
+            No documents found
+          </h3>
+          <p className={`text-[13px] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} max-w-md mx-auto mb-5`}>
             {search || selectedFolder !== "All" || fileTypeFilter !== "ALL" || dateFilter !== "ALL"
-              ? "No files matched your active search or filter criteria. Try resetting your filters."
+              ? "No files matched your active filters. Try clearing your search or switching categories."
               : selectedCycle
-              ? `No documents have been uploaded for the ${selectedCycle.name} cycle yet.`
-              : "No documents have been uploaded to this category yet."}
+              ? `No documents uploaded for the ${selectedCycle.name} cycle yet.`
+              : "No documents uploaded to this category yet."}
           </p>
           {!isOfficer && (
-            <p className={`text-[10px] font-berkeley-mono mb-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-              Access check: ID {session?.stId || "—"} • Categories: {userPermittedCategories.join(", ") || "none"} • Cycle: {selectedCycle?.name || "All"}
+            <p className={`text-[12px] ${monoFont} mb-5 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+              ID {session?.stId || "—"} · Categories: {userPermittedCategories.join(", ") || "none"} · Cycle: {selectedCycle?.name || "All"}
             </p>
           )}
-          <div className="flex items-center justify-center gap-2 flex-wrap">
+          <div className="flex items-center justify-center gap-3 flex-wrap">
             {selectedCycle && (
               <button
                 type="button"
                 onClick={() => setSelectedCycleId("all")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-[510] border transition-colors ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#e4f222] hover:bg-[#23252a]"
-                    : "bg-gray-100 border-gray-300 text-indigo-700 hover:bg-gray-200 shadow-xs"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium border inline-flex items-center gap-2 ${secondaryBtn} ${btnMotion} ${focusRing}`}
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                View Files Across All Academic Cycles
+                <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
+                View all academic cycles
               </button>
             )}
             {isOfficer && (
@@ -1876,124 +1788,119 @@ export default function Documents({
                   setFileError(null);
                   setUploadModalOpen(true);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] ${isDark ? "bg-[#e4f222] text-black" : "bg-indigo-600 text-white shadow-xs"} text-xs font-[510]`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 ${primaryBtn} ${btnMotion} ${focusRing}`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                Upload First File
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                Upload document
               </button>
             )}
           </div>
         </div>
       ) : viewMode === "grid" ? (
-        /* ── GRID VIEW ──────────────────────────────────────────────────────── */
+        /* ── Moment 2a: GRID VIEW ───────────────────────────────────────────── */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
           {documents.map((doc) => {
-            const { type: displayType, config: typeConfig } = getDocTypeInfo(doc, isDark);
+            const { type: displayType, config: typeConfig } = getDocTypeInfo(doc);
             const TypeIcon = typeConfig.icon;
-            const categoryBadgeCls = getCategoryBadgeClass(doc.category, isDark);
 
             return (
-              <div
+              <article
                 key={doc.id}
-                className={`${isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs hover:shadow-md"} border rounded-[10px] p-4 flex flex-col justify-between transition-all group`}
+                className={`${
+                  isDark
+                    ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/16"
+                    : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                } border rounded-[12px] p-4 flex flex-col justify-between transition-colors duration-150 group`}
               >
                 <div>
-                  {/* Card Top: Type badge & Visibility */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`w-6 h-6 rounded-[5px] flex items-center justify-center ${typeConfig.bg} ${typeConfig.color}`}>
-                        <TypeIcon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className={`text-[10px] font-berkeley-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] border ${categoryBadgeCls}`}>
+                  {/* Card Top: Type icon + Category dot + Visibility */}
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TypeIcon className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`} strokeWidth={1.5} />
+                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getCategoryDotColor(doc.category, isDark)}`} />
+                      <span className={`text-[12px] truncate ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
                         {doc.category}
                       </span>
                     </div>
 
                     {doc.visibility === "officers_only" ? (
                       <span
-                        className={`flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                          isDark ? "text-amber-400 bg-amber-400/10 border-amber-400/20" : "text-amber-700 bg-amber-50 border-amber-200"
-                        }`}
-                        title="Restricted: Visible to society officers only"
+                        className={`inline-flex items-center gap-1.5 text-[12px] flex-shrink-0 ${isDark ? "text-[#d9a036]" : "text-[#b45309]"}`}
+                        title="Visible to society officers only"
                       >
-                        <Lock className="w-2.5 h-2.5" />
+                        <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
                         Officers
                       </span>
                     ) : (
                       <span
-                        className={`flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                          isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-gray-50 border-gray-200"
-                        }`}
-                        title="Visible to all society members"
+                        className={`inline-flex items-center gap-1.5 text-[12px] flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
+                        title="Visible to authorized society members"
                       >
-                        <Globe className="w-2.5 h-2.5 text-[#27a644]" />
+                        <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />
                         Members
                       </span>
                     )}
                   </div>
 
                   {/* Document Title */}
-                  <h4
-                    className={`text-xs font-[510] ${isDark ? "text-white group-hover:text-[#e4f222]" : "text-gray-900 group-hover:text-indigo-600 font-[590]"} line-clamp-1 transition-colors mb-1`}
+                  <h3
+                    className={`text-[14px] font-medium leading-5 ${
+                      isDark ? "text-[#ededed] group-hover:text-[#5b8def]" : "text-[#171717] group-hover:text-[#2557c7]"
+                    } line-clamp-1 transition-colors duration-150 mb-1`}
                     title={doc.name}
                   >
                     {doc.name}
-                  </h4>
+                  </h3>
 
                   {/* Original filename */}
-                  <p className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} truncate mb-2`} title={doc.file_name}>
+                  <p className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} truncate mb-3`} title={doc.file_name}>
                     {doc.file_name}
                   </p>
 
                   {/* Description if present */}
                   {doc.description && (
-                    <p className={`text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} line-clamp-2 mb-3 leading-relaxed`}>
+                    <p className={`text-[13px] leading-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} line-clamp-2 mb-3`}>
                       {doc.description}
                     </p>
                   )}
 
-                  {/* Relation Badges */}
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {doc.event && (
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                        isDark ? "text-indigo-300 bg-indigo-500/10 border-indigo-500/20" : "text-indigo-700 bg-indigo-50 border-indigo-200"
-                      }`}>
-                        <Calendar className="w-2.5 h-2.5" />
-                        {doc.event.name}
-                      </span>
-                    )}
-                    {doc.member && (
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                        isDark ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/20" : "text-emerald-700 bg-emerald-50 border-emerald-200"
-                      }`}>
-                        <User className="w-2.5 h-2.5" />
-                        {doc.member.name}
-                      </span>
-                    )}
-                  </div>
+                  {/* Linked Event / Member */}
+                  {(doc.event || doc.member) && (
+                    <div className="space-y-1.5 mb-4">
+                      {doc.event && (
+                        <div className={`flex items-center gap-2 text-[12px] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} truncate`}>
+                          <Calendar className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                          <span className="truncate">{doc.event.name}</span>
+                        </div>
+                      )}
+                      {doc.member && (
+                        <div className={`flex items-center gap-2 text-[12px] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} truncate`}>
+                          <User className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                          <span className="truncate">{doc.member.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {/* Card Bottom: Metadata & Actions */}
-                <div className={`pt-3 border-t ${isDark ? "border-[#23252a]/70" : "border-gray-100"}`}>
-                  <div className={`flex items-center justify-between text-[10px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} mb-2.5`}>
-                    <span>{formatBytes(doc.file_size)}</span>
-                    <span title={new Date(doc.created_at).toLocaleString()}>
-                      {new Date(doc.created_at).toLocaleDateString()}
-                    </span>
+                {/* Card Bottom: Signature Catalog Metadata & Actions */}
+                <div className={`pt-4 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
+                  <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mb-3 truncate`}>
+                    {displayType} · {formatBytes(doc.file_size, 1)} · {formatCatalogDate(doc.created_at)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handlePreviewDocument(doc)}
-                        className={`h-7 px-2 rounded-[4px] border text-[11px] flex items-center gap-1 transition-colors ${
+                        className={`h-8 px-3 rounded-[8px] border text-[12px] font-medium flex items-center gap-1.5 ${
                           isDark
-                            ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                            : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                        }`}
+                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border-[#ededed]/8"
+                            : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#171717] border-[#171717]/10"
+                        } ${btnMotion} ${focusRing}`}
                         title="Preview document"
                       >
-                        <Eye className="w-3 h-3" />
+                        <Eye className={`w-4 h-4 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`} strokeWidth={1.5} />
                         View
                       </button>
 
@@ -2001,190 +1908,206 @@ export default function Documents({
 
                       <button
                         onClick={() => handleCopyLink(doc)}
-                        className={`h-7 px-2 rounded-[4px] border text-[11px] flex items-center gap-1 transition-colors ${
+                        className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                           isDark
-                            ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                            : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                        }`}
-                        title="Copy temporary 1-hour secure link"
+                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                            : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
+                        } ${btnMotion} ${focusRing}`}
+                        title="Copy temporary 1-hour link"
+                        aria-label="Copy link"
                       >
-                        {copiedId === doc.id ? <Check className="w-3 h-3 text-[#27a644]" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === doc.id ? (
+                          <Check className={`w-4 h-4 ${isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}`} strokeWidth={1.5} />
+                        ) : (
+                          <Copy className="w-4 h-4" strokeWidth={1.5} />
+                        )}
                       </button>
                     </div>
 
                     {isOfficer && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => handleEditClick(doc)}
-                          className={`h-7 w-7 rounded-[4px] border flex items-center justify-center transition-colors ${
+                          className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                              : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                          }`}
-                          title="Edit metadata"
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
+                          } ${btnMotion} ${focusRing}`}
+                          title="Edit details"
+                          aria-label="Edit details"
                         >
-                          <Edit3 className="w-3 h-3" />
+                          <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                         <button
                           onClick={() => handleDeleteClick(doc)}
-                          className={`h-7 w-7 rounded-[4px] border flex items-center justify-center transition-colors ${
+                          className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#161718] hover:bg-[#eb5757]/20 text-[#8a8f98] hover:text-[#eb5757] border-[#23252a]"
-                              : "bg-white hover:bg-red-50 text-gray-400 hover:text-red-600 border-gray-200 shadow-xs"
-                          }`}
+                              ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/8"
+                              : "bg-[#ffffff] hover:bg-[#dc2626]/10 text-[#525252] hover:text-[#dc2626] border-[#171717]/10"
+                          } ${btnMotion} ${focusRing}`}
                           title="Delete file"
+                          aria-label="Delete file"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       </div>
                     )}
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       ) : (
-        /* ── LIST VIEW ──────────────────────────────────────────────────────── */
-        <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[8px] overflow-x-auto mb-6`}>
-          <table className="w-full text-left text-xs border-collapse">
+        /* ── Moment 2b: TABLE LEDGER VIEW ───────────────────────────────────── */
+        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] overflow-x-auto mb-6`}>
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className={`border-b ${isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98]" : "border-gray-200 bg-gray-50 text-gray-600"} text-[11px] font-berkeley-mono`}>
-                <th className="p-3">Document Name</th>
-                <th className="p-3">Category</th>
-                <th className="p-3">Type / Size</th>
-                <th className="p-3">Linked Records</th>
-                <th className="p-3">Visibility</th>
-                <th className="p-3">Uploaded</th>
-                <th className="p-3 text-right">Actions</th>
+              <tr className={`border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]/60 text-[#85858b]" : "border-[#171717]/8 bg-[#fafafa] text-[#737373]"} text-[12px] font-medium`}>
+                <th className="py-3 px-4 font-medium">Document</th>
+                <th className="py-3 px-4 font-medium">Category</th>
+                <th className="py-3 px-4 font-medium">Format &amp; size</th>
+                <th className="py-3 px-4 font-medium">Linked records</th>
+                <th className="py-3 px-4 font-medium">Access</th>
+                <th className="py-3 px-4 font-medium">Uploaded</th>
+                <th className="py-3 px-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? "divide-[#23252a]" : "divide-gray-100"}`}>
+            <tbody className={`divide-y ${isDark ? "divide-[#ededed]/8" : "divide-[#171717]/8"}`}>
               {documents.map((doc) => {
-                const { type: displayType, config: typeConfig } = getDocTypeInfo(doc, isDark);
+                const { type: displayType, config: typeConfig } = getDocTypeInfo(doc);
                 const TypeIcon = typeConfig.icon;
-                const categoryBadgeCls = getCategoryBadgeClass(doc.category, isDark);
 
                 return (
-                  <tr key={doc.id} className={`${isDark ? "hover:bg-[#161718]/40" : "hover:bg-gray-50/80"} transition-colors`}>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className={`w-7 h-7 rounded-[5px] flex items-center justify-center flex-shrink-0 ${typeConfig.bg} ${typeConfig.color}`}>
-                          <TypeIcon className="w-3.5 h-3.5" />
-                        </span>
+                  <tr
+                    key={doc.id}
+                    className={`${
+                      isDark
+                        ? "hover:bg-[#232325]/60 focus-within:bg-[#232325]/60"
+                        : "hover:bg-[#f4f4f5]/70 focus-within:bg-[#f4f4f5]/70"
+                    } transition-colors duration-150`}
+                  >
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        <TypeIcon className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`} strokeWidth={1.5} />
                         <div className="min-w-0">
-                          <div className={`font-[510] ${isDark ? "text-white" : "text-gray-900"} truncate max-w-xs`} title={doc.name}>
+                          <div className={`text-[14px] font-medium leading-5 ${isDark ? "text-[#ededed]" : "text-[#171717]"} truncate max-w-xs`} title={doc.name}>
                             {doc.name}
                           </div>
-                          <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} truncate max-w-xs`} title={doc.file_name}>
+                          <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} truncate max-w-xs`} title={doc.file_name}>
                             {doc.file_name}
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    <td className="p-3">
-                      <span className={`text-[10px] font-berkeley-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] border ${categoryBadgeCls}`}>
+                    <td className="py-3 px-4">
+                      <span className={`inline-flex items-center gap-2 text-[13px] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getCategoryDotColor(doc.category, isDark)}`} />
                         {doc.category}
                       </span>
                     </td>
 
-                    <td className={`p-3 font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                      <div>{displayType}</div>
-                      <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>{formatBytes(doc.file_size)}</div>
+                    <td className={`py-3 px-4 text-[12px] ${monoFont}`}>
+                      <div className={isDark ? "text-[#ededed]" : "text-[#171717]"}>{displayType}</div>
+                      <div className={isDark ? "text-[#85858b]" : "text-[#737373]"}>{formatBytes(doc.file_size, 1)}</div>
                     </td>
 
-                    <td className="p-3">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col gap-1">
                         {doc.event && (
-                          <span className={`text-[10px] font-berkeley-mono flex items-center gap-1 ${isDark ? "text-indigo-300" : "text-indigo-700"}`}>
-                            <Calendar className="w-2.5 h-2.5" />
-                            {doc.event.name}
+                          <span className={`text-[12px] flex items-center gap-1.5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
+                            <Calendar className={`w-3.5 h-3.5 flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                            <span className="truncate max-w-[180px]">{doc.event.name}</span>
                           </span>
                         )}
                         {doc.member && (
-                          <span className={`text-[10px] font-berkeley-mono flex items-center gap-1 ${isDark ? "text-emerald-300" : "text-emerald-700"}`}>
-                            <User className="w-2.5 h-2.5" />
-                            {doc.member.name}
+                          <span className={`text-[12px] flex items-center gap-1.5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
+                            <User className={`w-3.5 h-3.5 flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                            <span className="truncate max-w-[180px]">{doc.member.name}</span>
                           </span>
                         )}
                         {!doc.event && !doc.member && (
-                          <span className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>—</span>
+                          <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>—</span>
                         )}
                       </div>
                     </td>
 
-                    <td className="p-3">
+                    <td className="py-3 px-4">
                       {doc.visibility === "officers_only" ? (
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                          isDark ? "text-amber-400 bg-amber-400/10 border-amber-400/20" : "text-amber-700 bg-amber-50 border-amber-200"
-                        }`}>
-                          <Lock className="w-2.5 h-2.5" />
+                        <span className={`inline-flex items-center gap-1.5 text-[12px] ${isDark ? "text-[#d9a036]" : "text-[#b45309]"}`}>
+                          <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
                           Officers
                         </span>
                       ) : (
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-1.5 py-0.5 rounded-[3px] border ${
-                          isDark ? "text-[#8a8f98] bg-[#161718] border-[#23252a]" : "text-gray-600 bg-gray-50 border-gray-200"
-                        }`}>
-                          <Globe className="w-2.5 h-2.5 text-[#27a644]" />
+                        <span className={`inline-flex items-center gap-1.5 text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+                          <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />
                           Members
                         </span>
                       )}
                     </td>
 
-                    <td className={`p-3 font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                      <div>{new Date(doc.created_at).toLocaleDateString()}</div>
-                      <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"} truncate max-w-[100px]`}>{doc.uploader_name || "Officer"}</div>
+                    <td className={`py-3 px-4 text-[12px] ${monoFont}`}>
+                      <div className={isDark ? "text-[#a1a1a6]" : "text-[#525252]"}>{formatCatalogDate(doc.created_at)}</div>
+                      <div className={`${uiFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} truncate max-w-[120px]`}>{doc.uploader_name || "Officer"}</div>
                     </td>
 
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => handlePreviewDocument(doc)}
-                          className={`h-7 px-2 rounded-[4px] border text-[11px] flex items-center gap-1 transition-colors ${
+                          className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                              : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                          }`}
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
+                          } ${btnMotion} ${focusRing}`}
                           title="Preview"
+                          aria-label="Preview"
                         >
-                          <Eye className="w-3 h-3" />
+                          <Eye className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                         {renderDownloadButton(doc, { variant: "icon", title: "Download" })}
                         <button
                           onClick={() => handleCopyLink(doc)}
-                          className={`h-7 px-2 rounded-[4px] border text-[11px] flex items-center gap-1 transition-colors ${
+                          className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                              : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                          }`}
-                          title="Copy Link"
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
+                          } ${btnMotion} ${focusRing}`}
+                          title="Copy link"
+                          aria-label="Copy link"
                         >
-                          {copiedId === doc.id ? <Check className="w-3 h-3 text-[#27a644]" /> : <Copy className="w-3 h-3" />}
+                          {copiedId === doc.id ? (
+                            <Check className={`w-4 h-4 ${isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}`} strokeWidth={1.5} />
+                          ) : (
+                            <Copy className="w-4 h-4" strokeWidth={1.5} />
+                          )}
                         </button>
                         {isOfficer && (
                           <>
                             <button
                               onClick={() => handleEditClick(doc)}
-                              className={`h-7 w-7 rounded-[4px] border flex items-center justify-center transition-colors ${
+                              className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                                 isDark
-                                  ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                                  : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                              }`}
+                                  ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                                  : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
+                              } ${btnMotion} ${focusRing}`}
                               title="Edit"
+                              aria-label="Edit"
                             >
-                              <Edit3 className="w-3 h-3" />
+                              <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                             <button
                               onClick={() => handleDeleteClick(doc)}
-                              className={`h-7 w-7 rounded-[4px] border flex items-center justify-center transition-colors ${
+                              className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                                 isDark
-                                  ? "bg-[#161718] hover:bg-[#eb5757]/20 text-[#8a8f98] hover:text-[#eb5757] border-[#23252a]"
-                                  : "bg-white hover:bg-red-50 text-gray-400 hover:text-red-600 border-gray-200 shadow-xs"
-                              }`}
+                                  ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/8"
+                                  : "bg-[#ffffff] hover:bg-[#dc2626]/10 text-[#525252] hover:text-[#dc2626] border-[#171717]/10"
+                              } ${btnMotion} ${focusRing}`}
                               title="Delete"
+                              aria-label="Delete"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                           </>
                         )}
@@ -2210,406 +2133,402 @@ export default function Documents({
           MODAL 1: Upload Document (Officers Only)
          ══════════════════════════════════════════════════════════════════════════ */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overflow-hidden">
-          <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200"} border rounded-[12px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-150`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
+          <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden`}>
             {/* Modal Header */}
-            <div className={`p-4 border-b ${isDark ? "border-[#23252a] bg-[#0c0d0e]" : "border-gray-200 bg-gray-50"} flex items-center justify-between flex-shrink-0`}>
-              <div className="flex items-center gap-2">
-                <UploadCloud className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>Upload New Document to R2</h3>
-              </div>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+              <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                Upload document
+              </h3>
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setUploadModalOpen(false)}
-                className={isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-400 hover:text-gray-600"}
+                aria-label="Close modal"
+                className={`h-8 w-8 rounded-[8px] flex items-center justify-center transition-colors duration-150 ${isDark ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]" : "text-[#737373] hover:text-[#171717] hover:bg-[#f4f4f5]"} ${focusRing}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Modal Form */}
             <form onSubmit={handleUploadSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Scrollable Form Body */}
-              <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain">
-              {/* Storage Quota Usage Indicator in Modal (9 GB Ceiling) */}
-              <div className={`${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border rounded-[8px] p-3`}>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <div className={`flex items-center gap-1.5 ${isDark ? "text-white" : "text-gray-900"} font-[510]`}>
-                    <HardDrive className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                    <span>Repository Quota (9 GB Limit)</span>
+              <div className="p-6 space-y-5 overflow-y-auto flex-1 overscroll-contain">
+                {/* Storage Quota Summary */}
+                <div className={`${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"} border rounded-[10px] p-4`}>
+                  <div className="flex items-center justify-between text-[13px] mb-2">
+                    <span className={`font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                      Storage quota
+                    </span>
+                    <span className={`${monoFont} text-[12px] ${
+                      isStorageFull
+                        ? isDark ? "text-[#e5484d]" : "text-[#dc2626]"
+                        : isStorageCritical
+                        ? isDark ? "text-[#d9a036]" : "text-[#b45309]"
+                        : isDark ? "text-[#ededed]" : "text-[#171717]"
+                    }`}>
+                      {formatBytes(totalStorageBytes, 1)} / 9.0 GB
+                    </span>
                   </div>
-                  <span className={`font-berkeley-mono text-[11px] ${
-                    isStorageFull
-                      ? isDark ? "text-[#eb5757]" : "text-red-600"
-                      : isStorageCritical
-                      ? isDark ? "text-amber-400" : "text-amber-600"
-                      : isDark ? "text-[#e4f222]" : "text-indigo-600"
-                  }`}>
-                    {formatBytes(totalStorageBytes, 2)} / 9.0 GB
-                  </span>
-                </div>
 
-                <div className={`w-full h-2 ${isDark ? "bg-[#08090a] border-[#23252a]" : "bg-gray-200 border-gray-300"} rounded-full overflow-hidden border flex`}>
-                  <div
-                    className={`h-full transition-all duration-300 ${
-                      totalStorageBytes >= MAX_TOTAL_STORAGE_BYTES
-                        ? "bg-[#eb5757]"
-                        : (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) > 0.85
-                        ? "bg-amber-400"
-                        : isDark ? "bg-[#e4f222]" : "bg-indigo-600"
-                    }`}
-                    style={{ width: `${Math.min(100, (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) * 100)}%` }}
-                  />
-                  {selectedFiles.length > 0 && !fileError && totalStorageBytes + totalSelectedBytes <= MAX_TOTAL_STORAGE_BYTES && (
+                  <div className={`w-full h-2 ${isDark ? "bg-[#141415]" : "bg-[#e5e5e6]"} rounded-full overflow-hidden flex`}>
                     <div
-                      className="h-full bg-emerald-400 transition-all duration-300"
-                      style={{
-                        width: `${Math.min(
-                          100 - (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) * 100,
-                          (totalSelectedBytes / MAX_TOTAL_STORAGE_BYTES) * 100
-                        )}%`
-                      }}
+                      className={`h-full ${
+                        totalStorageBytes >= MAX_TOTAL_STORAGE_BYTES
+                          ? isDark ? "bg-[#e5484d]" : "bg-[#dc2626]"
+                          : (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) > 0.85
+                          ? isDark ? "bg-[#d9a036]" : "bg-[#b45309]"
+                          : isDark ? "bg-[#5b8def]" : "bg-[#2557c7]"
+                      }`}
+                      style={{ width: `${Math.min(100, (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) * 100)}%` }}
                     />
-                  )}
-                </div>
+                    {selectedFiles.length > 0 && !fileError && totalStorageBytes + totalSelectedBytes <= MAX_TOTAL_STORAGE_BYTES && (
+                      <div
+                        className={`h-full ${isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]"}`}
+                        style={{
+                          width: `${Math.min(
+                            100 - (totalStorageBytes / MAX_TOTAL_STORAGE_BYTES) * 100,
+                            (totalSelectedBytes / MAX_TOTAL_STORAGE_BYTES) * 100
+                          )}%`
+                        }}
+                      />
+                    )}
+                  </div>
 
-                <div className={`flex items-center justify-between text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-1.5`}>
-                  <span>
-                    {formatBytes(remainingStorageBytes, 2)} available
-                  </span>
-                  {selectedFiles.length > 0 ? (
-                    totalStorageBytes + totalSelectedBytes > MAX_TOTAL_STORAGE_BYTES ? (
-                      <span className="text-red-500 font-semibold flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />
-                        Exceeds 9 GB Limit
-                      </span>
+                  <div className={`flex items-center justify-between text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-2`}>
+                    <span>{formatBytes(remainingStorageBytes, 1)} available</span>
+                    {selectedFiles.length > 0 ? (
+                      totalStorageBytes + totalSelectedBytes > MAX_TOTAL_STORAGE_BYTES ? (
+                        <span className={`${isDark ? "text-[#e5484d]" : "text-[#dc2626]"} flex items-center gap-1`}>
+                          <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Exceeds 9.0 GB limit
+                        </span>
+                      ) : (
+                        <span className={isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}>
+                          +{formatBytes(totalSelectedBytes, 1)} ({selectedFiles.length} {selectedFiles.length === 1 ? "file" : "files"})
+                        </span>
+                      )
                     ) : (
-                      <span className="text-emerald-600 font-medium">
-                        +{formatBytes(totalSelectedBytes)} ({selectedFiles.length} {selectedFiles.length === 1 ? "file" : "files"})
-                      </span>
-                    )
-                  ) : (
-                    <span>{storagePercent.toFixed(1)}% full</span>
-                  )}
+                      <span>{storagePercent.toFixed(1)}% used</span>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* Warning if repository is full */}
-              {isStorageFull && (
-                <div className={`p-3 rounded-[6px] border text-xs flex items-start gap-2 ${
-                  isDark ? "bg-[#eb5757]/15 border-[#eb5757]/40 text-[#eb5757]" : "bg-red-50 border-red-200 text-red-700"
-                }`}>
-                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <div className="font-semibold">Storage Quota Full (9 GB Reached)</div>
-                    <div className="text-[11px] mt-0.5 opacity-90">
-                      The document repository is at full 9 GB capacity. You must delete existing documents before uploading new files.
+                {/* Warning if repository is full */}
+                {isStorageFull && (
+                  <div className={`p-3 rounded-[8px] border text-[13px] flex items-start gap-2 ${
+                    isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
+                  }`}>
+                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
+                    <div>
+                      <div className="font-medium">Storage quota full (9.0 GB)</div>
+                      <div className="text-[12px] mt-1 opacity-90">
+                        Delete existing documents before uploading new files.
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Drag & drop file selector (supports single & multiple files) */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"}`}>
-                    Select Files <span className="text-[#eb5757]">*</span>
-                  </label>
-                  {selectedFiles.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => {
-                        setSelectedFiles([]);
-                        setFileError(null);
-                        setForm((prev) => ({ ...prev, name: "" }));
-                      }}
-                      className={`text-[11px] transition-colors disabled:opacity-50 ${
-                        isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-800"
-                      }`}
-                    >
-                      Clear all ({selectedFiles.length})
-                    </button>
-                  )}
-                </div>
-                <div
-                  onDragEnter={handleDragOverFiles}
-                  onDragOver={handleDragOverFiles}
-                  onDragLeave={handleDragLeaveFiles}
-                  onDrop={handleDropFiles}
-                  className={`relative border-2 border-dashed ${
-                    isStorageFull
-                      ? isDark ? "border-[#eb5757]/30 bg-[#eb5757]/5 cursor-not-allowed" : "border-red-200 bg-red-50/50 cursor-not-allowed"
-                      : isDraggingFiles
-                      ? isDark ? "border-[#e4f222] bg-[#e4f222]/10" : "border-indigo-500 bg-indigo-50/80"
-                      : isDark ? "border-[#23252a] hover:border-[#383b3f] bg-[#161718]/50" : "border-gray-300 hover:border-gray-400 bg-gray-50/70"
-                  } rounded-[8px] p-4 text-center transition-colors`}
-                >
-                  <input
-                    type="file"
-                    multiple
-                    disabled={isStorageFull || isSubmitting}
-                    onChange={handleFileChange}
-                    accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.webp,.zip,.7z,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/*,application/zip,application/x-zip-compressed,application/x-7z-compressed"
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
-                  />
-                  <UploadCloud className={`w-8 h-8 mx-auto mb-2 ${
-                    isDraggingFiles
-                      ? isDark ? "text-[#e4f222]" : "text-indigo-600"
-                      : isDark ? "text-[#8a8f98]" : "text-gray-400"
-                  }`} />
-                  <div>
-                    <p className={`text-xs ${isDark ? "text-white" : "text-gray-900"} font-medium`}>
-                      {isDraggingFiles
-                        ? "Drop files here to add them"
-                        : selectedFiles.length > 0
-                        ? "Click or drag more files here to add"
-                        : "Click or drag & drop files here to upload"}
-                    </p>
-                    <p className={`text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-1`}>
-                      Select one or multiple files • PDF, Word, Images, Archives up to 50 MB each
-                    </p>
-                  </div>
-                </div>
-
-                {/* Selected files queue */}
-                {selectedFiles.length > 0 && (
-                  <div className={`mt-2.5 space-y-2 max-h-44 overflow-y-auto pr-0.5`}>
-                    {selectedFiles.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`p-2 rounded-[6px] border flex items-center gap-2 ${
-                          isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
+                {/* Drag & drop file selector */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
+                      Files <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>*</span>
+                    </label>
+                    {selectedFiles.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setSelectedFiles([]);
+                          setFileError(null);
+                          setForm((prev) => ({ ...prev, name: "" }));
+                        }}
+                        className={`text-[12px] transition-colors disabled:opacity-50 ${
+                          isDark ? "text-[#85858b] hover:text-[#ededed]" : "text-[#737373] hover:text-[#171717]"
                         }`}
                       >
-                        <div className="min-w-0 flex-1">
-                          {selectedFiles.length > 1 ? (
-                            <input
-                              type="text"
-                              required
-                              disabled={isSubmitting}
-                              value={item.title}
-                              onChange={(e) => handleSelectedFileTitleChange(item.id, e.target.value)}
-                              placeholder="Document Title"
-                              className={`w-full h-7 px-2 text-xs rounded-[4px] border focus:outline-none mb-1 ${
-                                isDark
-                                  ? "bg-[#0f1011] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#e4f222]"
-                                  : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500"
-                              }`}
-                            />
-                          ) : null}
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={`font-medium truncate ${isDark ? "text-white" : "text-gray-900"}`} title={item.file.name}>
-                              {item.file.name}
-                            </span>
-                            <span className={`font-berkeley-mono text-[10px] flex-shrink-0 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                              {formatBytes(item.file.size)} • {getFileTypeCategory(item.file.type, item.file.name)}
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={() => handleRemoveSelectedFile(item.id)}
-                          title="Remove file"
-                          className={`p-1 rounded-[4px] transition-colors disabled:opacity-50 ${
-                            isDark ? "text-[#8a8f98] hover:text-white hover:bg-[#23252a]" : "text-gray-400 hover:text-gray-700 hover:bg-gray-200"
+                        Clear all ({selectedFiles.length})
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    onDragEnter={handleDragOverFiles}
+                    onDragOver={handleDragOverFiles}
+                    onDragLeave={handleDragLeaveFiles}
+                    onDrop={handleDropFiles}
+                    className={`relative border border-dashed ${
+                      isStorageFull
+                        ? isDark ? "border-[#e5484d]/30 bg-[#e5484d]/5 cursor-not-allowed" : "border-[#dc2626]/30 bg-[#dc2626]/5 cursor-not-allowed"
+                        : isDraggingFiles
+                        ? isDark ? "border-[#5b8def] bg-[#5b8def]/10" : "border-[#2557c7] bg-[#2557c7]/5"
+                        : isDark ? "border-[#ededed]/16 hover:border-[#ededed]/28 bg-[#232325]/60" : "border-[#171717]/16 hover:border-[#171717]/28 bg-[#f4f4f5]/70"
+                    } rounded-[10px] p-6 text-center transition-colors duration-150`}
+                  >
+                    <input
+                      type="file"
+                      multiple
+                      disabled={isStorageFull || isSubmitting}
+                      onChange={handleFileChange}
+                      accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.webp,.zip,.7z,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/*,application/zip,application/x-zip-compressed,application/x-7z-compressed"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                    />
+                    <UploadCloud
+                      className={`w-5 h-5 mx-auto mb-2 ${
+                        isDraggingFiles
+                          ? isDark ? "text-[#5b8def]" : "text-[#2557c7]"
+                          : isDark ? "text-[#85858b]" : "text-[#737373]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                    <p className={`text-[13px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                      {isDraggingFiles
+                        ? "Drop files to add"
+                        : selectedFiles.length > 0
+                        ? "Click or drop more files"
+                        : "Click or drop files to upload"}
+                    </p>
+                    <p className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-1`}>
+                      PDF, Word, Images, or Archives up to 50 MB each
+                    </p>
+                  </div>
+
+                  {/* Selected files queue */}
+                  {selectedFiles.length > 0 && (
+                    <div className="mt-3 space-y-2 max-h-44 overflow-y-auto">
+                      {selectedFiles.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`p-3 rounded-[8px] border flex items-center gap-3 ${
+                            isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"
                           }`}
                         >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0 flex-1">
+                            {selectedFiles.length > 1 ? (
+                              <input
+                                type="text"
+                                required
+                                disabled={isSubmitting}
+                                value={item.title}
+                                onChange={(e) => handleSelectedFileTitleChange(item.id, e.target.value)}
+                                placeholder="Document title"
+                                className={`w-full h-8 px-2.5 text-[13px] rounded-[6px] border focus:outline-none mb-1.5 ${
+                                  isDark
+                                    ? "bg-[#19191b] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                                    : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
+                                }`}
+                              />
+                            ) : null}
+                            <div className="flex items-center gap-2 text-[12px]">
+                              <span className={`font-medium truncate ${isDark ? "text-[#ededed]" : "text-[#171717]"}`} title={item.file.name}>
+                                {item.file.name}
+                              </span>
+                              <span className={`${monoFont} flex-shrink-0 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+                                {formatBytes(item.file.size, 1)} · {getFileTypeCategory(item.file.type, item.file.name)}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => handleRemoveSelectedFile(item.id)}
+                            title="Remove file"
+                            aria-label="Remove file"
+                            className={`h-7 w-7 rounded-[6px] flex items-center justify-center transition-colors disabled:opacity-50 ${
+                              isDark ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#2b2b2e]" : "text-[#737373] hover:text-[#171717] hover:bg-[#e5e5e6]"
+                            }`}
+                          >
+                            <X className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {fileError && (
+                    <p className={`text-[12px] ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"} mt-2 flex items-center gap-1.5`}>
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+                      {fileError}
+                    </p>
+                  )}
+                </div>
+
+                {/* Title (single-file upload) */}
+                {selectedFiles.length <= 1 && (
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Document title <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="Annual Hackathon 2026 Budget Report"
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border transition-colors focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
+                      }`}
+                    />
                   </div>
                 )}
 
-                {fileError && (
-                  <p className="text-[11px] text-[#eb5757] mt-1.5 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                    {fileError}
-                  </p>
-                )}
-              </div>
+                {/* Category & Visibility */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Category <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>*</span>
+                    </label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      {ALLOWED_CATEGORIES.map(c => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
 
-              {/* Title / Display Name (shown for single-file upload; multi-file uses per-file title inputs above) */}
-              {selectedFiles.length <= 1 && (
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Access level <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>*</span>
+                    </label>
+                    <select
+                      value={form.visibility}
+                      onChange={(e) => setForm({ ...form, visibility: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="public_to_members">Authorized members</option>
+                      <option value="officers_only">Officers only</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Optional Links */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Linked event (optional)
+                    </label>
+                    <select
+                      value={form.eventId}
+                      onChange={(e) => setForm({ ...form, eventId: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="">None</option>
+                      {eventsList.map(ev => (
+                        <option key={ev.event_id} value={ev.event_id}>
+                          {ev.name} ({ev.date})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Linked member (optional)
+                    </label>
+                    <select
+                      value={form.stId}
+                      onChange={(e) => setForm({ ...form, stId: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="">None</option>
+                      {membersList.map(m => (
+                        <option key={m.st_id} value={m.st_id}>
+                          {m.name} ({m.st_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Description */}
                 <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                    Document Title <span className="text-[#eb5757]">*</span>
+                  <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                    Notes (optional)
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g., Annual Hackathon 2026 Budget Report"
-                    className={`w-full h-8 px-3 text-xs rounded-[6px] border transition-colors focus:outline-none ${
+                  <textarea
+                    rows={2}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    placeholder="Add brief context or meeting reference"
+                    className={`w-full p-3 text-[13px] rounded-[8px] border resize-none focus:outline-none ${
                       isDark
-                        ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 shadow-xs"
+                        ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
                     }`}
                   />
                 </div>
-              )}
 
-              {/* Category & Visibility Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                    Category <span className="text-[#eb5757]">*</span>
-                  </label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    {ALLOWED_CATEGORIES.map(c => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                    Visibility Level <span className="text-[#eb5757]">*</span>
-                  </label>
-                  <select
-                    value={form.visibility}
-                    onChange={(e) => setForm({ ...form, visibility: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    <option value="public_to_members">All Society Members</option>
-                    <option value="officers_only">Officers Only (Restricted)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Optional Links: Event & Member */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                    Link to Event (Optional)
-                  </label>
-                  <select
-                    value={form.eventId}
-                    onChange={(e) => setForm({ ...form, eventId: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-700 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    <option value="">None (Unlinked)</option>
-                    {eventsList.map(ev => (
-                      <option key={ev.event_id} value={ev.event_id}>
-                        {ev.name} ({ev.date})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                    Link to Member (Optional)
-                  </label>
-                  <select
-                    value={form.stId}
-                    onChange={(e) => setForm({ ...form, stId: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-700 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    <option value="">None (Unlinked)</option>
-                    {membersList.map(m => (
-                      <option key={m.st_id} value={m.st_id}>
-                        {m.name} ({m.st_id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                  Description / Notes (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Provide brief notes, context, or meeting references..."
-                  className={`w-full p-2.5 text-xs rounded-[6px] border resize-none focus:outline-none ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#e4f222]"
-                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 shadow-xs"
-                  }`}
-                />
-              </div>
-
-              {/* Progress bar during upload */}
-              {isSubmitting && selectedFiles.length > 0 && (
-                <div className={`p-3 rounded-[8px] border ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"}`}>
-                  {/* File Name & Percentage Header */}
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <UploadCloud className={`w-3.5 h-3.5 flex-shrink-0 animate-pulse ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                      <span
-                        className={`text-[11px] font-medium truncate ${isDark ? "text-white" : "text-gray-900"}`}
-                        title={uploadBatchInfo.currentFileName || selectedFiles[0].file.name}
-                      >
-                        {uploadBatchInfo.totalFiles > 1
-                          ? `Uploading (${uploadBatchInfo.currentIndex}/${uploadBatchInfo.totalFiles}): `
-                          : "Uploading: "}
-                        <span className="font-berkeley-mono font-semibold">
-                          {uploadBatchInfo.currentFileName || selectedFiles[0].file.name}
+                {/* Upload progress */}
+                {isSubmitting && selectedFiles.length > 0 && (
+                  <div className={`p-4 rounded-[10px] border ${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Loader2 className={`w-4 h-4 flex-shrink-0 animate-spin ${isDark ? "text-[#5b8def]" : "text-[#2557c7]"}`} strokeWidth={1.5} />
+                        <span
+                          className={`text-[13px] font-medium truncate ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}
+                          title={uploadBatchInfo.currentFileName || selectedFiles[0].file.name}
+                        >
+                          {uploadBatchInfo.totalFiles > 1
+                            ? `Uploading ${uploadBatchInfo.currentIndex}/${uploadBatchInfo.totalFiles}: `
+                            : "Uploading "}
+                          <span className={monoFont}>
+                            {uploadBatchInfo.currentFileName || selectedFiles[0].file.name}
+                          </span>
                         </span>
+                      </div>
+                      <span className={`text-[12px] ${monoFont} flex-shrink-0 ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                        {uploadProgress}%
                       </span>
                     </div>
-                    <span className={`text-[11px] font-berkeley-mono font-semibold flex-shrink-0 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}>
-                      {uploadProgress}%
-                    </span>
-                  </div>
 
-                  {/* Stage & Bytes Info */}
-                  <div className={`flex items-center justify-between text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1.5`}>
-                    <span className="truncate">{uploadStage || "Streaming to Cloudflare R2..."}</span>
-                    <span className="flex-shrink-0">
-                      {uploadBytes.total > 0
-                        ? `${formatBytes(uploadBytes.loaded)} / ${formatBytes(uploadBytes.total)}`
-                        : formatBytes(selectedFiles[0].file.size)}
-                    </span>
-                  </div>
+                    <div className={`flex items-center justify-between text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mb-2`}>
+                      <span className="truncate">{uploadStage || "Uploading file"}</span>
+                      <span className="flex-shrink-0">
+                        {uploadBytes.total > 0
+                          ? `${formatBytes(uploadBytes.loaded, 1)} / ${formatBytes(uploadBytes.total, 1)}`
+                          : formatBytes(selectedFiles[0].file.size, 1)}
+                      </span>
+                    </div>
 
-                  {/* Dynamic Progress Bar */}
-                  <div className={`w-full h-1.5 ${isDark ? "bg-[#23252a]" : "bg-gray-200"} rounded-full overflow-hidden`}>
-                    <div
-                      className={`h-full ${isDark ? "bg-[#e4f222]" : "bg-indigo-600"} transition-all duration-150 rounded-full`}
-                      style={{ width: `${Math.max(3, Math.min(100, uploadProgress))}%` }}
-                    />
+                    <div className={`w-full h-1.5 ${isDark ? "bg-[#141415]" : "bg-[#e5e5e6]"} rounded-full overflow-hidden`}>
+                      <div
+                        className={`h-full w-full origin-left ${isDark ? "bg-[#5b8def]" : "bg-[#2557c7]"} transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-full`}
+                        style={{ transform: `scaleX(${Math.max(0.03, Math.min(1, uploadProgress / 100))})` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
               </div>
 
-              {/* Modal Footer (Pinned at bottom) */}
-              <div className={`p-3 sm:p-4 border-t ${isDark ? "border-[#23252a] bg-[#0c0d0e]" : "border-gray-200 bg-gray-50/90"} flex items-center justify-end gap-2 flex-shrink-0`}>
+              {/* Modal Footer */}
+              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setUploadModalOpen(false)}
-                  className={`h-8 px-3 text-xs transition-colors ${isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+                  className={`h-9 px-4 rounded-[8px] text-[13px] font-medium transition-colors ${isDark ? "text-[#a1a1a6] hover:text-[#ededed]" : "text-[#525252] hover:text-[#171717]"} ${focusRing}`}
                 >
                   Cancel
                 </button>
@@ -2622,30 +2541,28 @@ export default function Documents({
                     (selectedFiles.length > 0 && totalStorageBytes + totalSelectedBytes > MAX_TOTAL_STORAGE_BYTES) ||
                     isStorageFull
                   }
-                  className={`h-8 px-4 text-xs font-[510] rounded-[6px] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    isDark ? "bg-[#e4f222] hover:bg-[#d5e31d] text-black" : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
-                  }`}
+                  className={`h-9 px-4 text-[13px] font-medium rounded-[8px] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${primaryBtn} ${btnMotion} ${focusRing}`}
                 >
                   {isSubmitting ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                      <span className={monoFont}>
                         {uploadBatchInfo.totalFiles > 1
-                          ? `Uploading ${uploadBatchInfo.currentIndex}/${uploadBatchInfo.totalFiles} (${uploadProgress}%)`
-                          : `Uploading ${uploadProgress > 0 ? `${uploadProgress}%` : "..."}`}
+                          ? `${uploadBatchInfo.currentIndex}/${uploadBatchInfo.totalFiles} (${uploadProgress}%)`
+                          : `${uploadProgress > 0 ? `${uploadProgress}%` : "Uploading"}`}
                       </span>
                     </>
                   ) : selectedFiles.length > 0 && totalStorageBytes + totalSelectedBytes > MAX_TOTAL_STORAGE_BYTES ? (
                     <>
-                      <AlertCircle className="w-3.5 h-3.5 text-[#eb5757]" />
-                      Exceeds 9 GB Limit
+                      <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
+                      Exceeds 9.0 GB limit
                     </>
                   ) : (
                     <>
-                      <UploadCloud className="w-3.5 h-3.5" />
+                      <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
                       {selectedFiles.length > 1
-                        ? `Confirm & Upload (${selectedFiles.length})`
-                        : "Confirm & Upload"}
+                        ? `Upload ${selectedFiles.length} files`
+                        : "Upload document"}
                     </>
                   )}
                 </button>
@@ -2659,151 +2576,157 @@ export default function Documents({
           MODAL 2: Edit Metadata (Officers Only)
          ══════════════════════════════════════════════════════════════════════════ */}
       {editModalOpen && activeDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overflow-hidden">
-          <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200"} border rounded-[12px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl`}>
-            <div className={`p-4 border-b ${isDark ? "border-[#23252a] bg-[#0c0d0e]" : "border-gray-200 bg-gray-50"} flex items-center justify-between flex-shrink-0`}>
-              <div className="flex items-center gap-2">
-                <Edit3 className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>Edit Document Metadata</h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
+          <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+              <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                Edit document details
+              </h3>
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
-                className={isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-400 hover:text-gray-600"}
+                aria-label="Close modal"
+                className={`h-8 w-8 rounded-[8px] flex items-center justify-center transition-colors duration-150 ${isDark ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]" : "text-[#737373] hover:text-[#171717] hover:bg-[#f4f4f5]"} ${focusRing}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleEditSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              {/* Scrollable Form Body */}
-              <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 overscroll-contain">
-              <div>
-                <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>
-                  Document Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className={`w-full h-8 px-3 text-xs rounded-[6px] border focus:outline-none ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                      : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
-                  }`}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-6 space-y-5 overflow-y-auto flex-1 overscroll-contain">
                 <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>Category</label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
+                  <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                    Document title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                       isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
+                        ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
                     }`}
-                  >
-                    {ALLOWED_CATEGORIES.map(c => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Category
+                    </label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      {ALLOWED_CATEGORIES.map(c => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Access level
+                    </label>
+                    <select
+                      value={form.visibility}
+                      onChange={(e) => setForm({ ...form, visibility: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="public_to_members">Authorized members</option>
+                      <option value="officers_only">Officers only</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Linked event
+                    </label>
+                    <select
+                      value={form.eventId}
+                      onChange={(e) => setForm({ ...form, eventId: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="">None</option>
+                      {eventsList.map(ev => (
+                        <option key={ev.event_id} value={ev.event_id}>
+                          {ev.name} ({ev.date})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                      Linked member
+                    </label>
+                    <select
+                      value={form.stId}
+                      onChange={(e) => setForm({ ...form, stId: e.target.value })}
+                      className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
+                        isDark
+                          ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                      }`}
+                    >
+                      <option value="">None</option>
+                      {membersList.map(m => (
+                        <option key={m.st_id} value={m.st_id}>
+                          {m.name} ({m.st_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>Visibility</label>
-                  <select
-                    value={form.visibility}
-                    onChange={(e) => setForm({ ...form, visibility: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
+                  <label className={`block text-[13px] font-medium ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-2`}>
+                    Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className={`w-full p-3 text-[13px] rounded-[8px] border resize-none focus:outline-none ${
                       isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
+                        ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
+                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
                     }`}
-                  >
-                    <option value="public_to_members">All Society Members</option>
-                    <option value="officers_only">Officers Only</option>
-                  </select>
+                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>Linked Event</label>
-                  <select
-                    value={form.eventId}
-                    onChange={(e) => setForm({ ...form, eventId: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-700 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    <option value="">None (Unlinked)</option>
-                    {eventsList.map(ev => (
-                      <option key={ev.event_id} value={ev.event_id}>
-                        {ev.name} ({ev.date})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>Linked Member</label>
-                  <select
-                    value={form.stId}
-                    onChange={(e) => setForm({ ...form, stId: e.target.value })}
-                    className={`w-full h-8 px-2.5 text-xs rounded-[6px] border focus:outline-none ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] focus:border-[#e4f222]"
-                        : "bg-white border-gray-300 text-gray-700 focus:border-indigo-500 shadow-xs"
-                    }`}
-                  >
-                    <option value="">None (Unlinked)</option>
-                    {membersList.map(m => (
-                      <option key={m.st_id} value={m.st_id}>
-                        {m.name} ({m.st_id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-xs font-medium ${isDark ? "text-[#8a8f98]" : "text-gray-700"} mb-1.5`}>Description</label>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className={`w-full p-2.5 text-xs rounded-[6px] border resize-none focus:outline-none ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:border-[#e4f222]"
-                      : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 shadow-xs"
-                  }`}
-                />
-              </div>
-              </div>
-
-              {/* Modal Footer (Pinned at bottom) */}
-              <div className={`p-3 sm:p-4 border-t ${isDark ? "border-[#23252a] bg-[#0c0d0e]" : "border-gray-200 bg-gray-50/90"} flex items-center justify-end gap-2 flex-shrink-0`}>
+              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className={`h-8 px-3 text-xs ${isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+                  className={`h-9 px-4 rounded-[8px] text-[13px] font-medium transition-colors ${isDark ? "text-[#a1a1a6] hover:text-[#ededed]" : "text-[#525252] hover:text-[#171717]"} ${focusRing}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`h-8 px-4 text-xs font-[510] rounded-[6px] ${
-                    isDark ? "bg-[#e4f222] text-black hover:bg-[#d5e31d]" : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs"
-                  }`}
+                  className={`h-9 px-4 text-[13px] font-medium rounded-[8px] ${primaryBtn} ${btnMotion} ${focusRing}`}
                 >
-                  Save Changes
+                  Save changes
                 </button>
               </div>
             </form>
@@ -2815,35 +2738,44 @@ export default function Documents({
           MODAL 3: Delete Confirmation (Officers Only)
          ══════════════════════════════════════════════════════════════════════════ */}
       {deleteModalOpen && activeDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overflow-hidden">
-          <div className={`${isDark ? "bg-[#0f1011] border-[#eb5757]/30" : "bg-white border-red-200"} border rounded-[12px] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl`}>
-            <div className={`p-4 border-b ${isDark ? "border-[#23252a] bg-[#0c0d0e]" : "border-gray-200 bg-red-50/50"} flex items-center gap-2 text-[#eb5757] flex-shrink-0`}>
-              <Trash2 className="w-4 h-4" />
-              <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>Delete Document</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
+          <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+              <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                Delete document
+              </h3>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setDeleteModalOpen(false)}
+                aria-label="Close modal"
+                className={`h-8 w-8 rounded-[8px] flex items-center justify-center transition-colors duration-150 ${isDark ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]" : "text-[#737373] hover:text-[#171717] hover:bg-[#f4f4f5]"} ${focusRing}`}
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
             </div>
-            <div className="p-5 text-xs space-y-3 overflow-y-auto flex-1 overscroll-contain">
-              <p className={isDark ? "text-[#8a8f98]" : "text-gray-600"}>
-                Are you sure you want to permanently delete <strong className={isDark ? "text-white" : "text-gray-900"}>"{activeDoc.name}"</strong>?
+            <div className="p-6 text-[13px] space-y-4 overflow-y-auto flex-1 overscroll-contain">
+              <p className={isDark ? "text-[#a1a1a6]" : "text-[#525252]"}>
+                Permanently delete <span className={`font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>"{activeDoc.name}"</span>?
               </p>
-              <div className={`p-3 rounded-[6px] border text-[11px] font-berkeley-mono space-y-1 ${
-                isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-50 border-gray-200 text-gray-600"
+              <div className={`p-3 rounded-[8px] border text-[12px] ${monoFont} space-y-1 ${
+                isDark ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/8 text-[#525252]"
               }`}>
-                <div>File: {activeDoc.file_name}</div>
-                <div>Size: {formatBytes(activeDoc.file_size)}</div>
-                <div>Storage Key: {activeDoc.r2_key}</div>
+                <div className="truncate">File: {activeDoc.file_name}</div>
+                <div>Size: {formatBytes(activeDoc.file_size, 1)}</div>
               </div>
-              <p className="text-[#eb5757] text-[11px]">
-                This action will delete the underlying file from Cloudflare R2 and remove its database record permanently.
+              <p className={`text-[12px] ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"}`}>
+                This removes the file from storage and cannot be undone.
               </p>
             </div>
-            <div className={`p-3 sm:p-4 border-t flex items-center justify-end gap-2 flex-shrink-0 ${
-              isDark ? "bg-[#0c0d0e] border-[#23252a]" : "bg-gray-50 border-gray-200"
+            <div className={`px-6 py-4 border-t flex items-center justify-end gap-2 flex-shrink-0 ${
+              isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#fafafa] border-[#171717]/8"
             }`}>
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setDeleteModalOpen(false)}
-                className={`h-8 px-3 text-xs ${isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium transition-colors ${isDark ? "text-[#a1a1a6] hover:text-[#ededed]" : "text-[#525252] hover:text-[#171717]"} ${focusRing}`}
               >
                 Cancel
               </button>
@@ -2851,9 +2783,11 @@ export default function Documents({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleDeleteConfirm}
-                className="h-8 px-4 text-xs font-[510] bg-[#eb5757] hover:bg-[#d44343] text-white rounded-[6px] transition-colors flex items-center gap-1.5 shadow-xs"
+                className={`h-9 px-4 text-[13px] font-medium rounded-[8px] flex items-center gap-2 ${
+                  isDark ? "bg-[#e5484d] hover:bg-[#d13b40] text-[#ffffff]" : "bg-[#dc2626] hover:bg-[#b91c1c] text-[#ffffff]"
+                } ${btnMotion} ${focusRing}`}
               >
-                {isSubmitting ? "Deleting..." : "Permanently Delete"}
+                {isSubmitting ? "Deleting" : "Delete permanently"}
               </button>
             </div>
           </div>
@@ -2864,16 +2798,16 @@ export default function Documents({
           MODAL 4: Secure File Preview
          ══════════════════════════════════════════════════════════════════════════ */}
       {previewModalOpen && activeDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-black/80 backdrop-blur-sm">
-          <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200"} border rounded-[12px] w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-2xl`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-black/75 backdrop-blur-[2px]">
+          <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden`}>
             {/* Preview Header */}
-            <div className={`p-4 border-b ${isDark ? "border-[#23252a] bg-[#161718]" : "border-gray-200 bg-gray-50"} flex items-center justify-between`}>
-              <div className="min-w-0 pr-4">
-                <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"} truncate`} title={activeDoc.name}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between gap-4`}>
+              <div className="min-w-0">
+                <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} truncate`} title={activeDoc.name}>
                   {activeDoc.name}
                 </h3>
-                <p className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} truncate`}>
-                  {activeDoc.file_name} • {formatBytes(activeDoc.file_size)} • Signed URL (1-hour validity)
+                <p className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} truncate mt-0.5`}>
+                  {activeDoc.file_name} · {formatBytes(activeDoc.file_size, 1)} · 1-hour link
                 </p>
               </div>
 
@@ -2884,78 +2818,77 @@ export default function Documents({
                       href={previewUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`h-8 px-3 rounded-[6px] text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                        isDark ? "bg-[#23252a] hover:bg-[#383b3f] text-white" : "bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 shadow-xs"
-                      }`}
-                      title="Open in new window"
+                      className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${btnMotion} ${focusRing}`}
+                      title="Open in new tab"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Open Ext
+                      <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+                      Open in tab
                     </a>
                     {renderDownloadButton(activeDoc, { variant: "header", label: "Download" })}
                   </>
                 )}
                 <button
                   onClick={() => setPreviewModalOpen(false)}
-                  className={`h-8 w-8 rounded-[6px] flex items-center justify-center transition-colors ml-1 ${
-                    isDark ? "hover:bg-[#23252a] text-[#8a8f98] hover:text-white" : "hover:bg-gray-200 text-gray-400 hover:text-gray-600"
-                  }`}
+                  aria-label="Close preview"
+                  className={`h-9 w-9 rounded-[8px] flex items-center justify-center transition-colors duration-150 ${
+                    isDark ? "hover:bg-[#232325] text-[#85858b] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] text-[#737373] hover:text-[#171717]"
+                  } ${focusRing}`}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
 
             {/* Preview Body */}
-            <div className={`flex-1 ${isDark ? "bg-[#08090a]" : "bg-gray-100"} p-4 flex items-center justify-center overflow-auto`}>
+            <div className={`flex-1 ${isDark ? "bg-[#141415]" : "bg-[#f4f4f5]"} p-6 flex items-center justify-center overflow-auto`}>
               {previewLoading ? (
                 <div className="text-center">
-                  <div className={`w-8 h-8 border-2 ${isDark ? "border-[#23252a] border-t-[#e4f222]" : "border-gray-200 border-t-indigo-600"} rounded-full animate-spin mx-auto mb-2`} />
-                  <p className={`text-xs font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>Generating secure signed URL from R2...</p>
+                  <Loader2 className={`w-5 h-5 animate-spin mx-auto mb-3 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`} strokeWidth={1.5} />
+                  <p className={`text-[13px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>Preparing preview</p>
                 </div>
               ) : !previewUrl ? (
-                <div className={`text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"} text-xs`}>
-                  <AlertCircle className="w-8 h-8 text-[#eb5757] mx-auto mb-2" />
-                  <p>Failed to load secure preview.</p>
+                <div className={`text-center ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} text-[13px]`}>
+                  <AlertCircle className={`w-5 h-5 ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"} mx-auto mb-2`} strokeWidth={1.5} />
+                  <p>Unable to load preview</p>
                 </div>
               ) : activeDoc.file_type === "Image" ? (
                 <img
                   src={previewUrl}
                   alt={activeDoc.name}
-                  className="max-h-full max-w-full object-contain rounded-[6px] shadow"
+                  className="max-h-full max-w-full object-contain rounded-[8px]"
                 />
               ) : activeDoc.file_type === "PDF" ? (
                 <iframe
                   src={previewUrl}
                   title={activeDoc.name}
-                  className={`w-full h-full rounded-[6px] border ${isDark ? "border-[#23252a]" : "border-gray-300"}`}
+                  className={`w-full h-full rounded-[8px] border ${isDark ? "border-[#ededed]/8" : "border-[#171717]/10"}`}
                 />
               ) : (activeDoc.file_type === "Archive" || activeDoc.file_name?.toLowerCase().endsWith(".zip") || activeDoc.file_name?.toLowerCase().endsWith(".7z")) ? (
-                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-md"} border rounded-[10px]`}>
-                  <FileArchive className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-                  <h4 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"} mb-1`}>
-                    Direct browser preview not supported for Archive files
+                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
+                  <FileArchive className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mx-auto mb-3`} strokeWidth={1.5} />
+                  <h4 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-2`}>
+                    Archive preview unavailable
                   </h4>
-                  <p className={`text-xs ${isDark ? "text-[#8a8f98]" : "text-gray-600"} mb-4`}>
-                    Compressed archives (.zip, .7z) must be downloaded and extracted on your computer. Click Download to save the file.
+                  <p className={`text-[13px] leading-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-5`}>
+                    Download and extract this archive on your device to inspect its contents.
                   </p>
                   {renderDownloadButton(activeDoc, {
                     variant: "cta",
-                    label: `Download Archive (${formatBytes(activeDoc.file_size)})`
+                    label: `Download archive (${formatBytes(activeDoc.file_size, 1)})`
                   })}
                 </div>
               ) : (
-                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-md"} border rounded-[10px]`}>
-                  <FileText className="w-12 h-12 text-indigo-500 mx-auto mb-3" />
-                  <h4 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"} mb-1`}>
-                    Direct browser preview not supported for {activeDoc.file_type} files
+                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
+                  <FileText className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mx-auto mb-3`} strokeWidth={1.5} />
+                  <h4 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-2`}>
+                    Preview unavailable for {activeDoc.file_type} files
                   </h4>
-                  <p className={`text-xs ${isDark ? "text-[#8a8f98]" : "text-gray-600"} mb-4`}>
-                    Word documents (.docx, .doc) must be opened in Microsoft Word or Google Docs. Click Download to save the file securely.
+                  <p className={`text-[13px] leading-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-5`}>
+                    Download the file to open it in Microsoft Word or Google Docs.
                   </p>
                   {renderDownloadButton(activeDoc, {
                     variant: "cta",
-                    label: `Download File (${formatBytes(activeDoc.file_size)})`
+                    label: `Download file (${formatBytes(activeDoc.file_size, 1)})`
                   })}
                 </div>
               )}
@@ -2968,115 +2901,100 @@ export default function Documents({
           MODAL 5: Manage Member Document Access (Admins / Officers)
          ══════════════════════════════════════════════════════════════════════════ */}
       {accessModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200"} border rounded-[12px] w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]">
+          <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden`}>
             {/* Modal Header */}
-            <div className={`p-4 border-b ${isDark ? "border-[#23252a] bg-[#161718]" : "border-gray-200 bg-gray-50"} flex items-center justify-between`}>
-              <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-[6px] border flex items-center justify-center ${
-                  isDark ? "bg-[#e4f222]/10 border-[#e4f222]/20 text-[#e4f222]" : "bg-indigo-50 border-indigo-200 text-indigo-600"
-                }`}>
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className={`text-sm font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>Document Repository Member Access</h3>
-                  <p className={`text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Select which society members can view documents and choose their permitted categories
-                  </p>
-                </div>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between gap-4`}>
+              <div>
+                <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
+                  Member document access
+                </h3>
+                <p className={`text-[13px] ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-0.5`}>
+                  Choose which members can access each document category
+                </p>
               </div>
               <button
                 onClick={() => setAccessModalOpen(false)}
-                className={`p-1 rounded transition-colors ${isDark ? "text-[#8a8f98] hover:text-white hover:bg-[#23252a]" : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"}`}
+                aria-label="Close modal"
+                className={`h-8 w-8 rounded-[8px] flex items-center justify-center transition-colors duration-150 ${isDark ? "text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]" : "text-[#737373] hover:text-[#171717] hover:bg-[#f4f4f5]"} ${focusRing}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Modal Controls: Search & Batch Category Presets */}
-            <div className={`p-4 border-b space-y-3 ${isDark ? "border-[#23252a] bg-[#0f1011]" : "border-gray-200 bg-white"}`}>
+            {/* Modal Controls */}
+            <div className={`px-6 py-4 border-b space-y-3 ${isDark ? "border-[#ededed]/8 bg-[#19191b]" : "border-[#171717]/8 bg-[#ffffff]"}`}>
               <div className="relative">
+                <Search
+                  className={`w-4 h-4 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
+                  strokeWidth={1.5}
+                />
                 <input
                   type="text"
                   value={accessSearch}
                   onChange={(e) => setAccessSearch(e.target.value)}
-                  placeholder="Search members by name, student ID (e.g. SC/2022/12345), or email..."
-                  className={`w-full h-8 pl-3 pr-3 text-xs rounded-[6px] border focus:outline-none ${
+                  placeholder="Search members"
+                  className={`doc-repo-search w-full h-9 text-[13px] rounded-[8px] border focus:outline-none ${
                     isDark
-                      ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#e4f222]"
-                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 shadow-xs"
+                      ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                      : "bg-[#f4f4f5] border-[#171717]/10 text-[#171717] placeholder-[#737373] focus:bg-[#ffffff] focus:border-[#2557c7]"
                   }`}
                 />
               </div>
 
-              <div className="flex items-center justify-between text-xs flex-wrap gap-2">
-                <div className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                  <span className={`${isDark ? "text-[#e4f222]" : "text-indigo-600"} font-semibold`}>{Object.keys(tempAccessMap).length}</span> of {allMembersList.length} members with access
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+                  <span className={isDark ? "text-[#ededed]" : "text-[#171717]"}>{Object.keys(tempAccessMap).length}</span> of {allMembersList.length} authorized
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>Apply to matching:</span>
+                  <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"} mr-1`}>
+                    Apply to shown
+                  </span>
                   <button
                     type="button"
                     onClick={() => setFilteredMembersCategories(ALL_CATEGORY_IDS)}
-                    className={`text-[10px] px-2 py-0.5 rounded-[4px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-white hover:border-[#e4f222]/40 hover:text-[#e4f222]"
-                        : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs"
-                    }`}
+                    className={`h-7 px-2.5 rounded-[6px] text-[12px] border ${secondaryBtn} ${btnMotion} ${focusRing}`}
                   >
-                    All Categories
+                    All categories
                   </button>
                   <button
                     type="button"
                     onClick={() => setFilteredMembersCategories(["Guidance"])}
-                    className={`text-[10px] px-2 py-0.5 rounded-[4px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#e4f222] hover:bg-[#e4f222]/10 hover:border-[#e4f222]/40"
-                        : "bg-yellow-50 border-yellow-200 text-yellow-800 hover:bg-yellow-100"
-                    }`}
+                    className={`h-7 px-2.5 rounded-[6px] text-[12px] border ${secondaryBtn} ${btnMotion} ${focusRing}`}
                   >
-                    Guidance Only
+                    Guidance
                   </button>
                   <button
                     type="button"
                     onClick={() => setFilteredMembersCategories(["Permissions"])}
-                    className={`text-[10px] px-2 py-0.5 rounded-[4px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-amber-300 hover:bg-amber-400/10 hover:border-amber-400/40"
-                        : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
-                    }`}
+                    className={`h-7 px-2.5 rounded-[6px] text-[12px] border ${secondaryBtn} ${btnMotion} ${focusRing}`}
                   >
-                    Permissions Only
+                    Permissions
                   </button>
                   <button
                     type="button"
                     onClick={() => setFilteredMembersCategories(["Guidance", "Permissions"])}
-                    className={`text-[10px] px-2 py-0.5 rounded-[4px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-[#818cf8] hover:bg-[#818cf8]/10 hover:border-[#818cf8]/40"
-                        : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
-                    }`}
+                    className={`h-7 px-2.5 rounded-[6px] text-[12px] border ${secondaryBtn} ${btnMotion} ${focusRing}`}
                   >
                     Both
                   </button>
-                  <span className={isDark ? "text-[#383b3f]" : "text-gray-300"}>•</span>
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="text-[10px] text-[#eb5757] hover:underline"
+                    className={`h-7 px-2 rounded-[6px] text-[12px] transition-colors ${isDark ? "text-[#e5484d] hover:bg-[#e5484d]/10" : "text-[#dc2626] hover:bg-[#dc2626]/10"} ${focusRing}`}
                   >
-                    Clear All
+                    Clear all
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Member Checklist with Category Chips */}
-            <div className={`flex-1 overflow-y-auto p-4 divide-y ${isDark ? "divide-[#23252a]/60" : "divide-gray-100"} space-y-2.5`}>
+            {/* Member Checklist */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
               {filteredAccessMembers.length === 0 ? (
-                <div className={`py-12 text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"} text-xs`}>
-                  No members found matching "{accessSearch}".
+                <div className={`py-12 text-center ${isDark ? "text-[#85858b]" : "text-[#737373]"} text-[13px]`}>
+                  No members matching "{accessSearch}"
                 </div>
               ) : (
                 filteredAccessMembers.map((member) => {
@@ -3088,121 +3006,80 @@ export default function Documents({
                   return (
                     <div
                       key={memberIdKey || member.name}
-                      className={`p-3 rounded-[8px] transition-colors border ${
+                      className={`p-4 rounded-[12px] transition-colors duration-150 border ${
                         hasAny
                           ? isDark
-                            ? "bg-[#161718] border-[#e4f222]/25 shadow-sm"
-                            : "bg-indigo-50/50 border-indigo-200 shadow-xs"
+                            ? "bg-[#232325] border-[#5b8def]/35"
+                            : "bg-[#f4f4f5]/80 border-[#2557c7]/30"
                           : isDark
-                          ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]"
-                          : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
+                          ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14"
+                          : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/14"
                       }`}
                     >
-                      {/* Top Row: Member Details & Quick All/None Toggle */}
-                      <div className="flex items-center justify-between gap-2 mb-2">
+                      {/* Top Row */}
+                      <div className="flex items-center justify-between gap-3 mb-3">
                         <div className="min-w-0 flex-1">
-                          <div className={`font-[510] text-xs ${isDark ? "text-white" : "text-gray-900"} truncate flex items-center gap-2`}>
-                            <span>{member.name}</span>
+                          <div className={`font-medium text-[14px] ${isDark ? "text-[#ededed]" : "text-[#171717]"} truncate flex items-center gap-2`}>
+                            <span className="truncate">{member.name}</span>
                             {member.level && (
-                              <span className={`text-[9px] font-berkeley-mono px-1.5 py-0.2 rounded border ${
-                                isDark ? "text-[#8a8f98] bg-[#0f1011] border-[#23252a]" : "text-gray-600 bg-gray-100 border-gray-200"
-                              }`}>
+                              <span className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} flex-shrink-0`}>
                                 L{member.level}
                               </span>
                             )}
                           </div>
-                          <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-0.5 truncate`}>
-                            {member.st_id || ""} {member.email ? `${member.st_id ? "• " : ""}${member.email}` : ""}
+                          <div className={`text-[12px] ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mt-0.5 truncate`}>
+                            {member.st_id || ""}{member.email ? `${member.st_id ? " · " : ""}${member.email}` : ""}
                           </div>
                         </div>
 
-                        {/* Status Badge & Quick Action */}
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          {hasAll ? (
-                            <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-                              isDark ? "text-[#27a644] bg-[#27a644]/15 border-[#27a644]/30" : "text-emerald-700 bg-emerald-50 border-emerald-200"
-                            }`}>
-                              <Check className="w-3 h-3" />
-                              All 4 Categories
-                            </span>
-                          ) : hasAny ? (
-                            <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-                              isDark ? "text-[#e4f222] bg-[#e4f222]/15 border-[#e4f222]/30" : "text-indigo-700 bg-indigo-50 border-indigo-200"
-                            }`}>
-                              {memberCategories.length} Categories
-                            </span>
-                          ) : (
-                            <span className={`text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-                              isDark ? "text-[#62666d] bg-[#0f1011] border-[#23252a]" : "text-gray-500 bg-gray-100 border-gray-200"
-                            }`}>
-                              No Access
-                            </span>
-                          )}
+                        <div className="flex items-center gap-3 flex-shrink-0">
+                          <span className={`text-[12px] ${monoFont} ${
+                            hasAll
+                              ? isDark ? "text-[#4cc38a]" : "text-[#16a34a]"
+                              : hasAny
+                              ? isDark ? "text-[#5b8def]" : "text-[#2557c7]"
+                              : isDark ? "text-[#85858b]" : "text-[#737373]"
+                          }`}>
+                            {hasAll ? "All 4" : hasAny ? `${memberCategories.length} of 4` : "No access"}
+                          </span>
 
                           <button
                             type="button"
                             onClick={() => toggleMemberAllCategories(member)}
-                            className={`px-2 py-0.5 rounded-[4px] text-[10px] font-medium border transition-colors ${
-                              hasAny
-                                ? isDark
-                                  ? "bg-[#23252a] text-[#8a8f98] hover:text-[#eb5757] hover:border-[#eb5757]/40 border-transparent"
-                                  : "bg-gray-100 text-gray-600 hover:text-red-600 border-gray-200"
-                                : isDark
-                                ? "bg-[#e4f222]/10 text-[#e4f222] hover:bg-[#e4f222]/20 border-[#e4f222]/30"
-                                : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200"
-                            }`}
-                            title={hasAny ? "Remove all categories for this member" : "Grant all 4 categories"}
+                            className={`h-8 px-3 rounded-[8px] text-[12px] font-medium border ${secondaryBtn} ${btnMotion} ${focusRing}`}
                           >
-                            {hasAny ? "Clear" : "+ Grant All"}
+                            {hasAny ? "Revoke" : "Grant all"}
                           </button>
                         </div>
                       </div>
 
-                      {/* Bottom Row: Category Pills */}
-                      <div className={`flex items-center gap-1.5 flex-wrap pt-1.5 border-t ${isDark ? "border-[#23252a]/60" : "border-gray-100"}`}>
-                        <span className={`text-[9px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} mr-1 uppercase tracking-wider`}>
-                          Can View:
+                      {/* Category Toggles */}
+                      <div className={`flex items-center gap-2 flex-wrap pt-3 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
+                        <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"} mr-1`}>
+                          Categories
                         </span>
                         {ALLOWED_CATEGORIES.map(cat => {
                           const isActive = memberCategories.includes(cat.id);
-                          const IconComp = CATEGORY_ICONS[cat.id] || Folder;
-
-                          let activeClass = "";
-                          if (cat.id === "Guidance") {
-                            activeClass = isDark
-                              ? "bg-[#e4f222]/15 text-[#e4f222] border-[#e4f222]/40 shadow-[0_0_8px_rgba(228,242,34,0.15)]"
-                              : "bg-yellow-50 text-yellow-800 border-yellow-300 shadow-xs";
-                          } else if (cat.id === "Permissions") {
-                            activeClass = isDark
-                              ? "bg-amber-400/15 text-amber-300 border-amber-400/40 shadow-[0_0_8px_rgba(251,191,36,0.15)]"
-                              : "bg-amber-50 text-amber-700 border-amber-300 shadow-xs";
-                          } else if (cat.id === "Budgets") {
-                            activeClass = isDark
-                              ? "bg-[#27a644]/15 text-[#27a644] border-[#27a644]/40 shadow-[0_0_8px_rgba(39,166,68,0.15)]"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-300 shadow-xs";
-                          } else {
-                            activeClass = isDark
-                              ? "bg-indigo-400/15 text-indigo-300 border-indigo-400/40 shadow-[0_0_8px_rgba(129,140,248,0.15)]"
-                              : "bg-indigo-50 text-indigo-700 border-indigo-300 shadow-xs";
-                          }
 
                           return (
                             <button
                               key={cat.id}
                               type="button"
                               onClick={() => toggleMemberCategory(member, cat.id)}
-                              className={`h-6 px-2 rounded-[4px] text-[10px] font-medium border flex items-center gap-1 transition-all ${
+                              className={`h-8 px-3 rounded-[8px] text-[12px] font-medium border flex items-center gap-2 ${btnMotion} ${focusRing} ${
                                 isActive
-                                  ? activeClass
+                                  ? isDark
+                                    ? "bg-[#19191b] text-[#ededed] border-[#5b8def]/60"
+                                    : "bg-[#ffffff] text-[#171717] border-[#2557c7]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                                   : isDark
-                                  ? "bg-[#0f1011] text-[#62666d] border-[#23252a] hover:text-[#d0d6e0] hover:border-[#383b3f]"
-                                  : "bg-white text-gray-500 border-gray-200 hover:text-gray-800 hover:bg-gray-50 shadow-xs"
+                                  ? "bg-[#141415] text-[#85858b] border-[#ededed]/8 hover:text-[#ededed] hover:border-[#ededed]/16"
+                                  : "bg-[#ffffff] text-[#737373] border-[#171717]/10 hover:text-[#171717] hover:border-[#171717]/20"
                               }`}
-                              title={`${isActive ? "Remove" : "Grant"} access to ${cat.label} documents`}
+                              title={`${isActive ? "Remove" : "Grant"} access to ${cat.label}`}
                             >
-                              <IconComp className="w-2.5 h-2.5" />
+                              <span className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(cat.id, isDark)} ${isActive ? "opacity-100" : "opacity-40"}`} />
                               <span>{cat.label}</span>
-                              {isActive && <Check className="w-2.5 h-2.5 ml-0.5" />}
+                              {isActive && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}
                             </button>
                           );
                         })}
@@ -3214,15 +3091,15 @@ export default function Documents({
             </div>
 
             {/* Modal Footer */}
-            <div className={`p-4 border-t flex items-center justify-between ${isDark ? "border-[#23252a] bg-[#161718]" : "border-gray-200 bg-gray-50"}`}>
-              <span className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                Changes apply immediately to navigation, document views, and Cloudflare R2 file downloads.
+            <div className={`px-6 py-4 border-t flex items-center justify-between gap-4 ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"}`}>
+              <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
+                Changes apply immediately after saving
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setAccessModalOpen(false)}
-                  className={`h-8 px-3 text-xs ${isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+                  className={`h-9 px-4 rounded-[8px] text-[13px] font-medium transition-colors ${isDark ? "text-[#a1a1a6] hover:text-[#ededed]" : "text-[#525252] hover:text-[#171717]"} ${focusRing}`}
                 >
                   Cancel
                 </button>
@@ -3230,19 +3107,17 @@ export default function Documents({
                   type="button"
                   disabled={savingAccess}
                   onClick={saveMemberAccess}
-                  className={`h-8 px-4 text-xs font-[510] rounded-[6px] transition-colors flex items-center gap-1.5 ${
-                    isDark ? "bg-[#e4f222] hover:bg-[#d5e31d] text-black" : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
-                  }`}
+                  className={`h-9 px-4 text-[13px] font-medium rounded-[8px] flex items-center gap-2 ${primaryBtn} ${btnMotion} ${focusRing}`}
                 >
                   {savingAccess ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      Saving...
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                      Saving
                     </>
                   ) : (
                     <>
-                      <Check className="w-3.5 h-3.5" />
-                      Save Access Permissions
+                      <Check className="w-4 h-4" strokeWidth={1.5} />
+                      Save permissions
                     </>
                   )}
                 </button>
@@ -3251,43 +3126,45 @@ export default function Documents({
           </div>
         </div>
       )}
-      {/* Floating Download Toast Notification (visible across scroll & modals) */}
+
+      {/* Floating Download Toast */}
       {downloadToast && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-6 right-6 z-[60] max-w-sm flex items-center gap-2.5 px-4 py-2.5 rounded-[8px] border shadow-xl text-xs transition-all ${
+          className={`fixed bottom-6 right-6 z-[60] max-w-sm flex items-center gap-3 px-4 py-3 rounded-[12px] border text-[13px] ${
             downloadToast.type === "error"
               ? isDark
-                ? "bg-[#1a1112] border-[#eb5757]/40 text-[#eb5757]"
-                : "bg-red-50 border-red-200 text-red-700"
+                ? "bg-[#19191b] border-[#e5484d]/35 text-[#e5484d] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+                : "bg-[#ffffff] border-[#dc2626]/30 text-[#dc2626] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
               : downloadToast.type === "success"
               ? isDark
-                ? "bg-[#0f1712] border-[#27a644]/40 text-[#4ade80]"
-                : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                ? "bg-[#19191b] border-[#4cc38a]/35 text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+                : "bg-[#ffffff] border-[#16a34a]/30 text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
               : isDark
-              ? "bg-[#161718] border-[#e4f222]/40 text-white"
-              : "bg-white border-indigo-200 text-gray-900"
+              ? "bg-[#19191b] border-[#ededed]/12 text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+              : "bg-[#ffffff] border-[#171717]/12 text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
           }`}
         >
           {downloadToast.type === "loading" ? (
-            <Loader2 className={`w-4 h-4 animate-spin flex-shrink-0 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
+            <Loader2 className={`w-4 h-4 animate-spin flex-shrink-0 ${isDark ? "text-[#5b8def]" : "text-[#2557c7]"}`} strokeWidth={1.5} />
           ) : downloadToast.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#27a644]" />
+            <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}`} strokeWidth={1.5} />
           ) : (
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#eb5757]" />
+            <AlertCircle className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"}`} strokeWidth={1.5} />
           )}
-          <span className="font-[510] leading-snug">{downloadToast.text}</span>
+          <span className="font-medium leading-snug">{downloadToast.text}</span>
           <button
             type="button"
             onClick={() => showDownloadToast(null)}
-            className="ml-1 text-current opacity-70 hover:opacity-100 transition-opacity flex-shrink-0"
+            className={`ml-1 p-1 rounded-[6px] opacity-70 hover:opacity-100 transition-opacity flex-shrink-0 ${focusRing}`}
             aria-label="Dismiss notification"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

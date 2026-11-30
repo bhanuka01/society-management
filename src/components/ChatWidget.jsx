@@ -198,6 +198,7 @@ export default function ChatWidget({
             compact={true}
             inputRef={inputRef}
             role={userRole}
+            userName={session?.name || ""}
             theme={theme}
           />
         </div>
