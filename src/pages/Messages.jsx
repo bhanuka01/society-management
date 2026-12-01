@@ -4,20 +4,13 @@ import {
   Search,
   Send,
   Radio,
-  Clock,
-  Check,
   CheckCheck,
   RefreshCw,
   X,
   ArrowLeft,
+  ArrowUp,
   MessageSquare,
   AlertCircle,
-  Users,
-  MessageSquareQuote,
-  Crown,
-  Briefcase,
-  Layers,
-  Globe,
 } from "lucide-react";
 import { OFFICIAL_FUNCTIONAL_TEAMS } from "../components/PlacementQuestionnaire";
 import {
@@ -26,52 +19,33 @@ import {
 } from "../components/NotionMemberFilter";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Status Configurations & Badges
+   Status Configurations & Inline Indicators
 ───────────────────────────────────────────────────────────────────────────── */
 const STATUS_CONFIG = {
   pending: {
     label: "Pending",
-    icon: Clock,
-    color: "#f59e0b",
-    lightBg: "rgba(245, 158, 11, 0.12)",
-    darkBg: "rgba(245, 158, 11, 0.15)",
-    border: "rgba(245, 158, 11, 0.3)",
+    dot: "var(--sb-warning)",
   },
   "in-progress": {
-    label: "In Progress",
-    icon: RefreshCw,
-    color: "#6366f1",
-    lightBg: "rgba(99, 102, 241, 0.12)",
-    darkBg: "rgba(99, 102, 241, 0.15)",
-    border: "rgba(99, 102, 241, 0.3)",
+    label: "In progress",
+    dot: "var(--sb-accent)",
   },
   done: {
     label: "Resolved",
-    icon: Check,
-    color: "#16a34a",
-    lightBg: "rgba(22, 163, 74, 0.12)",
-    darkBg: "rgba(22, 163, 74, 0.15)",
-    border: "rgba(22, 163, 74, 0.3)",
+    dot: "var(--sb-positive)",
   },
 };
 
-function StatusBadge({ status, size = "sm" }) {
+function StatusIndicator({ status }) {
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-  const Icon = cfg.icon;
-  const isMini = size === "xs";
 
   return (
-    <span
-      className={`inline-flex items-center gap-1 font-sans font-medium rounded-full border ${
-        isMini ? "text-[10px] px-2 py-0.5" : "text-[11px] px-2.5 py-0.5"
-      }`}
-      style={{
-        color: cfg.color,
-        backgroundColor: cfg.lightBg,
-        borderColor: cfg.border,
-      }}
-    >
-      <Icon className={isMini ? "w-2.5 h-2.5" : "w-3 h-3"} />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[12px] leading-4 text-[var(--msg-text-muted)]">
+      <span
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{ backgroundColor: cfg.dot }}
+        aria-hidden="true"
+      />
       <span>{cfg.label}</span>
     </span>
   );
@@ -79,9 +53,8 @@ function StatusBadge({ status, size = "sm" }) {
 
 function StatusButtons({ status, onChangeStatus, compact = false }) {
   return (
-    <div className={`flex items-center gap-1.5 ${compact ? "flex-wrap" : "mt-2 flex-wrap"}`}>
+    <div className="inline-flex items-center gap-1 flex-wrap">
       {Object.entries(STATUS_CONFIG).map(([key, cfg]) => {
-        const Icon = cfg.icon;
         const active = status === key;
         return (
           <button
@@ -91,13 +64,21 @@ function StatusButtons({ status, onChangeStatus, compact = false }) {
               e.stopPropagation();
               onChangeStatus(key);
             }}
-            className={`font-sans text-[11px] px-2.5 py-1 rounded-lg border transition-all duration-150 flex items-center gap-1.5 ${
+            className={`msg-focus msg-transition inline-flex items-center gap-1.5 border font-sans active:scale-[0.98] ${
+              compact
+                ? "h-6 px-2 rounded-[4px] text-[12px] leading-4"
+                : "h-8 px-3 rounded-[6px] text-[13px] leading-5"
+            } ${
               active
-                ? "bg-slate-900 text-white dark:bg-white dark:text-zinc-950 border-transparent shadow-xs font-medium"
-                : "bg-white dark:bg-[#161718] text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-[#23252a] hover:border-slate-300 dark:hover:border-[#383b3f] hover:text-slate-900 dark:hover:text-white"
+                ? "bg-[var(--sb-active)] text-[var(--msg-text)] border-[var(--msg-border-strong)] font-medium"
+                : "bg-transparent text-[var(--msg-text-muted)] border-[var(--msg-border)] hover:bg-[var(--msg-raised)] hover:text-[var(--msg-text)]"
             }`}
           >
-            <Icon className="w-3 h-3" style={{ color: active ? "currentColor" : cfg.color }} />
+            <span
+              className="w-1.5 h-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: cfg.dot }}
+              aria-hidden="true"
+            />
             <span>{cfg.label}</span>
           </button>
         );
@@ -198,28 +179,11 @@ function getShortPositionBadge(rawPosition) {
   return { label: "Committee", tone: "committee" };
 }
 
-function PositionPill({ badge, size = "sm" }) {
+function PositionTag({ badge }) {
   if (!badge) return null;
 
-  const toneClasses = {
-    president:
-      "bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300",
-    vp:
-      "bg-indigo-500/12 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
-    manager:
-      "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
-    committee:
-      "bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
-    board:
-      "bg-violet-500/12 border-violet-500/30 text-violet-700 dark:text-violet-300",
-  };
-
   return (
-    <span
-      className={`font-semibold rounded-full border tracking-wide shrink-0 ${
-        size === "xs" ? "text-[9.5px] px-1.5 py-0.5" : "text-[10px] px-2 py-0.5"
-      } ${toneClasses[badge.tone] || toneClasses.board}`}
-    >
+    <span className="inline-flex items-center h-5 px-1.5 rounded-[4px] bg-[var(--msg-raised)] border border-[var(--msg-border)] text-[12px] leading-4 font-normal text-[var(--msg-text-secondary)] shrink-0">
       {badge.label}
     </span>
   );
@@ -239,15 +203,6 @@ const getInitials = (name) => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-const AVATAR_COLOR_PALETTES = [
-  "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/40",
-  "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/40",
-  "bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/40",
-  "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/40",
-  "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/40",
-  "bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/40",
-];
-
 function ChannelAvatar({ channel, size = "md" }) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -255,19 +210,14 @@ function ChannelAvatar({ channel, size = "md" }) {
     setImgFailed(false);
   }, [channel?.avatar]);
 
-  const sizeClasses =
-    size === "sm"
-      ? "w-7 h-7 text-[10px]"
-      : size === "lg"
-      ? "w-11 h-11 text-[13px]"
-      : "w-9 h-9 text-[12px]";
+  const sizeClasses = size === "sm" ? "w-8 h-8 text-[12px]" : "w-9 h-9 text-[12px]";
 
   if (channel?.isBroadcast) {
     return (
       <div
-        className={`${sizeClasses} rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0 shadow-2xs`}
+        className={`${sizeClasses} rounded-full bg-[var(--msg-raised)] text-[var(--sb-warning)] border border-[var(--msg-border)] flex items-center justify-center shrink-0`}
       >
-        <Radio className={size === "lg" ? "w-5 h-5" : size === "sm" ? "w-3.5 h-3.5" : "w-4 h-4"} />
+        <Radio size={16} strokeWidth={1.5} />
       </div>
     );
   }
@@ -275,7 +225,7 @@ function ChannelAvatar({ channel, size = "md" }) {
   if (channel?.avatar && !imgFailed) {
     return (
       <div
-        className={`${sizeClasses} rounded-full overflow-hidden shrink-0 border border-slate-200/80 dark:border-zinc-700/60 shadow-2xs bg-slate-100 dark:bg-zinc-800`}
+        className={`${sizeClasses} rounded-full overflow-hidden shrink-0 border border-[var(--msg-border)] bg-[var(--msg-raised)]`}
       >
         <img
           src={channel.avatar}
@@ -288,12 +238,10 @@ function ChannelAvatar({ channel, size = "md" }) {
   }
 
   const name = channel?.name || "Member";
-  const charCode = name.charCodeAt(0) + name.length;
-  const colorScheme = AVATAR_COLOR_PALETTES[charCode % AVATAR_COLOR_PALETTES.length];
 
   return (
     <div
-      className={`${sizeClasses} rounded-full font-semibold flex items-center justify-center shrink-0 border shadow-2xs ${colorScheme}`}
+      className={`${sizeClasses} rounded-full font-medium flex items-center justify-center shrink-0 border border-[var(--msg-border)] bg-[var(--msg-raised)] text-[var(--msg-text-secondary)]`}
     >
       {getInitials(name)}
     </div>
@@ -321,13 +269,13 @@ function renderMessageContent(content) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="block max-w-full rounded-xl overflow-hidden border border-black/10 dark:border-white/10 group bg-black/5 dark:bg-white/5"
+              className="block max-w-full rounded-[8px] overflow-hidden border border-[var(--msg-border)] bg-[var(--msg-pane)]"
               onClick={(e) => e.stopPropagation()}
             >
               <img
                 src={url}
                 alt="Shared attachment"
-                className="max-h-72 w-auto max-w-full object-contain rounded-xl transition-transform group-hover:scale-[1.01]"
+                className="max-h-72 w-auto max-w-full object-contain"
                 loading="lazy"
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
@@ -414,69 +362,76 @@ function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus 
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#0f1011] border border-slate-200 dark:border-[#23252a] rounded-2xl p-5 w-full max-w-md shadow-2xl space-y-4 font-sans text-slate-800 dark:text-zinc-200"
+        className="bg-[var(--msg-surface)] border border-[var(--msg-border-strong)] rounded-[12px] p-5 w-full max-w-md space-y-4 font-sans text-[var(--msg-text)]"
+        style={{ boxShadow: "var(--msg-shadow-modal)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-start border-b border-slate-100 dark:border-[#23252a] pb-3">
-          <div>
+        <div className="flex justify-between items-start gap-3 pb-3 border-b border-[var(--msg-border)]">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-[15px] text-slate-900 dark:text-white">
+              <span className="font-medium text-[15px] leading-5 text-[var(--msg-text)]">
                 {isMine ? "You" : senderDisplayName}
               </span>
-              {!isMine && <PositionPill badge={senderBadge} size="xs" />}
+              {!isMine && <PositionTag badge={senderBadge} />}
               {!isMine && senderLevel && (
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] px-2 py-0.5 rounded-full">
+                <span className="text-[12px] leading-4 text-[var(--msg-text-muted)]">
                   {senderLevel}
                 </span>
               )}
             </div>
-            <div className="text-[12px] text-slate-400 dark:text-zinc-500 mt-1">
-              {new Date(msg.created_at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
+            <div className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)] mt-1">
+              {new Date(msg.created_at).toLocaleDateString([], {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
               {" · "}
-              {new Date(msg.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+              {new Date(msg.created_at).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#161718] transition-colors"
+            aria-label="Close message details"
+            className="msg-focus msg-transition w-8 h-8 rounded-[6px] flex items-center justify-center text-[var(--msg-text-muted)] hover:text-[var(--msg-text)] hover:bg-[var(--msg-raised)] shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Message Content */}
-        <div className="p-4 rounded-xl text-[14px] leading-relaxed bg-slate-50 dark:bg-[#161718] border border-slate-200/80 dark:border-[#23252a] text-slate-900 dark:text-white">
+        <div className="p-4 rounded-[8px] text-[14px] leading-[22px] bg-[var(--msg-pane)] border border-[var(--msg-border)] text-[var(--msg-text)]">
           {renderMessageContent(msg.content)}
         </div>
 
         {/* Status Control */}
-        <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0c0d0e] border border-slate-200/80 dark:border-[#23252a] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-              Status Resolution
+        <div className="p-4 rounded-[8px] bg-[var(--msg-pane)] border border-[var(--msg-border)] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[var(--msg-text-secondary)]">
+              Status
             </span>
-            <StatusBadge status={msg.status || "pending"} />
+            <StatusIndicator status={msg.status || "pending"} />
           </div>
           {(isReceiver || isAdmin) && (
-            <div className="pt-1">
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mb-1.5">Change Status:</span>
-              <StatusButtons
-                status={msg.status || "pending"}
-                onChangeStatus={(s) => {
-                  onChangeStatus(msg.id, s);
-                  onClose();
-                }}
-              />
-            </div>
+            <StatusButtons
+              status={msg.status || "pending"}
+              onChangeStatus={(s) => {
+                onChangeStatus(msg.id, s);
+                onClose();
+              }}
+            />
           )}
         </div>
 
         {/* Reply Composer */}
-        <div className="flex gap-2 pt-1">
+        <div className="flex gap-2">
           <input
             autoFocus
             type="text"
@@ -485,15 +440,16 @@ function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus 
             onKeyDown={(e) => {
               if (e.key === "Enter") handleSend();
             }}
-            placeholder="Type a follow-up reply..."
-            className="flex-1 bg-slate-50 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] rounded-xl px-3.5 py-2 text-[13.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-slate-400/20 dark:focus:ring-white/10 transition-all"
+            placeholder="Write a reply"
+            className="msg-focus msg-transition flex-1 h-9 bg-[var(--msg-pane)] border border-[var(--msg-border)] focus:border-[var(--msg-border-strong)] rounded-[8px] px-3 text-[14px] text-[var(--msg-text)] placeholder:text-[var(--msg-text-muted)]"
           />
           <button
+            type="button"
             onClick={handleSend}
             disabled={!replyText.trim()}
-            className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] font-medium rounded-xl px-4 py-2 text-[12.5px] transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
+            className="msg-focus msg-transition h-9 px-4 rounded-[8px] bg-[var(--msg-primary-btn-bg)] hover:bg-[var(--msg-primary-btn-hover)] text-[var(--msg-primary-btn-text)] text-[13px] font-medium disabled:opacity-40 inline-flex items-center gap-2 shrink-0 active:scale-[0.98]"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send size={16} strokeWidth={1.5} />
             <span>Reply</span>
           </button>
         </div>
@@ -506,73 +462,76 @@ function MessagePopup({ msg, session, isAdmin, onClose, onReply, onChangeStatus 
    Sidebar Conversation Row (Shows ONLY Avatar, Name, Level & Short Position)
 ───────────────────────────────────────────────────────────────────────────── */
 function ConversationRow({ ch, isSelected, pending, onSelect }) {
+  const metaParts = [];
+  if (!ch.isBroadcast && ch.levelLabel) metaParts.push(ch.levelLabel);
+  if (ch.lastSnippet) metaParts.push(ch.lastSnippet);
+  else if (ch.isBroadcast) metaParts.push("Society announcements");
+
   return (
-    <div
+    <button
+      type="button"
       onClick={onSelect}
-      className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
+      className={`msg-focus msg-transition relative w-full text-left flex items-center gap-3 px-3 py-2 rounded-[8px] border cursor-pointer ${
         isSelected
-          ? "bg-slate-100/95 dark:bg-[#161718] text-slate-900 dark:text-white shadow-2xs"
-          : "hover:bg-slate-50 dark:hover:bg-[#161718]/60 text-slate-700 dark:text-zinc-300"
+          ? "bg-[var(--sb-active)] text-[var(--msg-text)] border-[var(--msg-border)]"
+          : "bg-transparent border-transparent text-[var(--msg-text-secondary)] hover:bg-[var(--msg-surface)] hover:text-[var(--msg-text)]"
       }`}
     >
-      {/* Active Accent Indicator */}
       {isSelected && (
-        <div className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#2563eb] dark:bg-[#3b82f6]" />
+        <span
+          className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[var(--sb-accent)]"
+          aria-hidden="true"
+        />
       )}
 
       <ChannelAvatar channel={ch} size="md" />
 
-      {/* Channel Info */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-1.5 mb-0.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h3
-              className={`text-[13px] truncate ${
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`text-[14px] leading-5 truncate ${
                 isSelected
-                  ? "text-slate-950 dark:text-white font-semibold"
-                  : "text-slate-800 dark:text-zinc-200 font-medium"
+                  ? "text-[var(--msg-text)] font-medium"
+                  : "text-[var(--msg-text)] font-normal"
               }`}
             >
               {ch.name}
-            </h3>
+            </span>
             {ch.isBroadcast ? (
-              <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center h-5 px-1.5 rounded-[4px] bg-[var(--msg-raised)] border border-[var(--msg-border)] text-[12px] leading-4 text-[var(--msg-text-muted)] shrink-0">
                 Public
               </span>
             ) : (
-              <PositionPill badge={ch.positionBadge} size="xs" />
+              <PositionTag badge={ch.positionBadge} />
             )}
           </div>
 
           {ch.lastTime > 0 && (
-            <span className="text-[10.5px] text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0 font-normal">
+            <span className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)] whitespace-nowrap shrink-0">
               {formatSidebarTime(ch.lastTime)}
             </span>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {!ch.isBroadcast && ch.levelLabel && (
-              <span className="text-[10.5px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-100/90 dark:bg-zinc-800/80 px-1.5 py-0.2 rounded-md shrink-0">
-                {ch.levelLabel}
-              </span>
-            )}
-            <p className="text-[11.5px] text-slate-500 dark:text-zinc-400 truncate leading-snug font-normal">
-              {ch.lastSnippet ||
-                (ch.isBroadcast ? "Society broadcast channel" : "")}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2 mt-0.5">
+          <p className="text-[13px] leading-5 text-[var(--msg-text-muted)] truncate">
+            {metaParts.join(" · ")}
+          </p>
 
-          {/* Pending Indicator Badge */}
           {pending > 0 && (
-            <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-2xs">
+            <span className="inline-flex items-center gap-1 font-mono text-[12px] leading-4 tabular-nums text-[var(--sb-warning)] shrink-0">
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: "var(--sb-warning)" }}
+                aria-hidden="true"
+              />
               {pending}
             </span>
           )}
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -638,7 +597,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
     if (!session.stId) return;
     setLoadingChannels(true);
 
-    // Fetch recent messages + minimal safe member directory fields in parallel
     // Privacy: NEVER query mobile_number, email, or linkedin_url here
     const [recentRes, membersRes] = await Promise.all([
       supabase
@@ -655,7 +613,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
     const recentMessages = recentRes.data || [];
     const membersData = membersRes.data || [];
 
-    // Resolve current user's own function so we can group My Function vs Other Functions
     const meRecord = membersData.find(
       (m) => (m.st_id || "").toLowerCase() === (session.stId || "").toLowerCase()
     );
@@ -692,7 +649,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
       lastSnippet: broadcastSnippet,
     };
 
-    // Build member-to-member contact channels for all approved society members (excluding self)
     const memberChannels = [];
     const seenIds = new Set();
 
@@ -742,7 +698,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
       });
     }
 
-    // Sort: recent conversations first, then President -> VP -> Manager -> Committee -> Members, then alphabetically
     const getPriorityRank = (ch) => {
       if (ch.positionBadge?.tone === "president") return 1;
       if (ch.positionBadge?.tone === "vp") return 2;
@@ -952,7 +907,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
     return Object.values(pendingCounts).reduce((acc, curr) => acc + curr, 0);
   }, [pendingCounts]);
 
-  // Available "other" functions for quick sub-filtering under Other Teams
   const otherFunctionList = useMemo(() => {
     const fnSet = new Set(
       OFFICIAL_FUNCTIONAL_TEAMS.filter((fn) => fn !== myFunction)
@@ -965,7 +919,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
     return Array.from(fnSet);
   }, [allChannels, myFunction]);
 
-  // Category counts for intuitive navigation
   const categoryCounts = useMemo(() => {
     let myTeam = 0;
     let vps = 0;
@@ -983,12 +936,10 @@ export default function Messages({ isAdmin, session, theme, role }) {
     return { myTeam, vps, managers, otherTeams };
   }, [allChannels]);
 
-  // Apply search + active category tab (never searching st_id)
   const filteredChannels = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
 
     return allChannels.filter((ch) => {
-      // 1. Search filter (Name, Level, Short Position, Function)
       if (q) {
         if (ch.isBroadcast) {
           const matchesBroadcast =
@@ -1009,7 +960,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
         }
       }
 
-      // 2. Category tab filter
       if (activeTab === "broadcast") return ch.isBroadcast;
       if (activeTab === "my_team") return !ch.isBroadcast && ch.isMyFunction;
       if (activeTab === "vps") return !ch.isBroadcast && ch.isVPOrBoard;
@@ -1026,7 +976,6 @@ export default function Messages({ isAdmin, session, theme, role }) {
     });
   }, [allChannels, debouncedSearch, activeTab, selectedOtherFunction, pendingCounts]);
 
-  // Smart structured sections when viewing "All" without a search query
   const groupedSections = useMemo(() => {
     if (activeTab !== "all" || debouncedSearch.trim()) return null;
 
@@ -1065,17 +1014,17 @@ export default function Messages({ isAdmin, session, theme, role }) {
       sections.push({ id: "broadcast", title: "Announcements", items: broadcast });
     }
     if (recent.length > 0) {
-      sections.push({ id: "recent", title: "Recent Chats", items: recent });
+      sections.push({ id: "recent", title: "Recent", items: recent });
     }
     if (myTeam.length > 0) {
       sections.push({
         id: "my_team",
-        title: myFunction ? `My Function · ${getShortFunctionLabel(myFunction)}` : "My Function",
+        title: myFunction ? `My function · ${getShortFunctionLabel(myFunction)}` : "My function",
         items: myTeam,
       });
     }
     if (vpsAndBoard.length > 0) {
-      sections.push({ id: "vps", title: "VPs & Leadership", items: vpsAndBoard });
+      sections.push({ id: "vps", title: "Leadership", items: vpsAndBoard });
     }
     if (managers.length > 0) {
       sections.push({ id: "managers", title: "Managers", items: managers });
@@ -1084,13 +1033,12 @@ export default function Messages({ isAdmin, session, theme, role }) {
       sections.push({ id: "committee", title: "Committee", items: committee });
     }
     if (otherMembers.length > 0) {
-      sections.push({ id: "others", title: "Other Functions & Members", items: otherMembers });
+      sections.push({ id: "others", title: "Other members", items: otherMembers });
     }
 
     return sections;
   }, [filteredChannels, activeTab, debouncedSearch, pendingCounts, myFunction]);
 
-  // Filter messages in chat view if user searches or selects status
   const visibleMessages = useMemo(() => {
     return messages.filter((m) => {
       if (msgStatusFilter !== "all" && m.status !== msgStatusFilter) return false;
@@ -1103,14 +1051,16 @@ export default function Messages({ isAdmin, session, theme, role }) {
 
   if (!session.stId) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#08090a] text-slate-800 dark:text-zinc-200 font-sans flex items-center justify-center p-6">
-        <div className="bg-white dark:bg-[#0f1011] border border-slate-200 dark:border-[#23252a] rounded-2xl p-8 max-w-md text-center shadow-xl space-y-4">
-          <div className="w-13 h-13 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-500">
-            <AlertCircle className="w-6 h-6" />
+      <div className="messages-page-container h-full w-full bg-[var(--msg-canvas)] text-[var(--msg-text)] font-sans flex items-center justify-center p-6">
+        <div className="bg-[var(--msg-surface)] border border-[var(--msg-border)] rounded-[12px] p-6 max-w-md text-center space-y-3">
+          <div className="w-10 h-10 rounded-[8px] bg-[var(--msg-raised)] border border-[var(--msg-border)] flex items-center justify-center mx-auto text-[var(--sb-warning)]">
+            <AlertCircle size={16} strokeWidth={1.5} />
           </div>
-          <h2 className="text-[18px] font-semibold text-slate-900 dark:text-white">Account Linking Required</h2>
-          <p className="text-[13.5px] text-slate-500 dark:text-zinc-400 leading-relaxed">
-            Your account must be linked to an active society member profile to access messaging.
+          <h2 className="text-[16px] font-medium leading-6 text-[var(--msg-text)]">
+            Link your member profile
+          </h2>
+          <p className="text-[14px] leading-5 text-[var(--msg-text-secondary)]">
+            Your account needs an active society profile before you can send or receive messages.
           </p>
         </div>
       </div>
@@ -1118,24 +1068,25 @@ export default function Messages({ isAdmin, session, theme, role }) {
   }
 
   const sidebarTabs = [
-    { id: "all", label: "All", icon: MessageSquare },
+    { id: "all", label: "All" },
     ...(myFunction
-      ? [{ id: "my_team", label: "My Function", icon: Users, count: categoryCounts.myTeam }]
+      ? [{ id: "my_team", label: getShortFunctionLabel(myFunction), count: categoryCounts.myTeam }]
       : []),
-    { id: "vps", label: "VPs & Board", icon: Crown, count: categoryCounts.vps },
-    { id: "managers", label: "Managers", icon: Briefcase, count: categoryCounts.managers },
+    { id: "vps", label: "Leadership", count: categoryCounts.vps },
+    { id: "managers", label: "Managers", count: categoryCounts.managers },
     {
       id: "other_teams",
-      label: myFunction ? "Other Functions" : "Functions",
-      icon: Globe,
+      label: myFunction ? "Other functions" : "Functions",
       count: categoryCounts.otherTeams,
     },
-    { id: "broadcast", label: "Broadcast", icon: Radio },
-    { id: "pending", label: "Pending", icon: Clock, badge: totalPendingQueries },
+    { id: "broadcast", label: "Broadcast" },
+    { id: "pending", label: "Pending", badge: totalPendingQueries },
   ];
 
+  const memberCount = Math.max(0, allChannels.length - 1);
+
   return (
-    <div className="messages-page-container bg-slate-50/80 dark:bg-[#08090a] text-slate-800 dark:text-zinc-200 font-sans pb-0 sm:pb-8">
+    <div className="messages-page-container h-full w-full bg-[var(--msg-canvas)] text-[var(--msg-text)] font-sans overflow-hidden">
       {/* ── Detail Modal ── */}
       {popupMsg && (
         <MessagePopup
@@ -1151,204 +1102,182 @@ export default function Messages({ isAdmin, session, theme, role }) {
         />
       )}
 
-      {/* ── Top Header / Telemetry Bar (Desktop & Tablet) ── */}
-      <div className="hidden sm:block border-b border-slate-200/80 dark:border-[#23252a] bg-white/90 dark:bg-[#0c0c0e]/90 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#161718] border border-slate-200/80 dark:border-[#23252a] flex items-center justify-center shrink-0 shadow-2xs">
-              <MessageSquare className="w-4 h-4 text-slate-700 dark:text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Society Messaging
-                </h1>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                  {Math.max(0, allChannels.length - 1)} members
+      <div
+        className={`messages-layout h-full w-full flex overflow-hidden ${
+          mobileView === "chat" ? "mobile-view-chat" : "mobile-view-list"
+        }`}
+      >
+        {/* ═══════════════════════════════════════════════
+            LEFT COLUMN: Structured Society Contacts & Threads
+           ═══════════════════════════════════════════════ */}
+        <aside
+          className={`messages-sidebar w-full lg:w-[320px] xl:w-[360px] bg-[var(--msg-pane)] border-r border-[var(--msg-border)] flex flex-col shrink-0 min-h-0 ${
+            mobileView === "chat" ? "hidden lg:flex" : "flex"
+          }`}
+        >
+          {/* 56px Header aligned with App Sidebar */}
+          <div className="h-14 px-4 border-b border-[var(--msg-border)] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h1 className="text-[16px] font-medium leading-6 text-[var(--msg-text)] truncate">
+                Messages
+              </h1>
+              <span className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)] shrink-0">
+                {memberCount}
+              </span>
+              {totalPendingQueries > 0 && (
+                <span className="inline-flex items-center gap-1 font-mono text-[12px] leading-4 tabular-nums text-[var(--sb-warning)] shrink-0">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: "var(--sb-warning)" }}
+                    aria-hidden="true"
+                  />
+                  {totalPendingQueries} pending
                 </span>
-                {myFunction && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-[11px] font-medium text-blue-700 dark:text-blue-300">
-                    <Layers className="w-3 h-3" />
-                    {getShortFunctionLabel(myFunction)}
-                  </span>
-                )}
-                {totalPendingQueries > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                    <Clock className="w-3 h-3" />
-                    {totalPendingQueries} pending
-                  </span>
-                )}
-              </div>
+              )}
             </div>
-          </div>
 
-          {/* Top Actions */}
-          <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => {
                 fetchChannels();
                 fetchPendingCounts();
               }}
               title="Refresh messages"
-              className="p-1.5 sm:p-2 rounded-xl bg-white dark:bg-[#161718] border border-slate-200 dark:border-[#23252a] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-zinc-700 transition-colors shadow-2xs"
+              aria-label="Refresh messages"
+              className="msg-focus msg-transition w-8 h-8 rounded-[6px] border border-transparent hover:border-[var(--msg-border)] hover:bg-[var(--msg-surface)] text-[var(--msg-text-muted)] hover:text-[var(--msg-text)] flex items-center justify-center shrink-0 active:scale-[0.98]"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw size={16} strokeWidth={1.5} />
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* ── Main Messaging Workspace Split Pane ── */}
-      <div className="max-w-7xl mx-auto p-0 sm:px-4 sm:py-3 lg:px-6 lg:py-4">
-        <div
-          className={`messages-layout flex rounded-xl sm:rounded-2xl border-0 sm:border border-slate-200/90 dark:border-[#23252a] bg-white dark:bg-[#0f1011] overflow-hidden h-[calc(100dvh-135px)] sm:h-[calc(100vh-140px)] shadow-none sm:shadow-sm ${
-            mobileView === "chat" ? "mobile-view-chat" : "mobile-view-list"
-          }`}
-        >
-          {/* ═══════════════════════════════════════════════
-              LEFT COLUMN: Structured Society Contacts & Threads
-             ═══════════════════════════════════════════════ */}
-          <aside
-            className={`messages-sidebar w-full lg:w-84 xl:w-96 bg-white dark:bg-[#0f1011] border-r border-slate-200/80 dark:border-[#23252a] flex flex-col shrink-0 ${
-              mobileView === "chat" ? "hidden lg:flex" : "flex"
-            }`}
-          >
-            {/* Thread Header, Search & Structured Category Pills */}
-            <div className="p-3 sm:p-3.5 border-b border-slate-100 dark:border-[#23252a] space-y-2.5 shrink-0 bg-white dark:bg-[#0f1011]">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                  Conversations
-                </span>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-full">
-                  {filteredChannels.length} shown
-                </span>
-              </div>
-
-              {/* Search Bar */}
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, level, VP, manager..."
-                  className="w-full bg-slate-50 dark:bg-[#161718] border border-slate-200/80 dark:border-[#23252a] rounded-xl pl-3 pr-8 py-2 text-[12.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 dark:focus:border-blue-500/50 transition-all"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-white p-0.5 rounded-full"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Structured Society Category Pills (No Truncation, Intuitive Grouping) */}
-              <div className="flex flex-wrap gap-1.5">
-                {sidebarTabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  const TabIcon = tab.icon;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(tab.id);
-                        if (tab.id !== "other_teams") {
-                          setSelectedOtherFunction("all");
-                        }
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] border transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        active
-                          ? "bg-[#2563eb] text-white border-[#2563eb] font-semibold shadow-2xs"
-                          : "bg-slate-50 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 border-slate-200/80 dark:border-[#23252a] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-zinc-700 font-medium"
-                      }`}
-                    >
-                      {TabIcon && <TabIcon className="w-3 h-3 shrink-0" />}
-                      <span>{tab.label}</span>
-                      {tab.badge > 0 ? (
-                        <span
-                          className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-full ${
-                            active
-                              ? "bg-white/20 text-white"
-                              : "bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                          }`}
-                        >
-                          {tab.badge}
-                        </span>
-                      ) : tab.count > 0 ? (
-                        <span
-                          className={`text-[10px] ${
-                            active ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
-                          }`}
-                        >
-                          {tab.count}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Sub-filter Strip when browsing Other Functions */}
-              {activeTab === "other_teams" && otherFunctionList.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-100 dark:border-[#1c1e22]">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOtherFunction("all")}
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors ${
-                      selectedOtherFunction === "all"
-                        ? "bg-slate-900 text-white dark:bg-zinc-200 dark:text-zinc-950"
-                        : "bg-slate-100 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
-                    }`}
-                  >
-                    All Teams
-                  </button>
-                  {otherFunctionList.map((fn) => (
-                    <button
-                      key={fn}
-                      type="button"
-                      onClick={() => setSelectedOtherFunction(fn)}
-                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors ${
-                        selectedOtherFunction === fn
-                          ? "bg-slate-900 text-white dark:bg-zinc-200 dark:text-zinc-950"
-                          : "bg-slate-100 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      {getShortFunctionLabel(fn)}
-                    </button>
-                  ))}
-                </div>
+          {/* Search & Category Filters */}
+          <div className="p-3 border-b border-[var(--msg-border)] space-y-3 shrink-0">
+            <div className="relative flex items-center">
+              <Search
+                size={16}
+                strokeWidth={1.5}
+                className="absolute left-3 text-[var(--msg-text-muted)] pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search members"
+                className="msg-focus msg-transition w-full h-9 bg-[var(--msg-surface)] border border-[var(--msg-border)] focus:border-[var(--msg-border-strong)] rounded-[8px] pl-9 pr-8 text-[14px] text-[var(--msg-text)] placeholder:text-[var(--msg-text-muted)]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="msg-focus msg-transition absolute right-2 w-6 h-6 rounded-[4px] flex items-center justify-center text-[var(--msg-text-muted)] hover:text-[var(--msg-text)]"
+                >
+                  <X size={16} strokeWidth={1.5} />
+                </button>
               )}
             </div>
 
-            {/* Thread List (Sectioned in All view, flat in focused tabs/search) */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {loadingChannels ? (
-                <div className="p-8 text-center">
-                  <div className="w-5 h-5 border-2 border-slate-200 dark:border-zinc-700 border-t-[#2563eb] rounded-full animate-spin mx-auto" />
-                  <span className="text-[12px] text-slate-400 dark:text-zinc-500 mt-2 block">
-                    Loading conversations...
-                  </span>
-                </div>
-              ) : filteredChannels.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 dark:text-zinc-500 text-[12.5px] space-y-2">
-                  <MessageSquareQuote className="w-8 h-8 mx-auto text-slate-300 dark:text-zinc-600" />
-                  <p>No matching contacts or conversations found.</p>
-                </div>
-              ) : groupedSections ? (
-                groupedSections.map((section) => (
-                  <div key={section.id} className="pb-2">
-                    <div className="px-2.5 pt-2 pb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            {/* Category Filter Tabs */}
+            <div className="flex flex-wrap gap-1">
+              {sidebarTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      if (tab.id !== "other_teams") {
+                        setSelectedOtherFunction("all");
+                      }
+                    }}
+                    className={`msg-focus msg-transition h-7 px-2 rounded-[6px] text-[12px] leading-4 border inline-flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98] ${
+                      active
+                        ? "bg-[var(--sb-accent-soft)] text-[var(--sb-accent)] border-transparent font-medium"
+                        : "bg-transparent text-[var(--msg-text-secondary)] border-[var(--msg-border)] hover:bg-[var(--msg-surface)] hover:text-[var(--msg-text)] font-normal"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.badge > 0 ? (
+                      <span
+                        className="font-mono text-[12px] tabular-nums"
+                        style={{ color: active ? "var(--sb-accent)" : "var(--sb-warning)" }}
+                      >
+                        {tab.badge}
+                      </span>
+                    ) : tab.count > 0 ? (
+                      <span
+                        className={`font-mono text-[12px] tabular-nums ${
+                          active ? "text-[var(--sb-accent)]" : "text-[var(--msg-text-muted)]"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Sub-filter Strip when browsing Other Functions */}
+            {activeTab === "other_teams" && otherFunctionList.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-2 border-t border-[var(--msg-border)]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOtherFunction("all")}
+                  className={`msg-focus msg-transition h-6 px-2 rounded-[4px] text-[12px] leading-4 ${
+                    selectedOtherFunction === "all"
+                      ? "bg-[var(--sb-active)] text-[var(--msg-text)] font-medium"
+                      : "text-[var(--msg-text-muted)] hover:bg-[var(--msg-surface)] hover:text-[var(--msg-text)]"
+                  }`}
+                >
+                  All functions
+                </button>
+                {otherFunctionList.map((fn) => (
+                  <button
+                    key={fn}
+                    type="button"
+                    onClick={() => setSelectedOtherFunction(fn)}
+                    className={`msg-focus msg-transition h-6 px-2 rounded-[4px] text-[12px] leading-4 ${
+                      selectedOtherFunction === fn
+                        ? "bg-[var(--sb-active)] text-[var(--msg-text)] font-medium"
+                        : "text-[var(--msg-text-muted)] hover:bg-[var(--msg-surface)] hover:text-[var(--msg-text)]"
+                    }`}
+                  >
+                    {getShortFunctionLabel(fn)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Thread List */}
+          <div className="flex-1 overflow-y-auto px-3 py-3">
+            {loadingChannels ? (
+              <div className="py-12 text-center space-y-2">
+                <div className="w-5 h-5 border-2 border-[var(--msg-border-strong)] border-t-[var(--sb-accent)] rounded-full animate-spin mx-auto" />
+                <span className="text-[13px] text-[var(--msg-text-muted)] block">
+                  Loading threads
+                </span>
+              </div>
+            ) : filteredChannels.length === 0 ? (
+              <div className="py-12 text-center space-y-2 text-[var(--msg-text-muted)]">
+                <MessageSquare size={16} strokeWidth={1.5} className="mx-auto" />
+                <p className="text-[13px]">No matching threads</p>
+              </div>
+            ) : groupedSections ? (
+              <div>
+                {groupedSections.map((section) => (
+                  <div key={section.id} className="mt-5 first:mt-0">
+                    <div className="px-3 mb-2 flex items-center justify-between">
+                      <span className="text-[12px] leading-4 font-normal text-[var(--msg-text-muted)]">
                         {section.title}
                       </span>
-                      <span className="text-[10px] text-slate-400 dark:text-zinc-600">
+                      <span className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)]">
                         {section.items.length}
                       </span>
                     </div>
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       {section.items.map((ch) => (
                         <ConversationRow
                           key={ch.id}
@@ -1363,9 +1292,11 @@ export default function Messages({ isAdmin, session, theme, role }) {
                       ))}
                     </div>
                   </div>
-                ))
-              ) : (
-                filteredChannels.map((ch) => (
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {filteredChannels.map((ch) => (
                   <ConversationRow
                     key={ch.id}
                     ch={ch}
@@ -1376,152 +1307,156 @@ export default function Messages({ isAdmin, session, theme, role }) {
                       setMobileView("chat");
                     }}
                   />
-                ))
-              )}
-            </div>
-          </aside>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
 
-          {/* ═══════════════════════════════════════════════
-              RIGHT COLUMN: Main Chat & Message Stream Area
-             ═══════════════════════════════════════════════ */}
-          <section
-            className={`messages-chat flex-1 flex flex-col bg-slate-50/50 dark:bg-[#08090a] min-w-0 min-h-0 ${
-              mobileView === "list" ? "hidden lg:flex" : "flex"
-            }`}
-          >
-            {/* ── Chat Header (Privacy-First: Avatar, Name, Short Position & Level ONLY) ── */}
-            <div className="h-14 sm:h-16 px-3 sm:px-6 border-b border-slate-200/80 dark:border-[#23252a] flex items-center justify-between shrink-0 bg-white/95 dark:bg-[#0f1011]/95 backdrop-blur-md z-10">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                {/* Mobile Back Button */}
-                <button
-                  onClick={() => setMobileView("list")}
-                  className="messages-back-btn lg:hidden p-1.5 -ml-1 text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#161718] transition-colors flex items-center gap-1"
-                  aria-label="Back to conversations"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                  <span className="text-[12px] font-medium hidden sm:inline">Back</span>
-                </button>
+        {/* ═══════════════════════════════════════════════
+            RIGHT COLUMN: Main Chat & Message Stream Area
+           ═══════════════════════════════════════════════ */}
+        <section
+          className={`messages-chat flex-1 flex flex-col bg-[var(--msg-canvas)] min-w-0 min-h-0 ${
+            mobileView === "list" ? "hidden lg:flex" : "flex"
+          }`}
+        >
+          {/* 56px Chat Header aligned with Sidebar Header */}
+          <div className="h-14 px-4 sm:px-6 border-b border-[var(--msg-border)] bg-[var(--msg-pane)] flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileView("list")}
+                aria-label="Back to threads"
+                className="messages-back-btn msg-focus msg-transition lg:hidden w-8 h-8 -ml-1 rounded-[6px] text-[var(--msg-text-secondary)] hover:text-[var(--msg-text)] hover:bg-[var(--msg-surface)] items-center justify-center shrink-0"
+              >
+                <ArrowLeft size={16} strokeWidth={1.5} />
+              </button>
 
-                <ChannelAvatar channel={activeChannelObj} size="md" />
+              <ChannelAvatar channel={activeChannelObj} size="sm" />
 
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <h2 className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-900 dark:text-white truncate">
-                      {activeChannelObj?.name || "Select a conversation"}
-                    </h2>
-                    {activeChannelObj?.isBroadcast ? (
-                      <span className="text-[9px] sm:text-[9.5px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 uppercase tracking-wide shrink-0">
-                        Public
-                      </span>
-                    ) : (
-                      <PositionPill badge={activeChannelObj?.positionBadge} size="sm" />
-                    )}
-                  </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[14px] font-medium leading-5 text-[var(--msg-text)] truncate">
+                    {activeChannelObj?.name || "Select a thread"}
+                  </h2>
+                  {activeChannelObj?.isBroadcast ? (
+                    <span className="inline-flex items-center h-5 px-1.5 rounded-[4px] bg-[var(--msg-raised)] border border-[var(--msg-border)] text-[12px] leading-4 text-[var(--msg-text-muted)] shrink-0">
+                      Public
+                    </span>
+                  ) : (
+                    <PositionTag badge={activeChannelObj?.positionBadge} />
+                  )}
+                </div>
 
-                  <div className="flex items-center gap-1.5 text-[11px] sm:text-[12px] text-slate-500 dark:text-zinc-400 truncate">
-                    {activeChannelObj?.isBroadcast ? (
-                      <span className="truncate">Public broadcast to all society members</span>
-                    ) : activeChannelObj?.levelLabel ? (
-                      <span className="truncate">{activeChannelObj.levelLabel}</span>
-                    ) : (
-                      <span className="truncate">Direct conversation</span>
-                    )}
-                  </div>
+                <div className="text-[12px] leading-4 text-[var(--msg-text-muted)] truncate">
+                  {activeChannelObj?.isBroadcast
+                    ? "Broadcast to all society members"
+                    : activeChannelObj?.levelLabel || "Direct message"}
                 </div>
               </div>
+            </div>
 
-              {/* Utility Actions */}
-              <div className="flex items-center gap-1.5 sm:gap-2 text-slate-500 dark:text-zinc-400 shrink-0">
-                <button
-                  onClick={() => setIsChatSearchOpen((v) => !v)}
-                  title="Search in this conversation"
-                  className={`p-1.5 sm:p-2 rounded-xl border transition-all ${
-                    isChatSearchOpen
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-zinc-950 border-transparent shadow-xs"
-                      : "bg-slate-50 dark:bg-[#161718] text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-[#23252a] hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Search className="w-3.5 h-3.5" />
-                </button>
+            {/* Thread Utility Controls */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsChatSearchOpen((v) => !v)}
+                title="Search conversation"
+                aria-label="Search conversation"
+                className={`msg-focus msg-transition w-8 h-8 rounded-[6px] border flex items-center justify-center active:scale-[0.98] ${
+                  isChatSearchOpen
+                    ? "bg-[var(--sb-active)] text-[var(--msg-text)] border-[var(--msg-border-strong)]"
+                    : "bg-transparent text-[var(--msg-text-muted)] border-transparent hover:border-[var(--msg-border)] hover:bg-[var(--msg-surface)] hover:text-[var(--msg-text)]"
+                }`}
+              >
+                <Search size={16} strokeWidth={1.5} />
+              </button>
 
-                {!activeChannelObj?.isBroadcast && (
-                  <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#161718] border border-slate-200 dark:border-[#23252a]">
+              {!activeChannelObj?.isBroadcast && (
+                <div className="inline-flex items-center p-1 rounded-[8px] bg-[var(--msg-surface)] border border-[var(--msg-border)]">
                     <button
+                      type="button"
                       onClick={() => setMsgStatusFilter("all")}
-                      className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10.5px] sm:text-[11px] font-medium transition-all ${
+                      className={`msg-focus msg-transition h-6 px-2 rounded-[4px] text-[12px] leading-4 ${
                         msgStatusFilter === "all"
-                          ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-2xs"
-                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-[var(--sb-active)] text-[var(--msg-text)] font-medium"
+                          : "text-[var(--msg-text-muted)] hover:text-[var(--msg-text)]"
                       }`}
                     >
                       All
                     </button>
                     <button
+                      type="button"
                       onClick={() => setMsgStatusFilter("pending")}
-                      className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10.5px] sm:text-[11px] font-medium transition-all ${
+                      className={`msg-focus msg-transition h-6 px-2 rounded-[4px] text-[12px] leading-4 ${
                         msgStatusFilter === "pending"
-                          ? "bg-white dark:bg-zinc-800 text-amber-600 dark:text-amber-400 shadow-2xs"
-                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-[var(--sb-active)] text-[var(--sb-warning)] font-medium"
+                          : "text-[var(--msg-text-muted)] hover:text-[var(--msg-text)]"
                       }`}
                     >
                       Pending
                     </button>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* In-Chat Search Bar Dropdown */}
-            {isChatSearchOpen && (
-              <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-white dark:bg-[#161718] border-b border-slate-200 dark:border-[#23252a] flex items-center gap-2 shrink-0">
-                <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500" />
-                <input
-                  type="text"
-                  value={chatSearch}
-                  onChange={(e) => setChatSearch(e.target.value)}
-                  placeholder="Filter messages in this conversation..."
-                  className="flex-1 bg-transparent text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none"
-                />
-                {chatSearch && (
-                  <button
-                    onClick={() => setChatSearch("")}
-                    className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
+          {/* In-Chat Search Bar */}
+          {isChatSearchOpen && (
+            <div className="h-11 px-4 sm:px-6 bg-[var(--msg-surface)] border-b border-[var(--msg-border)] flex items-center gap-2 shrink-0">
+              <Search size={16} strokeWidth={1.5} className="text-[var(--msg-text-muted)] shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                placeholder="Search conversation"
+                className="flex-1 bg-transparent text-[14px] text-[var(--msg-text)] placeholder:text-[var(--msg-text-muted)] focus:outline-none"
+              />
+              {chatSearch && (
+                <button
+                  type="button"
+                  onClick={() => setChatSearch("")}
+                  aria-label="Clear conversation search"
+                  className="msg-focus msg-transition w-6 h-6 rounded-[4px] flex items-center justify-center text-[var(--msg-text-muted)] hover:text-[var(--msg-text)]"
+                >
+                  <X size={16} strokeWidth={1.5} />
+                </button>
+              )}
+            </div>
+          )}
 
-            {/* ── Message History Stream Container ── */}
-            <div ref={msgListRef} className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 flex flex-col gap-3.5">
+          {/* ── Message History Stream ── */}
+          <div ref={msgListRef} className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6">
+            <div className="max-w-[780px] mx-auto min-h-full flex flex-col gap-4">
               {hasMoreMsgs && (
                 <div className="text-center pb-2">
                   <button
+                    type="button"
                     onClick={handleLoadMoreMsgs}
                     disabled={loadingMoreMsgs}
-                    className="text-[11.5px] font-medium px-4 py-1.5 rounded-xl border border-slate-200 dark:border-[#23252a] bg-white dark:bg-[#0f1011] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-zinc-700 transition-all disabled:opacity-50 shadow-2xs"
+                    className="msg-focus msg-transition h-8 px-3 rounded-[8px] border border-[var(--msg-border)] bg-[var(--msg-surface)] text-[13px] text-[var(--msg-text-secondary)] hover:text-[var(--msg-text)] hover:border-[var(--msg-border-strong)] disabled:opacity-50 inline-flex items-center gap-2 active:scale-[0.98]"
                   >
-                    {loadingMoreMsgs ? "Loading older messages..." : "↑ Load older messages"}
+                    <ArrowUp size={16} strokeWidth={1.5} />
+                    <span>{loadingMoreMsgs ? "Loading older messages" : "Load older messages"}</span>
                   </button>
                 </div>
               )}
 
               {visibleMessages.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-slate-400 dark:text-zinc-500 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#0f1011] border border-slate-200 dark:border-[#23252a] flex items-center justify-center text-slate-400 dark:text-zinc-500 shadow-2xs">
-                    <MessageSquareQuote className="w-6 h-6" />
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-16 space-y-2">
+                  <div className="w-10 h-10 rounded-[8px] bg-[var(--msg-surface)] border border-[var(--msg-border)] flex items-center justify-center text-[var(--msg-text-muted)]">
+                    <MessageSquare size={16} strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <p className="text-[14px] font-semibold text-slate-700 dark:text-zinc-300">
-                      {chatSearch ? "No messages matching search." : "No messages yet in this thread."}
-                    </p>
-                    <p className="text-[12.5px] text-slate-400 dark:text-zinc-500 mt-1 max-w-sm">
-                      {selectedChannel === "broadcast"
-                        ? "Society-wide announcements will appear here."
-                        : `Send a message to start chatting with ${activeChannelObj?.name || "this member"}.`}
-                    </p>
-                  </div>
+                  <p className="text-[14px] font-medium text-[var(--msg-text)]">
+                    {chatSearch ? "No matching messages" : "No messages yet"}
+                  </p>
+                  <p className="text-[13px] text-[var(--msg-text-muted)] max-w-sm">
+                    {selectedChannel === "broadcast"
+                      ? "Society announcements appear here"
+                      : `Start a conversation with ${activeChannelObj?.name || "this member"}`}
+                  </p>
                 </div>
               ) : (
                 visibleMessages.map((msg, index) => {
@@ -1536,161 +1471,175 @@ export default function Messages({ isAdmin, session, theme, role }) {
                     index > 0 ? new Date(visibleMessages[index - 1].created_at).toDateString() : null;
                   const showDateDivider = currentDateStr !== prevDateStr;
 
+                  const formattedTime = new Date(msg.created_at).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  });
+
+                  const isBroadcastMsg = selectedChannel === "broadcast";
+
                   return (
-                    <div key={msg.id} className="flex flex-col gap-2">
+                    <div key={msg.id} className="flex flex-col gap-3">
                       {showDateDivider && (
-                        <div className="relative flex items-center justify-center my-3">
+                        <div className="relative flex items-center justify-center my-2">
                           <div className="absolute inset-0 flex items-center">
-                            <div className="w-full border-t border-slate-200/80 dark:border-[#23252a]" />
+                            <div className="w-full border-t border-[var(--msg-border)]" />
                           </div>
-                          <span className="relative text-[11px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800/90 px-3 py-0.5 rounded-full border border-slate-200 dark:border-[#23252a]">
+                          <span className="relative font-mono text-[12px] leading-4 text-[var(--msg-text-muted)] bg-[var(--msg-canvas)] px-3">
                             {formatDateDivider(msg.created_at)}
                           </span>
                         </div>
                       )}
 
-                      <div
-                        className={`flex items-end gap-2 max-w-[92%] sm:max-w-[78%] ${
-                          isMine ? "self-end flex-row-reverse" : "self-start"
-                        }`}
-                      >
-                        {!isMine && (
-                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden shrink-0 mb-1 border border-slate-200/80 dark:border-zinc-700/60 shadow-2xs bg-slate-100 dark:bg-zinc-800">
-                            {msg.sender?.profile_image_url ? (
-                              <img
-                                src={msg.sender.profile_image_url}
-                                alt={senderDisplayName}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = "none";
-                                  if (e.currentTarget.nextSibling) {
-                                    e.currentTarget.nextSibling.style.display = "flex";
-                                  }
+                      {isBroadcastMsg ? (
+                        /* Moment: Structured Official Broadcast Notice Card */
+                        <article
+                          onClick={() => setPopupMsg(msg)}
+                          className="msg-transition max-w-[640px] w-full bg-[var(--msg-surface)] border border-[var(--msg-border)] border-l-2 border-l-[var(--sb-warning)] hover:border-[var(--msg-border-strong)] rounded-[12px] p-4 space-y-3 cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ChannelAvatar
+                                channel={{
+                                  name: senderDisplayName,
+                                  avatar: msg.sender?.profile_image_url,
+                                  isBroadcast: false,
                                 }}
+                                size="sm"
                               />
-                            ) : null}
-                            <div
-                              className={`w-full h-full font-semibold flex items-center justify-center text-[10px] sm:text-[11px] ${
-                                msg.sender?.profile_image_url ? "hidden" : "flex"
-                              } ${
-                                AVATAR_COLOR_PALETTES[
-                                  (senderDisplayName.charCodeAt(0) + senderDisplayName.length) %
-                                    AVATAR_COLOR_PALETTES.length
-                                ]
-                              }`}
-                            >
-                              {getInitials(senderDisplayName)}
-                            </div>
-                          </div>
-                        )}
-
-                        <div className={`flex flex-col gap-1 ${isMine ? "items-end" : "items-start"}`}>
-                          {!isMine && selectedChannel === "broadcast" && (
-                            <div className="flex items-center gap-1.5 px-1">
-                              <span className="text-[11px] sm:text-[11.5px] font-semibold text-slate-600 dark:text-zinc-400">
-                                {senderDisplayName}
+                              <span className="text-[14px] font-medium text-[var(--msg-text)] truncate">
+                                {isMine ? "You" : senderDisplayName}
                               </span>
-                              <PositionPill badge={senderBadge} size="xs" />
+                              <PositionTag badge={senderBadge} />
                             </div>
-                          )}
-
-                          <div
-                            onClick={() => setPopupMsg(msg)}
-                            className={`px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-[13px] sm:text-[13.5px] leading-relaxed cursor-pointer transition-all duration-150 ${
-                              isMine
-                                ? "bg-slate-900 text-white dark:bg-[#2563eb] dark:text-white rounded-br-xs shadow-xs hover:bg-slate-800 dark:hover:bg-[#1d4ed8]"
-                                : selectedChannel === "broadcast"
-                                ? "bg-white dark:bg-[#0f1011] text-slate-900 dark:text-zinc-100 border border-amber-500/30 rounded-bl-xs shadow-xs hover:border-amber-500/50"
-                                : "bg-white dark:bg-[#0f1011] text-slate-800 dark:text-zinc-100 border border-slate-200/90 dark:border-[#23252a] rounded-bl-xs shadow-xs hover:border-slate-300 dark:hover:border-zinc-700"
-                            }`}
-                          >
+                            <span className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)] shrink-0">
+                              {formattedTime}
+                            </span>
+                          </div>
+                          <div className="text-[14px] leading-[22px] text-[var(--msg-text)]">
                             {renderMessageContent(msg.content)}
                           </div>
-
-                          <div
-                            className={`flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-slate-400 dark:text-zinc-500 px-1 ${
-                              isMine ? "flex-row-reverse" : ""
-                            }`}
-                          >
-                            <span>
-                              {new Date(msg.created_at).toLocaleTimeString([], {
-                                hour: "numeric",
-                                minute: "2-digit",
-                              })}
-                            </span>
-
-                            {isMine && <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />}
-
-                            {selectedChannel !== "broadcast" && (
-                              <StatusBadge status={msg.status || "pending"} size="xs" />
-                            )}
-                          </div>
-
-                          {selectedChannel !== "broadcast" && (isReceiver || isAdmin) && (
-                            <div className="pt-0.5">
-                              <StatusButtons
-                                status={msg.status || "pending"}
-                                onChangeStatus={(s) => handleChangeStatus(msg.id, s)}
-                                compact={true}
+                        </article>
+                      ) : (
+                        /* Direct Message Row with Signature Inline Inquiry Status */
+                        <div
+                          className={`group flex items-end gap-2 max-w-[90%] sm:max-w-[76%] ${
+                            isMine ? "self-end flex-row-reverse" : "self-start"
+                          }`}
+                        >
+                          {!isMine && (
+                            <div className="mb-5 shrink-0">
+                              <ChannelAvatar
+                                channel={{
+                                  name: senderDisplayName,
+                                  avatar: msg.sender?.profile_image_url,
+                                  isBroadcast: false,
+                                }}
+                                size="sm"
                               />
                             </div>
                           )}
+
+                          <div className={`flex flex-col gap-1 ${isMine ? "items-end" : "items-start"}`}>
+                            <div
+                              onClick={() => setPopupMsg(msg)}
+                              className={`msg-transition px-4 py-2 rounded-[10px] text-[14px] leading-[22px] cursor-pointer ${
+                                isMine
+                                  ? "bg-[var(--msg-bubble-mine)] text-[var(--msg-bubble-mine-text)] hover:bg-[var(--msg-bubble-mine-hover)]"
+                                  : "bg-[var(--msg-surface)] text-[var(--msg-text)] border border-[var(--msg-border)] hover:border-[var(--msg-border-strong)]"
+                              }`}
+                            >
+                              {renderMessageContent(msg.content)}
+                            </div>
+
+                            <div
+                              className={`flex items-center gap-2 flex-wrap px-1 ${
+                                isMine ? "flex-row-reverse" : ""
+                              }`}
+                            >
+                              <span className="font-mono text-[12px] leading-4 tabular-nums text-[var(--msg-text-muted)]">
+                                {formattedTime}
+                              </span>
+
+                              {isMine && (
+                                <CheckCheck
+                                  size={16}
+                                  strokeWidth={1.5}
+                                  className="text-[var(--msg-text-muted)]"
+                                />
+                              )}
+
+                              <StatusIndicator status={msg.status || "pending"} />
+
+                              {(isReceiver || isAdmin) && (
+                                <div className="msg-transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                                  <StatusButtons
+                                    status={msg.status || "pending"}
+                                    onChangeStatus={(s) => handleChangeStatus(msg.id, s)}
+                                    compact={true}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })
               )}
               <div ref={messagesEndRef} />
             </div>
+          </div>
 
-            {/* ── Bottom Input & Composer ── */}
-            <div className="p-2.5 sm:p-4 bg-white dark:bg-[#0f1011] border-t border-slate-200/80 dark:border-[#23252a] shrink-0 sticky bottom-0 z-10">
-              {!isStaff && selectedChannel === "broadcast" ? (
-                <div className="text-center p-2.5 sm:p-3 text-[12px] sm:text-[12.5px] text-slate-600 dark:text-zinc-400 bg-slate-50 dark:bg-[#161718] rounded-xl border border-slate-200 dark:border-[#23252a]">
-                  📢 Society announcements channel is read-only for members.
+          {/* ── Bottom Composer ── */}
+          <div className="px-4 sm:px-6 py-4 bg-[var(--msg-pane)] border-t border-[var(--msg-border)] shrink-0">
+            {!isStaff && selectedChannel === "broadcast" ? (
+              <div className="max-w-[780px] mx-auto h-10 px-4 rounded-[8px] bg-[var(--msg-surface)] border border-[var(--msg-border)] flex items-center justify-center gap-2 text-[13px] text-[var(--msg-text-muted)]">
+                <Radio size={16} strokeWidth={1.5} />
+                <span>Announcements are read-only for members</span>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSendMessage}
+                className="msg-transition max-w-[780px] mx-auto bg-[var(--msg-surface)] border border-[var(--msg-border)] focus-within:border-[var(--msg-border-strong)] rounded-[12px] p-2 space-y-2"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder={
+                      selectedChannel === "broadcast"
+                        ? "Write an announcement"
+                        : `Message ${activeChannelObj?.name || "member"}`
+                    }
+                    className="w-full h-9 bg-transparent text-[14px] text-[var(--msg-text)] placeholder:text-[var(--msg-text-muted)] focus:outline-none px-2"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={!newMessage.trim()}
+                    className="msg-focus msg-transition h-9 px-4 rounded-[8px] bg-[var(--msg-primary-btn-bg)] hover:bg-[var(--msg-primary-btn-hover)] text-[var(--msg-primary-btn-text)] font-medium text-[13px] disabled:opacity-40 inline-flex items-center gap-2 shrink-0 active:scale-[0.98]"
+                  >
+                    <Send size={16} strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Send</span>
+                  </button>
                 </div>
-              ) : (
-                <form
-                  onSubmit={handleSendMessage}
-                  className="bg-slate-50 dark:bg-[#161718] border border-slate-200/90 dark:border-[#23252a] rounded-xl sm:rounded-2xl p-2 sm:p-2.5 focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-400 dark:focus-within:border-blue-500/50 transition-all space-y-1.5 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder={
-                        selectedChannel === "broadcast"
-                          ? "Broadcast a public announcement..."
-                          : `Message ${activeChannelObj?.name || "member"}...`
-                      }
-                      className="w-full bg-transparent text-[13px] sm:text-[13.5px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none px-2 py-1"
-                    />
 
-                    <button
-                      type="submit"
-                      disabled={!newMessage.trim()}
-                      className="h-8 sm:h-9 px-3.5 sm:px-4 bg-slate-900 hover:bg-slate-800 text-white dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] font-medium text-[12.5px] sm:text-[13px] rounded-lg sm:rounded-xl transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 shadow-xs"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Send</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-zinc-500 px-2 border-t border-slate-200/60 dark:border-[#23252a]/60 pt-1 font-normal">
-                    <span>Press ↵ Enter to send</span>
-                    <span>
-                      {selectedChannel === "broadcast"
-                        ? "Public Broadcast"
-                        : "Direct Message"}
-                    </span>
-                  </div>
-                </form>
-              )}
-            </div>
-          </section>
-        </div>
+                <div className="flex items-center justify-between text-[12px] leading-4 text-[var(--msg-text-muted)] px-2 pt-2 border-t border-[var(--msg-border)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <kbd className="msg-kbd">Enter</kbd>
+                    <span>to send</span>
+                  </span>
+                  <span className="font-mono text-[12px] leading-4">
+                    {selectedChannel === "broadcast" ? "Broadcast" : "Direct"}
+                  </span>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

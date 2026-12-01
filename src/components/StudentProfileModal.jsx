@@ -196,16 +196,16 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
     >
       <div className="dossier-modal-enter font-['IBM_Plex_Sans',ui-sans-serif,system-ui,sans-serif] bg-[#ffffff] dark:bg-[#141415] border border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] rounded-[16px] shadow-[0_12px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] w-full max-w-[680px] max-h-[90vh] flex flex-col overflow-hidden text-[#171717] dark:text-[#ededed] my-auto">
         {/* ── Top Bar ── */}
-        <div className="px-6 py-4 border-b border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] bg-[#fafafa] dark:bg-[#19191b] flex items-center justify-between gap-4">
+        <div className="px-6 py-3 border-b border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] bg-[#fafafa] dark:bg-[#19191b] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="text-[13px] leading-[20px] font-medium text-[#525252] dark:text-[#a1a1a6]">
+            <span className="text-[13px] leading-[20px] font-medium text-[#525252] dark:text-[#a1a1a6] whitespace-nowrap">
               Student dossier
             </span>
             {profileTarget?.st_id && (
               <>
                 <span
                   aria-hidden="true"
-                  className="w-[1px] h-3 bg-[#171717]/[0.14] dark:bg-[#ededed]/[0.14]"
+                  className="w-[1px] h-3 bg-[#171717]/[0.14] dark:bg-[#ededed]/[0.14] flex-shrink-0"
                 />
                 <span className="adss-mono text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b] truncate">
                   {profileTarget.st_id}
@@ -214,15 +214,44 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className={`w-8 h-8 rounded-[8px] text-[#6e6e73] dark:text-[#85858b] hover:text-[#171717] dark:hover:text-[#ededed] hover:bg-[#171717]/[0.05] dark:hover:bg-[#ededed]/[0.06] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-center ${focusRing}`}
-            aria-label="Close student dossier"
-            title="Close (Esc)"
-          >
-            <X className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {profileTarget && (
+              <button
+                type="button"
+                onClick={copyDossierSummary}
+                className={`h-8 px-3 rounded-[8px] bg-[#ffffff] dark:bg-[#232325] hover:bg-[#f4f4f5] dark:hover:bg-[#2c2c30] border border-[#171717]/[0.10] dark:border-[#ededed]/[0.12] text-[#171717] dark:text-[#ededed] text-[12px] leading-[16px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] inline-flex items-center gap-2 whitespace-nowrap ${focusRing}`}
+                title="Copy dossier summary"
+              >
+                {copiedSummary ? (
+                  <>
+                    <Check
+                      className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a]"
+                      strokeWidth={1.5}
+                    />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy
+                      className="w-4 h-4 text-[#6e6e73] dark:text-[#85858b]"
+                      strokeWidth={1.5}
+                    />
+                    <span>Copy summary</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className={`w-8 h-8 rounded-[8px] bg-[#171717] dark:bg-[#ededed] hover:bg-[#2c2c30] dark:hover:bg-[#ffffff] text-[#ffffff] dark:text-[#141415] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] inline-flex items-center justify-center ${focusRing}`}
+              aria-label="Close student dossier"
+              title="Close (Esc)"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
 
         {/* ── Body Content ── */}
@@ -487,7 +516,7 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
                 <div className="pt-5">
                   {/* 1. Overview Tab — Registrar Definition Ledger */}
                   {activeTab === "overview" && (
-                    <dl className="grid grid-cols-1 sm:grid-cols-2 border border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] rounded-[12px] bg-[#fafafa]/60 dark:bg-[#19191b]/60 divide-y divide-[#171717]/[0.08] dark:divide-[#ededed]/[0.08] sm:divide-y-0">
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 border border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] rounded-[12px] bg-[#fafafa] dark:bg-[#19191b] divide-y divide-[#171717]/[0.08] dark:divide-[#ededed]/[0.08] sm:divide-y-0">
                       <div className="p-4 space-y-1 sm:border-b sm:border-r border-[#171717]/[0.08] dark:border-[#ededed]/[0.08]">
                         <dt className="text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b]">
                           Full legal name
@@ -532,34 +561,18 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
                         </dd>
                       </div>
 
-                      <div className="p-4 space-y-1 sm:border-b sm:border-r border-[#171717]/[0.08] dark:border-[#ededed]/[0.08]">
+                      <div className="p-4 space-y-1 sm:col-span-2">
                         <dt className="text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b]">
                           Academic standing
                         </dt>
-                        <dd className="text-[14px] leading-[20px] font-medium text-[#171717] dark:text-[#ededed]">
-                          {profileTarget.level
-                            ? profileTarget.level > 4
-                              ? "Alumni"
-                              : `Undergraduate year ${profileTarget.level}`
-                            : "Undergraduate"}
-                        </dd>
-                      </div>
-
-                      <div className="p-4 space-y-1 sm:border-b border-[#171717]/[0.08] dark:border-[#ededed]/[0.08]">
-                        <dt className="text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b]">
-                          Registered
-                        </dt>
-                        <dd className="adss-mono text-[13px] leading-[20px] text-[#525252] dark:text-[#a1a1a6]">
-                          {profileTarget.created_at ? formatDate(profileTarget.created_at) : "Not recorded"}
-                        </dd>
-                      </div>
-
-                      <div className="p-4 space-y-1 sm:col-span-2">
-                        <dt className="text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b]">
-                          Membership status
-                        </dt>
                         <dd className="text-[14px] leading-[20px] font-medium text-[#171717] dark:text-[#ededed] flex items-center justify-between gap-4">
-                          <span className="capitalize">{profileTarget.role || "Member"}</span>
+                          <span>
+                            {profileTarget.level
+                              ? profileTarget.level > 4
+                                ? "Alumni"
+                                : `Undergraduate year ${profileTarget.level}`
+                              : "Undergraduate"}
+                          </span>
                           <span className="inline-flex items-center gap-2 text-[12px] leading-[16px] font-normal text-[#525252] dark:text-[#a1a1a6]">
                             <span
                               aria-hidden="true"
@@ -806,53 +819,6 @@ LinkedIn: ${profileTarget.linkedin_url || "None"}`;
               </div>
             </>
           )}
-        </div>
-
-        {/* ── Footer ── */}
-        <div className="px-6 py-4 border-t border-[#171717]/[0.08] dark:border-[#ededed]/[0.08] bg-[#fafafa] dark:bg-[#19191b] flex items-center justify-between gap-4">
-          <div className="text-[12px] leading-[16px] text-[#6e6e73] dark:text-[#85858b] hidden sm:flex items-center gap-2">
-            <span>Press</span>
-            <kbd className="adss-mono text-[11px] leading-[16px] px-1.5 py-0.5 rounded-[4px] bg-[#ffffff] dark:bg-[#232325] border border-[#171717]/[0.12] dark:border-[#ededed]/[0.12] text-[#525252] dark:text-[#a1a1a6]">
-              Esc
-            </kbd>
-            <span>to close</span>
-          </div>
-
-          <div className="flex items-center gap-2 ml-auto">
-            {profileTarget && (
-              <button
-                type="button"
-                onClick={copyDossierSummary}
-                className={`h-9 px-4 rounded-[8px] bg-[#ffffff] dark:bg-[#232325] hover:bg-[#f4f4f5] dark:hover:bg-[#2c2c30] border border-[#171717]/[0.10] dark:border-[#ededed]/[0.10] text-[#171717] dark:text-[#ededed] text-[13px] leading-[20px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] inline-flex items-center gap-2 ${focusRing}`}
-              >
-                {copiedSummary ? (
-                  <>
-                    <Check
-                      className="w-4 h-4 text-[#16a34a] dark:text-[#4cc38a]"
-                      strokeWidth={1.5}
-                    />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy
-                      className="w-4 h-4 text-[#6e6e73] dark:text-[#85858b]"
-                      strokeWidth={1.5}
-                    />
-                    <span>Copy summary</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              className={`h-9 px-4 rounded-[8px] bg-[#171717] dark:bg-[#ededed] hover:bg-[#2c2c30] dark:hover:bg-[#ffffff] text-[#ffffff] dark:text-[#141415] text-[13px] leading-[20px] font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] inline-flex items-center ${focusRing}`}
-            >
-              Done
-            </button>
-          </div>
         </div>
       </div>
     </div>

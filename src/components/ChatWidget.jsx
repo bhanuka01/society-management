@@ -1,18 +1,17 @@
-import React, { useState, useEffect, useRef } from "react";
-import { X, Maximize2, Trash2, Sparkles } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { X, Maximize2, Trash2 } from "lucide-react";
 import { useAiChat } from "./AiChatContext";
 import AdssAiIcon from "./AdssAiIcon";
 import ChatConversation from "./ChatConversation";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   ChatWidget — Floating AI Assistant Trigger & Linear Midnight Popup Window
-   Adheres to DESIGN.md tokens: Void (#08090a), Carbon (#0f1011), hairline (#23252a)
+   ChatWidget — Floating ADSS Portal Intelligence Trigger & Panel
+   Graphite + Cobalt neutral system, 4px grid, quiet chrome.
 ───────────────────────────────────────────────────────────────────────────── */
 export default function ChatWidget({
   role = "guest",
   session = {},
   onNavigate,
-  currentPage,
   theme,
 }) {
   const userRole = session?.role || role || "guest";
@@ -24,7 +23,6 @@ export default function ChatWidget({
     sendMessage,
     clearChat,
     isWidgetOpen,
-    setIsWidgetOpen,
     toggleWidget,
     closeWidget,
   } = useAiChat();
@@ -33,26 +31,20 @@ export default function ChatWidget({
   const inputRef = useRef(null);
   const toggleRef = useRef(null);
 
-  // Focus input when opened
   useEffect(() => {
     if (isWidgetOpen) {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isWidgetOpen]);
 
-  // Global Keyboard shortcuts:
-  // - Escape closes
-  // - Ctrl + / or Cmd + / toggles the widget
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Toggle on Ctrl+/ or Cmd+/
       if ((e.ctrlKey || e.metaKey) && e.key === "/") {
         e.preventDefault();
         toggleWidget();
         return;
       }
 
-      // Close on Escape
       if (e.key === "Escape" && isWidgetOpen) {
         closeWidget();
         toggleRef.current?.focus();
@@ -63,7 +55,6 @@ export default function ChatWidget({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isWidgetOpen, toggleWidget, closeWidget]);
 
-  // Expand to dedicated full-page assistant
   const handleExpandToFullPage = () => {
     closeWidget();
     if (onNavigate) {
@@ -76,55 +67,51 @@ export default function ChatWidget({
 
   const handleClearHistory = () => {
     if (messages.length === 0) return;
-    if (window.confirm("Clear active ADSS intelligence conversation?")) {
+    if (window.confirm("Clear the current conversation?")) {
       clearChat();
     }
   };
 
   const roleLabel =
     userRole === "admin"
-      ? "STAFF COMMAND"
+      ? "Admin"
       : userRole === "editor"
-      ? "EDITOR PORTAL"
+      ? "Editor"
       : userRole === "member"
-      ? "MEMBER PORTAL"
-      : "GUEST ACCESS";
+      ? "Member"
+      : "Guest";
 
   return (
-    <>
-      {/* Floating Trigger Button — Linear Midnight Carbon */}
+    <div className="adss-ai-widget-root" data-theme={theme}>
+      {/* Floating Trigger Button */}
       <div className="adss-ai-trigger-container">
         <button
           ref={toggleRef}
           id="adss-ai-widget-toggle"
+          type="button"
           className={`adss-ai-trigger-btn ${isWidgetOpen ? "adss-ai-trigger-btn--open" : ""}`}
           onClick={toggleWidget}
-          aria-label={isWidgetOpen ? "Close ADSS AI assistant" : "Open ADSS AI assistant"}
+          aria-label={isWidgetOpen ? "Close ADSS Portal Intelligence" : "Open ADSS Portal Intelligence"}
           aria-expanded={isWidgetOpen}
           aria-controls="adss-ai-widget-panel"
-          title="ADSS Portal AI Assistant (Ctrl+/)"
+          title="ADSS Portal Intelligence (Ctrl+/)"
         >
           {isWidgetOpen ? (
-            <X className="w-5 h-5 text-current transition-transform duration-200" />
+            <X size={18} strokeWidth={1.5} />
           ) : (
-            <div className="relative flex items-center justify-center">
-              <AdssAiIcon size={22} variant="brand" animate={loading} />
-              {/* Online pulse telemetry dot */}
-              <span className="adss-ai-status-indicator" />
-            </div>
+            <AdssAiIcon size={20} variant="brand" />
           )}
 
-          {/* Floating Pill Tooltip on Hover */}
           {!isWidgetOpen && (
-            <div className="adss-ai-trigger-tooltip">
-              <span className="font-sans text-[12px] font-medium adss-ai-tooltip-text">ADSS AI</span>
-              <span className="adss-ai-shortcut-badge">Ctrl /</span>
+            <div className="adss-ai-trigger-tooltip" aria-hidden="true">
+              <span className="adss-ai-tooltip-text">ADSS Intelligence</span>
+              <kbd className="adss-ai-shortcut-keycap">Ctrl /</kbd>
             </div>
           )}
         </button>
       </div>
 
-      {/* Floating Popup Window Panel */}
+      {/* Floating Panel */}
       <div
         id="adss-ai-widget-panel"
         ref={panelRef}
@@ -132,62 +119,56 @@ export default function ChatWidget({
         data-theme={theme}
         role="dialog"
         aria-modal="true"
-        aria-label="ADSS Portal AI Assistant"
+        aria-label="ADSS Portal Intelligence"
       >
-        {/* Mobile Drag Indicator */}
         <div className="adss-ai-mobile-handle" />
 
-        {/* Panel Header */}
         <div className="adss-ai-header">
           <div className="adss-ai-header-left">
-            <div className="adss-ai-header-emblem">
-              <AdssAiIcon size={18} variant="brand" />
+            <div className="adss-ai-header-emblem" aria-hidden="true">
+              <AdssAiIcon size={16} variant="brand" />
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="adss-ai-title-row">
               <h3 className="adss-ai-title">ADSS Intelligence</h3>
-              <span className="adss-ai-role-badge">{roleLabel}</span>
+              <span className="adss-ai-role-meta">{roleLabel}</span>
             </div>
           </div>
 
           <div className="adss-ai-header-actions">
-            {/* Clear Chat Action */}
             {messages.length > 0 && (
               <button
                 type="button"
                 className="adss-ai-action-btn"
                 onClick={handleClearHistory}
-                title="Clear conversation"
+                title="New chat"
                 aria-label="Clear conversation history"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 size={16} strokeWidth={1.5} />
               </button>
             )}
 
-            {/* Expand to Full Page Action */}
             <button
               type="button"
               className="adss-ai-action-btn"
               onClick={handleExpandToFullPage}
-              title="Expand to full workspace view (/assistant)"
-              aria-label="Open in full screen page"
+              title="Open full workspace"
+              aria-label="Open full workspace"
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 size={16} strokeWidth={1.5} />
             </button>
 
-            {/* Close Button */}
             <button
               type="button"
               className="adss-ai-action-btn"
               onClick={closeWidget}
-              title="Close panel (Esc)"
+              title="Close (Esc)"
               aria-label="Close assistant"
             >
-              <X className="w-4 h-4" />
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Conversation Stream Area */}
         <div className="adss-ai-content">
           <ChatConversation
             messages={messages}
@@ -204,7 +185,6 @@ export default function ChatWidget({
         </div>
       </div>
 
-      {/* Backdrop (Mobile only) */}
       {isWidgetOpen && (
         <div
           className="adss-ai-backdrop"
@@ -213,9 +193,22 @@ export default function ChatWidget({
         />
       )}
 
-      {/* Scoped CSS Styles adhering to DESIGN.md */}
       <style>{`
-        /* Trigger Container */
+        .adss-ai-widget-root {
+          --aw-bg: #141415;
+          --aw-surface: #19191b;
+          --aw-raised: #232325;
+          --aw-border: rgba(237, 237, 237, 0.08);
+          --aw-border-strong: rgba(237, 237, 237, 0.14);
+          --aw-text: #ededed;
+          --aw-text-secondary: #a1a1a6;
+          --aw-text-muted: #85858b;
+          --aw-accent: #5b8def;
+          --aw-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+          --aw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+          font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        }
+
         .adss-ai-trigger-container {
           position: fixed;
           bottom: 24px;
@@ -224,74 +217,57 @@ export default function ChatWidget({
         }
 
         .adss-ai-trigger-btn {
-          width: 50px;
-          height: 50px;
-          border-radius: 9999px;
-          background: #0f1011;
-          color: #ffffff;
-          border: 1px solid #23252a;
+          width: 48px;
+          height: 48px;
+          border-radius: 12px;
+          background: var(--aw-surface);
+          color: var(--aw-text);
+          border: 1px solid var(--aw-border-strong);
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: rgba(0, 0, 0, 0.4) 0px 4px 16px 0px, rgb(35, 37, 42) 0px 0px 0px 1px inset;
-          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-                      border-color 0.18s ease,
-                      background 0.18s ease;
+          box-shadow: var(--aw-shadow);
+          transition: background-color 150ms var(--aw-ease), border-color 150ms var(--aw-ease), transform 120ms var(--aw-ease);
           position: relative;
         }
 
         .adss-ai-trigger-btn:hover {
-          transform: scale(1.06);
-          background: #161718;
-          border-color: #383b3f;
+          background: var(--aw-raised);
+          border-color: var(--aw-border-strong);
         }
 
-        .adss-ai-trigger-btn:focus-visible {
-          outline: 2px solid #e4f222;
-          outline-offset: 3px;
+        .adss-ai-trigger-btn:focus-visible,
+        .adss-ai-action-btn:focus-visible {
+          outline: 2px solid var(--aw-accent);
+          outline-offset: 2px;
         }
 
         .adss-ai-trigger-btn:active {
-          transform: scale(0.95);
+          transform: scale(0.97);
         }
 
         .adss-ai-trigger-btn--open {
-          background: #161718;
-          border-color: #383b3f;
+          background: var(--aw-raised);
         }
 
-        /* Status Dot */
-        .adss-ai-status-indicator {
-          position: absolute;
-          top: -2px;
-          right: -2px;
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #e4f222;
-          border: 2px solid #0f1011;
-          box-shadow: 0 0 6px rgba(228, 242, 34, 0.6);
-        }
-
-        /* Tooltip */
         .adss-ai-trigger-tooltip {
           position: absolute;
-          right: 60px;
+          right: 56px;
           top: 50%;
-          transform: translateY(-50%) translateX(6px);
-          background: #0f1011;
-          border: 1px solid #23252a;
-          box-shadow: rgba(0, 0, 0, 0.4) 0px 4px 12px;
-          border-radius: 6px;
-          padding: 5px 9px;
+          transform: translateY(-50%) translateX(4px);
+          background: var(--aw-surface);
+          border: 1px solid var(--aw-border-strong);
+          box-shadow: var(--aw-shadow);
+          border-radius: 8px;
+          padding: 8px 12px;
           display: flex;
           align-items: center;
-          gap: 7px;
+          gap: 8px;
           white-space: nowrap;
           opacity: 0;
           pointer-events: none;
-          transition: opacity 0.18s ease, transform 0.18s ease;
+          transition: opacity 160ms var(--aw-ease), transform 160ms var(--aw-ease);
         }
 
         .adss-ai-trigger-btn:hover .adss-ai-trigger-tooltip {
@@ -299,42 +275,47 @@ export default function ChatWidget({
           transform: translateY(-50%) translateX(0);
         }
 
-        .adss-ai-shortcut-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          color: #8a8f98;
-          background: #161718;
-          border: 1px solid #23252a;
-          border-radius: 3px;
-          padding: 1px 4px;
+        .adss-ai-tooltip-text {
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--aw-text);
         }
 
-        /* Floating Popup Window Panel */
+        .adss-ai-shortcut-keycap {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 11px;
+          color: var(--aw-text-muted);
+          background: var(--aw-raised);
+          border: 1px solid var(--aw-border);
+          border-radius: 4px;
+          padding: 2px 6px;
+        }
+
+        /* ─── Floating Panel ─── */
         .adss-ai-panel {
           position: fixed;
-          bottom: 86px;
+          bottom: 84px;
           right: 24px;
           z-index: 999;
-          width: 390px;
-          height: 540px;
-          max-height: calc(100vh - 110px);
-          background: #0f1011;
-          border: 1px solid #23252a;
-          border-radius: 12px;
-          box-shadow: rgba(8, 9, 10, 0.6) 0px 4px 32px 0px, rgb(35, 37, 42) 0px 0px 0px 1px inset;
+          width: 400px;
+          height: 560px;
+          max-height: calc(100vh - 112px);
+          background: var(--aw-bg);
+          border: 1px solid var(--aw-border-strong);
+          border-radius: 16px;
+          box-shadow: var(--aw-shadow);
           display: flex;
           flex-direction: column;
           overflow: hidden;
           opacity: 0;
-          transform: translateY(12px) scale(0.97);
+          transform: translateY(8px);
           pointer-events: none;
-          transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-                      transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: opacity 200ms var(--aw-ease), transform 200ms var(--aw-ease);
         }
 
         .adss-ai-panel--open {
           opacity: 1;
-          transform: translateY(0) scale(1);
+          transform: translateY(0);
           pointer-events: all;
         }
 
@@ -342,57 +323,58 @@ export default function ChatWidget({
           display: none;
         }
 
-        /* Header Bar */
         .adss-ai-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 12px 14px;
-          background: #0f1011;
-          border-bottom: 1px solid #23252a;
+          height: 56px;
+          padding: 0 16px;
+          background: var(--aw-surface);
+          border-bottom: 1px solid var(--aw-border);
           flex-shrink: 0;
         }
 
         .adss-ai-header-left {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 12px;
           min-width: 0;
         }
 
         .adss-ai-header-emblem {
-          width: 30px;
-          height: 30px;
-          border-radius: 6px;
-          background: #161718;
-          border: 1px solid #23252a;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: var(--aw-raised);
+          border: 1px solid var(--aw-border);
+          color: var(--aw-text);
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
 
+        .adss-ai-title-row {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+          min-width: 0;
+        }
+
         .adss-ai-title {
-          font-size: 13px;
-          font-weight: 510;
-          color: #ffffff;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--aw-text);
           margin: 0;
           line-height: 1.2;
-          letter-spacing: -0.01em;
+          letter-spacing: 0;
         }
 
-        .adss-ai-role-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 9.5px;
-          color: #8a8f98;
-          background: #161718;
-          border: 1px solid #23252a;
-          border-radius: 4px;
-          padding: 0 4px;
-          letter-spacing: 0.02em;
+        .adss-ai-role-meta {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 11px;
+          color: var(--aw-text-muted);
         }
-
-
 
         .adss-ai-header-actions {
           display: flex;
@@ -403,19 +385,20 @@ export default function ChatWidget({
         .adss-ai-action-btn {
           background: transparent;
           border: none;
-          color: #8a8f98;
-          padding: 5px;
+          color: var(--aw-text-muted);
+          width: 32px;
+          height: 32px;
           border-radius: 6px;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: color 0.15s, background 0.15s;
+          transition: color 150ms var(--aw-ease), background-color 150ms var(--aw-ease);
         }
 
         .adss-ai-action-btn:hover {
-          color: #ffffff;
-          background: #161718;
+          color: var(--aw-text);
+          background: var(--aw-raised);
         }
 
         .adss-ai-content {
@@ -429,99 +412,27 @@ export default function ChatWidget({
           display: none;
         }
 
-        /* ─── Light Mode Theme Support ─── */
-        [data-theme='light'] .adss-ai-panel,
-        .adss-ai-panel[data-theme='light'] {
-          background: #ffffff;
-          border-color: #e4e4e7;
-          box-shadow: 0 12px 48px -8px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+        /* ─── Light Mode ─── */
+        [data-theme='light'] .adss-ai-widget-root,
+        .adss-ai-widget-root[data-theme='light'] {
+          --aw-bg: #fafafa;
+          --aw-surface: #ffffff;
+          --aw-raised: #f4f4f5;
+          --aw-border: rgba(23, 23, 23, 0.08);
+          --aw-border-strong: rgba(23, 23, 23, 0.14);
+          --aw-text: #171717;
+          --aw-text-secondary: #525252;
+          --aw-text-muted: #737373;
+          --aw-accent: #2557c7;
+          --aw-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
         }
 
-        [data-theme='light'] .adss-ai-header,
-        .adss-ai-panel[data-theme='light'] .adss-ai-header {
-          background: #ffffff;
-          border-bottom-color: #e4e4e7;
-        }
-
-        [data-theme='light'] .adss-ai-header-emblem,
-        .adss-ai-panel[data-theme='light'] .adss-ai-header-emblem {
-          background: #18181b;
-          border-color: #27272a;
-        }
-
-        [data-theme='light'] .adss-ai-title,
-        .adss-ai-panel[data-theme='light'] .adss-ai-title {
-          color: #09090b;
-        }
-
-        [data-theme='light'] .adss-ai-role-badge,
-        .adss-ai-panel[data-theme='light'] .adss-ai-role-badge {
-          color: #52525b;
-          background: #f4f4f5;
-          border-color: #e4e4e7;
-        }
-
-
-
-        [data-theme='light'] .adss-ai-action-btn,
-        .adss-ai-panel[data-theme='light'] .adss-ai-action-btn {
-          color: #71717a;
-        }
-
-        [data-theme='light'] .adss-ai-action-btn:hover,
-        .adss-ai-panel[data-theme='light'] .adss-ai-action-btn:hover {
-          color: #09090b;
-          background: #f4f4f5;
-        }
-
-        [data-theme='light'] .adss-ai-mobile-handle,
-        .adss-ai-panel[data-theme='light'] .adss-ai-mobile-handle {
-          background: #e4e4e7;
-        }
-
-        [data-theme='light'] .adss-ai-backdrop {
-          background: rgba(0, 0, 0, 0.35);
-        }
-
-        [data-theme='light'] .adss-ai-trigger-btn {
-          background: #09090b;
-          color: #ffffff;
-          border-color: rgba(0, 0, 0, 0.15);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
-        }
-
-        [data-theme='light'] .adss-ai-trigger-btn:hover {
-          background: #18181b;
-          border-color: rgba(0, 0, 0, 0.25);
-        }
-
-        [data-theme='light'] .adss-ai-trigger-btn--open {
-          background: #18181b;
-          border-color: rgba(0, 0, 0, 0.25);
-        }
-
-        [data-theme='light'] .adss-ai-trigger-tooltip {
-          background: #ffffff;
-          border-color: #e4e4e7;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-        }
-
-        [data-theme='light'] .adss-ai-tooltip-text {
-          color: #09090b;
-        }
-
-        [data-theme='light'] .adss-ai-shortcut-badge {
-          color: #52525b;
-          background: #f4f4f5;
-          border-color: #e4e4e7;
-        }
-
-        /* Mobile Viewport Adaptations (Phone & Tablet with Mobile Bottom Bar) */
+        /* ─── Mobile ─── */
         @media (max-width: 768px) {
           .adss-ai-trigger-container {
             bottom: calc(76px + env(safe-area-inset-bottom, 0px));
             right: 16px;
-            z-index: 45; /* Below mobile-bottom-bar (50), drawer-backdrop (90) and drawer (100) */
+            z-index: 45;
           }
 
           .adss-ai-trigger-btn {
@@ -530,7 +441,7 @@ export default function ChatWidget({
           }
 
           .adss-ai-trigger-tooltip {
-            display: none !important;
+            display: none;
           }
 
           .adss-ai-panel {
@@ -540,7 +451,7 @@ export default function ChatWidget({
             width: 100%;
             height: 76vh;
             max-height: 80vh;
-            border-radius: 14px 14px 0 0;
+            border-radius: 16px 16px 0 0;
             border-bottom: none;
             border-left: none;
             border-right: none;
@@ -557,20 +468,19 @@ export default function ChatWidget({
             width: 36px;
             height: 4px;
             border-radius: 9999px;
-            background: #23252a;
-            margin: 8px auto 2px;
+            background: var(--aw-border-strong);
+            margin: 8px auto 4px;
           }
 
           .adss-ai-backdrop {
             display: block;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
+            background: rgba(0, 0, 0, 0.45);
             z-index: 998;
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }

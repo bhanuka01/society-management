@@ -92,6 +92,24 @@
   --sb-warning: #d9a036;
   --sb-active-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
+  /* ── Society Messaging Tokens (Graphite + Cobalt) ── */
+  --msg-canvas: #141415;
+  --msg-pane: #0f0f10;
+  --msg-surface: #19191b;
+  --msg-raised: #232325;
+  --msg-border: rgba(237, 237, 237, 0.08);
+  --msg-border-strong: rgba(237, 237, 237, 0.14);
+  --msg-text: #ededed;
+  --msg-text-secondary: #a1a1a6;
+  --msg-text-muted: #85858b;
+  --msg-bubble-mine: #2557c7;
+  --msg-bubble-mine-hover: #2d62d9;
+  --msg-bubble-mine-text: #ffffff;
+  --msg-primary-btn-bg: #ededed;
+  --msg-primary-btn-hover: #ffffff;
+  --msg-primary-btn-text: #0f0f10;
+  --msg-shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.45);
+
   /* ── Shadows ── */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
@@ -133,6 +151,24 @@
   --sb-negative: #dc2626;
   --sb-warning: #b45309;
   --sb-active-highlight: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+  /* ── Society Messaging Tokens (Light Graphite + Cobalt) ── */
+  --msg-canvas: #fafafa;
+  --msg-pane: #f6f6f7;
+  --msg-surface: #ffffff;
+  --msg-raised: #ededef;
+  --msg-border: rgba(23, 23, 23, 0.08);
+  --msg-border-strong: rgba(23, 23, 23, 0.14);
+  --msg-text: #171717;
+  --msg-text-secondary: #525252;
+  --msg-text-muted: #6e6e73;
+  --msg-bubble-mine: #2557c7;
+  --msg-bubble-mine-hover: #1e49ad;
+  --msg-bubble-mine-text: #ffffff;
+  --msg-primary-btn-bg: #171717;
+  --msg-primary-btn-hover: #2b2b2b;
+  --msg-primary-btn-text: #ffffff;
+  --msg-shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.10);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.08);
@@ -3070,8 +3106,49 @@ select option {
   }
 
   .page-wrapper:has(.messages-page-container) {
-    padding: 6px 6px calc(76px + env(safe-area-inset-bottom, 12px)) !important;
+    padding: 0 0 calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: none !important;
+    height: 100dvh;
+    overflow: hidden;
   }
+}
+
+@media (min-width: 769px) {
+  .page-wrapper:has(.messages-page-container) {
+    padding: 0;
+    max-width: none;
+    height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* Society Messaging utility primitives */
+.msg-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--msg-border-strong);
+  background: var(--msg-surface);
+  color: var(--msg-text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.msg-focus:focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: -2px;
+}
+
+.msg-transition {
+  transition: background-color 150ms var(--ease-out),
+              border-color 150ms var(--ease-out),
+              color 150ms var(--ease-out),
+              opacity 150ms var(--ease-out),
+              transform 150ms var(--ease-out);
 }
 
 @media (min-width: 769px) and (max-width: 1023px) {
@@ -3826,7 +3903,7 @@ html:not(.dark) .markdown-body th {
   padding: 0 12px !important;
 }
 
-.app-shell .doc-repo input.doc-repo-search {
+.app-shell .doc-repo input.doc-repo-search:not([type='checkbox']):not([type='radio']):not([type='file']) {
   padding-left: 36px !important;
   padding-right: 32px !important;
 }
@@ -3841,5 +3918,122 @@ html:not(.dark) .markdown-body th {
   min-height: 72px;
   padding: 8px 12px !important;
 }
+
+/* ── Attendance Page Responsive Layout & Scoped Input Overrides ── */
+.att-row-sm,
+.att-row-md,
+.att-row-lg,
+.att-row-end-sm,
+.att-row-end-lg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.att-row-md {
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .att-row-sm {
+    flex-direction: row;
+    align-items: center;
+  }
+  .att-row-end-sm {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+@media (min-width: 768px) {
+  .att-row-md {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .att-row-lg {
+    flex-direction: row;
+    align-items: center;
+  }
+  .att-row-end-lg {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.app-shell .att-page input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  background-color: #232325 !important;
+  border-color: rgba(237, 237, 237, 0.1) !important;
+  color: #ededed !important;
+}
+
+[data-theme='light'] .app-shell .att-page input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  background-color: #f4f4f5 !important;
+  border-color: rgba(23, 23, 23, 0.1) !important;
+  color: #171717 !important;
+}
+
+.app-shell .att-page input.att-search-input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.app-shell input.att-search-input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  padding-left: 36px !important;
+  padding-right: 32px !important;
+}
+
+.app-shell .att-page input:not([type='checkbox']):not([type='radio']):not([type='file']):focus {
+  border-color: #5b8def !important;
+}
+
+[data-theme='light'] .app-shell .att-page input:not([type='checkbox']):not([type='radio']):not([type='file']):focus {
+  border-color: #2557c7 !important;
+}
+
+/* ── Events Page Responsive Layout & Scoped Control Overrides ── */
+.ev-header,
+.ev-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .ev-header,
+  .ev-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.app-shell .ev-page input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+}
+
+.app-shell .ev-page input.ev-search-input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+  padding-left: 36px !important;
+  padding-right: 32px !important;
+}
+
+.app-shell .ev-page select {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 28px 0 12px !important;
+}
+
+.app-shell .ev-page textarea {
+  min-height: 84px;
+  padding: 8px 12px !important;
+}
+
+
 
 

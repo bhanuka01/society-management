@@ -6,7 +6,6 @@ import { StudentNameLink } from "../components/StudentProfileContext";
 import PhoneContact from "../components/PhoneContact";
 import {
   Users,
-  Search,
   Plus,
   Upload,
   Download,
@@ -28,7 +27,6 @@ import {
   Phone,
   Shield,
   Tag,
-  Sparkles,
   Award,
 } from "lucide-react";
 import {
@@ -47,12 +45,6 @@ import {
   hasActiveMemberFilters,
   applyMemberFilters,
 } from "../components/NotionMemberFilter";
-
-const LinkedInIcon = ({ className = "w-3.5 h-3.5" }) => (
-  <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.64a1.65 1.65 0 0 0-1.66 1.66 1.66 1.66 0 0 0 1.66 1.66 1.66 1.66 0 0 0 1.65-1.66 1.66 1.66 0 0 0-1.65-1.66Z" />
-  </svg>
-);
 
 const EMPTY_FORM = {
   st_id: "",
@@ -1393,772 +1385,667 @@ export default function Members({ isAdmin = false, theme }) {
     load(page, search);
   };
 
+  // Neutral Graphite ramp + Cobalt accent tokens (matching Dashboard & App Shell)
+  const cardSurface = isDark
+    ? "bg-[#19191b] border-[rgba(237,237,237,0.08)]"
+    : "bg-white border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]";
+  const raisedSurface = isDark
+    ? "bg-[#232325] border-[rgba(237,237,237,0.08)]"
+    : "bg-[#f4f4f5] border-[rgba(23,23,23,0.08)]";
+  const insetSurface = isDark
+    ? "bg-[#141415] border-[rgba(237,237,237,0.08)]"
+    : "bg-[#fafafa] border-[rgba(23,23,23,0.08)]";
+  const hairline = isDark
+    ? "border-[rgba(237,237,237,0.08)]"
+    : "border-[rgba(23,23,23,0.08)]";
+  const primaryText = isDark ? "text-[#ededed]" : "text-[#171717]";
+  const secondaryText = isDark ? "text-[#a1a1a6]" : "text-[#525252]";
+  const mutedText = isDark ? "text-[#85858b]" : "text-[#737373]";
+  const focusRing =
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b8def]/70 focus-visible:ring-offset-2 " +
+    (isDark
+      ? "focus-visible:ring-offset-[#141415]"
+      : "focus-visible:ring-offset-[#fafafa]");
+  const easeTransition =
+    "transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]";
+
+  const primaryBtn = isDark
+    ? `bg-[#ededed] text-[#141415] hover:bg-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] active:scale-[0.98] ${easeTransition} ${focusRing}`
+    : `bg-[#171717] text-white hover:bg-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.06)] active:scale-[0.98] ${easeTransition} ${focusRing}`;
+
+  const secondaryBtn = isDark
+    ? `bg-[#232325] text-[#ededed] border border-[rgba(237,237,237,0.1)] hover:border-[rgba(237,237,237,0.2)] hover:bg-[#2a2a2d] active:scale-[0.98] ${easeTransition} ${focusRing}`
+    : `bg-white text-[#171717] border border-[rgba(23,23,23,0.12)] hover:border-[rgba(23,23,23,0.24)] hover:bg-[#f4f4f5] shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.98] ${easeTransition} ${focusRing}`;
+
+  const inputCls = isDark
+    ? `w-full h-9 rounded-[8px] px-3 text-[13px] border bg-[#141415] border-[rgba(237,237,237,0.1)] text-[#ededed] placeholder-[#85858b] focus:outline-none focus:border-[#5b8def] disabled:opacity-40 transition-[border-color,background-color] duration-150`
+    : `w-full h-9 rounded-[8px] px-3 text-[13px] border bg-white border-[rgba(23,23,23,0.14)] text-[#171717] placeholder-[#737373] focus:outline-none focus:border-[#2557c7] disabled:opacity-40 transition-[border-color,background-color] duration-150`;
+
+  const modalBackdropCls = isDark
+    ? "fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/70 backdrop-blur-sm"
+    : "fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/35 backdrop-blur-sm";
+
+  const modalPanelCls = isDark
+    ? "bg-[#19191b] border border-[rgba(237,237,237,0.1)] text-[#ededed] rounded-[16px]"
+    : "bg-white border border-[rgba(23,23,23,0.1)] text-[#171717] rounded-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+
+  const fieldLabelCls = `block text-[12px] font-medium mb-1.5 ${secondaryText}`;
+
+  const viewTabs = [
+    { id: "active", label: "Active" },
+    { id: "alumni", label: "Alumni" },
+    { id: "all", label: "All" },
+    { id: "pending", label: "Pending", count: pendingCount },
+  ];
+
   return (
     <div
-      className={`min-h-screen font-inter-variable pb-20 transition-colors duration-150 ${
-        isDark
-          ? "bg-[#08090a] text-[#d0d6e0] selection:bg-[#e4f222]/20 selection:text-white"
-          : "bg-[#f8fafc] text-gray-800 selection:bg-indigo-500/20 selection:text-indigo-900"
-      }`}
+      className={`adss-landing min-h-screen w-full max-w-[1440px] mx-auto px-6 py-6 pb-20 space-y-6 ${primaryText}`}
     >
-      {/* ── HIGH-DENSITY LINEAR STICKY CONTROL BAR ── */}
-      <div
-        className={`border-b sticky top-0 z-20 backdrop-blur-md transition-colors ${
-          isDark
-            ? "border-[#23252a] bg-[#0c0c0e]/95"
-            : "border-gray-200 bg-white/95 shadow-sm"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5">
-          {/* Row 1: Title, Telemetry Chips & Action Toolbar */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-7 h-7 rounded-[6px] border flex items-center justify-center flex-shrink-0 ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a]"
-                    : "bg-indigo-50 border-indigo-100"
-                }`}
-              >
-                <Users
-                  className={`w-4 h-4 ${
-                    isDark ? "text-[#e4f222]" : "text-indigo-600"
-                  }`}
-                />
-              </div>
-              <h1
-                className={`text-[15px] sm:text-[16px] font-[590] tracking-[-0.018em] truncate ${
-                  isDark ? "text-[#ffffff]" : "text-gray-900"
-                }`}
-              >
-                Members Directory & Registry
-              </h1>
-              <div
-                className={`hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border font-berkeley-mono text-[10px] ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#8a8f98]"
-                    : "bg-gray-50 border-gray-200 text-gray-600"
-                }`}
-              >
-                <span>{total} in view</span>
-                {pendingCount > 0 && (
-                  <>
-                    <span className={isDark ? "text-[#383b42]" : "text-gray-300"}>·</span>
-                    <span
-                      className={`font-[590] ${
-                        isDark ? "text-[#f59e0b]" : "text-amber-600"
-                      }`}
-                    >
-                      {pendingCount} pending approvals
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
+      {/* ── Page Header ─────────────────────────────────────────────────────── */}
+      <div className={`dash-header pb-5 border-b ${hairline}`}>
+        <div className="min-w-0">
+          <h1
+            className={`text-[26px] font-medium leading-[1.15] tracking-[-0.02em] ${primaryText}`}
+          >
+            Members
+          </h1>
+          <div
+            className={`flex items-center gap-2 mt-1 text-[12px] adss-mono tabular-nums ${mutedText}`}
+          >
+            <span>{total} in view</span>
+            {pendingCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isDark ? "bg-[#d9a036]" : "bg-[#b45309]"
+                    }`}
+                  />
+                  <span className={isDark ? "text-[#d9a036]" : "text-[#b45309]"}>
+                    {pendingCount} pending approval
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-            {/* Quick Action Tools */}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+        {/* Action Toolbar */}
+        <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            onClick={exportMembersCSV}
+            className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+            title="Export members list to CSV"
+          >
+            <Download className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+            <span className="hidden sm:inline">Export</span>
+          </button>
+
+          {isAdmin && (
+            <>
               <button
-                onClick={exportMembersCSV}
-                className={`h-7 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                  isDark
-                    ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                    : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
-                }`}
-                title="Export members list to CSV"
+                type="button"
+                onClick={() => {
+                  loadFunctionAvailability();
+                  setFunctionAvailabilityModal(true);
+                }}
+                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                title="Manage registration slot limits per function"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export</span>
+                <Users className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                <span className="hidden md:inline">Availability</span>
               </button>
 
-              {isAdmin && (
-                <>
-                  <button
-                    onClick={() => {
-                      loadFunctionAvailability();
-                      setFunctionAvailabilityModal(true);
-                    }}
-                    className={`h-7 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      isDark
-                        ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                        : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
-                    }`}
-                    title="Manage registration slot limits per function"
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">Availability</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSettingsMsg(null);
-                      loadEditPermissions();
-                      setEditSettingsModal(true);
-                    }}
-                    className={`h-7 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      isDark
-                        ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                        : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
-                    }`}
-                    title="Configure self-edit permissions for members"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">Permissions</span>
-                  </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsMsg(null);
+                  loadEditPermissions();
+                  setEditSettingsModal(true);
+                }}
+                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                title="Configure self-edit permissions for members"
+              >
+                <SlidersHorizontal className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                <span className="hidden md:inline">Permissions</span>
+              </button>
 
-                  <button
-                    onClick={openImportCSV}
-                    className={`h-7 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      isDark
-                        ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                        : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
-                    }`}
-                    title="Import members from CSV"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">Import</span>
-                  </button>
+              <button
+                type="button"
+                onClick={openImportCSV}
+                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                title="Import members from CSV"
+              >
+                <Upload className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                <span className="hidden md:inline">Import</span>
+              </button>
 
-                  <button
-                    onClick={promoteAll}
-                    className={`h-7 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      isDark
-                        ? "bg-[#161718] hover:bg-[#23252a] text-[#818cf8] hover:text-white border-[#23252a]"
-                        : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border-indigo-200 shadow-sm"
-                    }`}
-                    title="Promote all active members to next level"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span className="hidden lg:inline">Promote All</span>
-                  </button>
+              <button
+                type="button"
+                onClick={promoteAll}
+                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                title="Promote all active members to next level"
+              >
+                <TrendingUp className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                <span className="hidden lg:inline">Promote all</span>
+              </button>
 
-                  {/* Primary Action Button */}
-                  <button
-                    onClick={openAdd}
-                    className={`h-7 px-3 font-[510] tracking-[-0.011em] text-[12px] rounded-[6px] flex items-center gap-1.5 flex-shrink-0 shadow-sm transition-all ${
-                      isDark
-                        ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]"
-                        : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                    }`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Member</span>
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Row 2: Segmented View Navigation Tabs & Real-time Search */}
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t ${
-              isDark ? "border-[#1a1b1e]" : "border-gray-100"
-            }`}
-          >
-            {/* View Tabs */}
-            <div
-              className={`flex items-center p-0.5 rounded-[6px] border overflow-x-auto scrollbar-none max-w-full ${
-                isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"
-              }`}
-            >
-              {[
-                { id: "active", label: "Active Members" },
-                { id: "alumni", label: "Alumni (L5+)" },
-                { id: "all", label: "All Members" },
-                {
-                  id: "pending",
-                  label:
-                    pendingCount > 0
-                      ? `⏳ Pending Approvals (${pendingCount})`
-                      : "Pending Approvals",
-                  color: pendingCount > 0 ? (isDark ? "#f59e0b" : "#d97706") : null,
-                },
-              ].map((tab) => {
-                const active = viewFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => {
-                      setPage(0);
-                      setViewFilter(tab.id);
-                    }}
-                    className={`px-2.5 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-                      active
-                        ? isDark
-                          ? "bg-[#23252a] text-white"
-                          : "bg-white text-gray-900 shadow-sm"
-                        : isDark
-                        ? "text-[#8a8f98] hover:text-white"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    {tab.color && (
-                      <span
-                        className="w-1.5 h-1.5 rounded-full"
-                        style={{ backgroundColor: tab.color }}
-                      />
-                    )}
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Notion Filter Button & Search Input */}
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <NotionFilterControl
-                filterState={memberFilters}
-                onChange={handleMemberFiltersChange}
-                availableFunctions={filterMetaOptions.functions}
-                availablePositions={filterMetaOptions.positions}
-                isDark={isDark}
-                open={filterPopoverOpen}
-                onOpenChange={setFilterPopoverOpen}
-                focusedRuleId={focusedFilterRuleId}
-                onClearFocusedRule={() => setFocusedFilterRuleId(null)}
-              />
-
-              <div className="relative flex-1 sm:w-64">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setPage(0);
-                    setSearch(e.target.value);
-                  }}
-                  placeholder="Search by ID, name, level, function..."
-                  className={`w-full rounded-[6px] pl-3 pr-7 py-1 text-[12px] transition-colors font-sans border ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
-                />
-                {search && (
-                  <button
-                    onClick={() => {
-                      setPage(0);
-                      setSearch("");
-                    }}
-                    className={`absolute right-2 top-1.5 ${
-                      isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Row 3: Notion-style Active Filter Pills Bar */}
-          <NotionActiveFilterBar
-            filterState={memberFilters}
-            onChange={handleMemberFiltersChange}
-            onEditRule={(ruleId) => {
-              setFocusedFilterRuleId(ruleId);
-              setFilterPopoverOpen(true);
-            }}
-            onAddFilter={() => {
-              setFocusedFilterRuleId("__add__");
-              setFilterPopoverOpen(true);
-            }}
-            isDark={isDark}
-          />
+              <button
+                type="button"
+                onClick={openAdd}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 flex-shrink-0 cursor-pointer ${primaryBtn}`}
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>Add member</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* ── Main Content Area ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {/* Table / Ledger Container */}
-        <div
-          className={`rounded-[12px] overflow-hidden border ${
-            isDark
-              ? "bg-[#0f1011] border-[#23252a] shadow-xl"
-              : "bg-white border-gray-200 shadow-sm"
-          }`}
-        >
-          {loading ? (
-            <div
-              className={`flex flex-col items-center justify-center py-24 gap-3 ${
-                isDark ? "text-[#62666d]" : "text-gray-500"
-              }`}
-            >
-              <div
-                className={`w-6 h-6 border-2 rounded-full animate-spin ${
+      {/* ── Filter Strip: View Tabs, Notion Filter & Search ────────────────── */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Segmented View Tabs (outer 10px, p-1 = 4px, inner 6px) */}
+          <div
+            role="tablist"
+            aria-label="Member views"
+            className={`inline-flex items-center p-1 rounded-[10px] border overflow-x-auto max-w-full ${raisedSurface}`}
+          >
+            {viewTabs.map((tab) => {
+              const active = viewFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    setPage(0);
+                    setViewFilter(tab.id);
+                  }}
+                  className={`h-8 px-3 rounded-[6px] text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-2 cursor-pointer ${easeTransition} ${focusRing} ${
+                    active
+                      ? isDark
+                        ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        : "bg-white text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                      : `${secondaryText} ${
+                          isDark ? "hover:text-[#ededed]" : "hover:text-[#171717]"
+                        }`
+                  }`}
+                >
+                  {tab.id === "pending" && tab.count > 0 && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isDark ? "bg-[#d9a036]" : "bg-[#b45309]"
+                      }`}
+                    />
+                  )}
+                  <span>{tab.label}</span>
+                  {tab.id === "pending" && tab.count > 0 && (
+                    <span className={`adss-mono text-[12px] tabular-nums ${mutedText}`}>
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Filter Popover & Search Input */}
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <NotionFilterControl
+              filterState={memberFilters}
+              onChange={handleMemberFiltersChange}
+              availableFunctions={filterMetaOptions.functions}
+              availablePositions={filterMetaOptions.positions}
+              isDark={isDark}
+              open={filterPopoverOpen}
+              onOpenChange={setFilterPopoverOpen}
+              focusedRuleId={focusedFilterRuleId}
+              onClearFocusedRule={() => setFocusedFilterRuleId(null)}
+            />
+
+            <div className="relative flex-1 sm:w-64">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setPage(0);
+                  setSearch(e.target.value);
+                }}
+                placeholder="Search"
+                aria-label="Search members"
+                className={`w-full !h-9 !min-h-0 rounded-[8px] !px-3 !pr-8 text-[13px] border transition-[border-color,background-color] duration-150 ${
                   isDark
-                    ? "border-[#23252a] border-t-[#e4f222]"
-                    : "border-gray-200 border-t-indigo-600"
+                    ? "bg-[#19191b] border-[rgba(237,237,237,0.08)] text-[#ededed] placeholder-[#85858b] focus:outline-none focus:border-[#5b8def]"
+                    : "bg-white border-[rgba(23,23,23,0.1)] text-[#171717] placeholder-[#737373] focus:outline-none focus:border-[#2557c7]"
                 }`}
               />
-              <span className="text-[12px] font-berkeley-mono">Loading member records...</span>
-            </div>
-          ) : members.length === 0 ? (
-            <div
-              className={`p-12 text-center flex flex-col items-center justify-center max-w-md mx-auto space-y-2 ${
-                isDark ? "text-[#62666d]" : "text-gray-500"
-              }`}
-            >
-              <div
-                className={`w-10 h-10 rounded-[6px] border flex items-center justify-center ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#8a8f98]"
-                    : "bg-gray-50 border-gray-200 text-gray-400"
-                }`}
-              >
-                <Users
-                  className={`w-5 h-5 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}
-                />
-              </div>
-              <h3
-                className={`text-[14px] font-[510] ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                No members found
-              </h3>
-              <p
-                className={`text-[12px] leading-relaxed font-sans ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-600"
-                }`}
-              >
-                {search || hasActiveMemberFilters(memberFilters)
-                  ? `No member records match your current ${
-                      search && hasActiveMemberFilters(memberFilters)
-                        ? "search and filter"
-                        : search
-                        ? `search "${search}"`
-                        : "filter"
-                    } criteria.`
-                  : viewFilter === "pending"
-                  ? "No registrations currently awaiting staff approval."
-                  : "No registered members found in this view."}
-              </p>
-              {(search || hasActiveMemberFilters(memberFilters)) && (
+              {search && (
                 <button
                   type="button"
                   onClick={() => {
                     setPage(0);
                     setSearch("");
-                    setMemberFilters(EMPTY_MEMBER_FILTERS);
                   }}
-                  className={`mt-2 px-3 py-1 rounded-[6px] border font-berkeley-mono text-[11px] transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-[#93c5fd] hover:bg-[#23252a] hover:text-white"
-                      : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                  aria-label="Clear search"
+                  className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[4px] cursor-pointer ${mutedText} ${
+                    isDark ? "hover:text-[#ededed]" : "hover:text-[#171717]"
                   }`}
                 >
-                  Clear search & filters
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               )}
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr
-                    className={`border-b font-berkeley-mono text-[10px] uppercase tracking-wider ${
-                      isDark
-                        ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98]"
-                        : "border-gray-200 bg-gray-50/80 text-gray-500"
-                    }`}
-                  >
-                    <th className="py-2.5 px-4 w-12 font-[510]">Profile</th>
-                    <th className="py-2.5 px-4 font-[510]">Student ID</th>
-                    <th className="py-2.5 px-4 font-[510]">Calling & Full Name</th>
-                    {viewFilter === "pending" ? (
-                      <>
-                        <th className="py-2.5 px-4 font-[510]">Requested Role</th>
-                        <th className="py-2.5 px-4 font-[510]">Contact</th>
-                        <th className="py-2.5 px-4 font-[510]">Academic Year</th>
-                      </>
-                    ) : (
-                      <>
-                        <th className="py-2.5 px-4 font-[510]">Level</th>
-                        <th className="py-2.5 px-4 font-[510]">Position & Function</th>
-                        <th className="py-2.5 px-4 font-[510]">Contact & Links</th>
-                      </>
-                    )}
-                    <th className="py-2.5 px-4 text-right font-[510]">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className={`divide-y ${isDark ? "divide-[#23252a]" : "divide-gray-100"}`}>
-                  {members.map((m) => {
-                    const isCopied = copiedStId === m.st_id;
+          </div>
+        </div>
 
-                    return (
-                      <tr
-                        key={m.st_id}
-                        className={`transition-colors group text-[12.5px] ${
-                          isDark ? "hover:bg-[#161718]/40" : "hover:bg-gray-50/80"
-                        }`}
-                      >
-                        {/* 1. Profile Picture / Avatar */}
-                        <td className="py-3 px-4 align-middle">
-                          <div
-                            className={`w-8 h-8 rounded-[6px] overflow-hidden border flex items-center justify-center flex-shrink-0 ${
-                              isDark
-                                ? "bg-[#161718] border-[#23252a]"
-                                : "bg-gray-100 border-gray-200"
+        {/* Active Filter Pills Bar */}
+        <NotionActiveFilterBar
+          filterState={memberFilters}
+          onChange={handleMemberFiltersChange}
+          onEditRule={(ruleId) => {
+            setFocusedFilterRuleId(ruleId);
+            setFilterPopoverOpen(true);
+          }}
+          onAddFilter={() => {
+            setFocusedFilterRuleId("__add__");
+            setFilterPopoverOpen(true);
+          }}
+          isDark={isDark}
+        />
+      </div>
+
+      {/* ── Member Ledger Table ─────────────────────────────────────────────── */}
+      <div className={`rounded-[12px] overflow-hidden border ${cardSurface}`}>
+        {loading ? (
+          <div className={`flex flex-col items-center justify-center py-24 gap-3 ${mutedText}`}>
+            <div
+              className={`w-5 h-5 border-2 rounded-full animate-spin ${
+                isDark
+                  ? "border-[rgba(237,237,237,0.12)] border-t-[#5b8def]"
+                  : "border-[rgba(23,23,23,0.12)] border-t-[#2557c7]"
+              }`}
+            />
+            <span className="text-[12px] adss-mono">Loading members</span>
+          </div>
+        ) : members.length === 0 ? (
+          <div className="px-6 py-16 text-center flex flex-col items-center justify-center max-w-md mx-auto space-y-2">
+            <Users className={`w-5 h-5 ${mutedText}`} strokeWidth={1.5} />
+            <h3 className={`text-[14px] font-medium ${primaryText}`}>
+              No members found
+            </h3>
+            <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+              {search || hasActiveMemberFilters(memberFilters)
+                ? `No records match your current ${
+                    search && hasActiveMemberFilters(memberFilters)
+                      ? "search and filters"
+                      : search
+                      ? `search "${search}"`
+                      : "filters"
+                  }.`
+                : viewFilter === "pending"
+                ? "No registrations awaiting approval."
+                : "No registered members in this view."}
+            </p>
+            {(search || hasActiveMemberFilters(memberFilters)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPage(0);
+                  setSearch("");
+                  setMemberFilters(EMPTY_MEMBER_FILTERS);
+                }}
+                className={`mt-2 h-8 px-3 rounded-[8px] text-[12px] font-medium cursor-pointer ${secondaryBtn}`}
+              >
+                Clear search and filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr
+                  className={`border-b text-[12px] font-medium ${hairline} ${
+                    isDark ? "bg-[#141415]/60 text-[#85858b]" : "bg-[#fafafa] text-[#737373]"
+                  }`}
+                >
+                  <th className="py-3 px-4 w-16 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Profile</th>
+                  <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Student ID</th>
+                  <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Member</th>
+                  {viewFilter === "pending" ? (
+                    <>
+                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Request</th>
+                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Contact</th>
+                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Year & function</th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Level</th>
+                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Position & function</th>
+                    </>
+                  )}
+                  <th className="py-3 px-4 !text-right !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Actions</th>
+                </tr>
+              </thead>
+              <tbody
+                className={`divide-y ${
+                  isDark ? "divide-[rgba(237,237,237,0.06)]" : "divide-[rgba(23,23,23,0.06)]"
+                }`}
+              >
+                {members.map((m) => {
+                  const isCopied = copiedStId === m.st_id;
+                  const pendingStatusLabel =
+                    m.status === "pending_editor_review"
+                      ? "Editorial review"
+                      : m.status === "rejected"
+                      ? "Rejected"
+                      : "Pending";
+                  const pendingDotColor =
+                    m.status === "rejected"
+                      ? isDark
+                        ? "bg-[#e5484d]"
+                        : "bg-[#dc2626]"
+                      : m.status === "pending_editor_review"
+                      ? isDark
+                        ? "bg-[#5b8def]"
+                        : "bg-[#2557c7]"
+                      : isDark
+                      ? "bg-[#d9a036]"
+                      : "bg-[#b45309]";
+                  const applicantTypeLabel =
+                    m.skills_assessment?.type === "executive_board"
+                      ? m.skills_assessment?.executiveTier === "committee" ||
+                        (m.st_position || m.skills_assessment?.executiveManager || "") ===
+                          "Committee Member"
+                        ? "Committee"
+                        : (m.st_position || m.skills_assessment?.executiveManager || "").startsWith(
+                            "Vice President"
+                          )
+                        ? "Vice President"
+                        : "Executive"
+                      : m.skills_assessment?.type === "function_appeal"
+                      ? "Appeal"
+                      : m.membership_status === "existing"
+                      ? "Existing"
+                      : "Applicant";
+
+                  return (
+                    <tr
+                      key={m.st_id}
+                      className={`group text-[14px] transition-colors duration-150 ${
+                        isDark ? "hover:bg-[#232325]/50" : "hover:bg-[#f4f4f5]/60"
+                      }`}
+                    >
+                      {/* 1. Profile Avatar */}
+                      <td className="py-3 px-4 align-middle">
+                        <div
+                          className={`w-11 h-11 rounded-[10px] overflow-hidden border flex items-center justify-center flex-shrink-0 ${raisedSurface}`}
+                        >
+                          {m.profile_image_url ? (
+                            <img
+                              src={m.profile_image_url}
+                              alt={m.preferred_name || m.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span
+                              className={`text-[13px] adss-mono font-medium ${secondaryText}`}
+                            >
+                              {getInitials(m.preferred_name || m.name)}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* 2. Student ID with 1-click Copy (Signature detail) */}
+                      <td className={`py-3 px-4 align-middle adss-mono text-[13px] tabular-nums ${primaryText}`}>
+                        <div className="inline-flex items-center gap-2">
+                          <span>{m.st_id}</span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyStId(m.st_id, e)}
+                            className={`p-1 rounded-[4px] cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                              isDark ? "hover:text-[#ededed]" : "hover:text-[#171717]"
                             }`}
+                            title="Copy Student ID"
+                            aria-label={`Copy Student ID ${m.st_id}`}
                           >
-                            {m.profile_image_url ? (
-                              <img
-                                src={m.profile_image_url}
-                                alt={m.preferred_name || m.name}
-                                className="w-full h-full object-cover"
+                            {isCopied ? (
+                              <Check
+                                className={`w-3.5 h-3.5 ${
+                                  isDark ? "text-[#4cc38a]" : "text-[#16a34a]"
+                                }`}
+                                strokeWidth={1.5}
                               />
                             ) : (
-                              <span
-                                className={`text-[11px] font-berkeley-mono font-[510] ${
-                                  isDark ? "text-[#d0d6e0]" : "text-gray-700"
-                                }`}
-                              >
-                                {getInitials(m.preferred_name || m.name)}
-                              </span>
+                              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                             )}
-                          </div>
-                        </td>
+                          </button>
+                        </div>
+                      </td>
 
-                        {/* 2. Student ID with 1-click Copy */}
-                        <td
-                          className={`py-3 px-4 align-middle font-berkeley-mono text-[12px] ${
-                            isDark ? "text-[#d0d6e0]" : "text-gray-800"
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span>{m.st_id}</span>
-                            <button
-                              onClick={(e) => handleCopyStId(m.st_id, e)}
-                              className={`transition-colors ${
-                                isDark
-                                  ? "text-[#62666d] hover:text-white"
-                                  : "text-gray-400 hover:text-gray-700"
-                              }`}
-                              title="Copy Student ID"
-                            >
-                              {isCopied ? (
-                                <Check className="w-3 h-3 text-[#27a644]" />
-                              ) : (
-                                <Copy className="w-3 h-3" />
-                              )}
-                            </button>
-                          </div>
-                        </td>
+                      {/* 3. Member Name & Email */}
+                      <td className="py-3 px-4 align-middle">
+                        <div className="flex flex-col min-w-0">
+                          <StudentNameLink
+                            stId={m.st_id}
+                            name={m.preferred_name || m.name}
+                            className="!text-[14px] !font-medium"
+                          />
+                          {m.email && (
+                            <span className={`text-[12px] truncate max-w-xs ${mutedText}`}>
+                              {m.email}
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
-                        {/* 3. Name (Calling Name / Full Name & Email) */}
-                        <td className="py-3 px-4 align-middle">
-                          <div className="flex flex-col">
-                            <StudentNameLink
-                              stId={m.st_id}
-                              name={m.preferred_name || m.name}
-                              className="!text-[13.5px]"
-                            />
-                            {m.email && (
-                              <span
-                                className={`text-[11px] truncate max-w-xs font-sans ${
-                                  isDark ? "text-[#8a8f98]" : "text-gray-500"
-                                }`}
-                              >
-                                {m.email}
+                      {/* 4/5. View-specific Columns */}
+                      {viewFilter === "pending" ? (
+                        <>
+                          {/* Request Status & Role */}
+                          <td className="py-3 px-4 align-middle">
+                            <div className="flex flex-col gap-1">
+                              <span className={`inline-flex items-center gap-2 text-[13px] font-medium ${primaryText}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${pendingDotColor}`} />
+                                <span>{pendingStatusLabel}</span>
                               </span>
-                            )}
-                          </div>
-                        </td>
+                              <span className={`text-[12px] adss-mono ${mutedText}`}>
+                                {m.role ? `${m.role.charAt(0).toUpperCase()}${m.role.slice(1)}` : "Member"} · {applicantTypeLabel}
+                              </span>
+                            </div>
+                          </td>
 
-                        {/* 4/5/6. Role-specific columns */}
-                        {viewFilter === "pending" ? (
-                          <>
-                            {/* Requested Role & Status */}
-                            <td className="py-3 px-4 align-middle">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className={`font-berkeley-mono text-[10px] px-1.5 py-0.5 rounded-[3px] border uppercase ${
-                                    isDark
-                                      ? "bg-[#6366f1]/10 text-[#818cf8] border-[#6366f1]/30"
-                                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                  }`}
-                                >
-                                  {m.role}
-                                </span>
-                                <span
-                                  className={`font-berkeley-mono text-[10px] px-1.5 py-0.5 rounded-[3px] border uppercase ${
-                                    m.status === "rejected"
-                                      ? isDark
-                                        ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                                        : "bg-red-50 text-red-700 border-red-200"
-                                      : m.status === "pending_editor_review"
-                                      ? isDark
-                                        ? "bg-[#e4f222]/15 text-[#e4f222] border-[#e4f222]/40"
-                                        : "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
-                                      : isDark
-                                      ? "bg-[#f59e0b]/10 text-[#f59e0b] border-[#f59e0b]/30"
-                                      : "bg-amber-50 text-amber-700 border-amber-200"
-                                  }`}
-                                >
-                                  {m.status === "pending_editor_review" ? "EDITORIAL REVIEW" : m.status}
-                                </span>
-                                {m.skills_assessment?.type === "executive_board" ? (
-                                  <span className="font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] bg-sky-500/10 text-sky-400 border border-sky-500/30">
-                                    {m.skills_assessment?.executiveTier === "committee" ||
-                                    (m.st_position || m.skills_assessment?.executiveManager || "") === "Committee Member"
-                                      ? "COMMITTEE"
-                                      : (m.st_position || m.skills_assessment?.executiveManager || "").startsWith("Vice President")
-                                      ? "VICE PRESIDENT"
-                                      : "EXECUTIVE"}
-                                  </span>
-                                ) : m.skills_assessment?.type === "function_appeal" ? (
-                                  <span className="font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                                    APPEAL
-                                  </span>
-                                ) : m.membership_status === "existing" ? (
-                                  <span className="font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/30">
-                                    EXISTING
-                                  </span>
-                                ) : (
-                                  <span className="font-berkeley-mono text-[9px] px-1.5 py-0.5 rounded-[3px] bg-purple-500/10 text-purple-400 border border-purple-500/30">
-                                    APPLICANT
-                                  </span>
-                                )}
-                              </div>
-                            </td>
+                          {/* Phone */}
+                          <td className={`py-3 px-4 align-middle adss-mono text-[12px] tabular-nums ${secondaryText}`}>
+                            <PhoneContact phone={m.mobile_number} />
+                          </td>
 
-                            {/* Phone */}
-                            <td className="py-3 px-4 align-middle font-berkeley-mono text-[11px]">
-                              <PhoneContact phone={m.mobile_number} />
-                            </td>
-
-                            {/* Academic Year & Function */}
-                            <td className="py-3 px-4 align-middle">
-                              <div className="flex flex-col gap-1">
-                                <span
-                                  className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded-[3px] border w-fit ${
-                                    isDark
-                                      ? "bg-[#161718] border-[#23252a] text-[#8a8f98]"
-                                      : "bg-gray-100 border-gray-200 text-gray-700"
-                                  }`}
-                                >
-                                  Year {m.level}
-                                </span>
-                                <span className={`text-[11px] font-sans truncate max-w-[160px] ${
+                          {/* Academic Year & Function */}
+                          <td className="py-3 px-4 align-middle">
+                            <div className="flex flex-col gap-0.5">
+                              <span className={`text-[13px] font-medium tabular-nums ${primaryText}`}>
+                                Year {m.level}
+                              </span>
+                              <span
+                                className={`text-[12px] truncate max-w-[180px] ${
                                   m.member_function === "Pending Review"
-                                    ? isDark ? "text-amber-400 italic" : "text-amber-700 italic"
-                                    : isDark ? "text-[#d0d6e0]" : "text-gray-700"
-                                }`}>
-                                  {m.member_function || "Unassigned"}
-                                </span>
-                                {(m.st_position || m.skills_assessment?.executiveManager) &&
-                                  !["Member", "Pending Review"].includes(m.st_position) && (
-                                  <span className={`font-berkeley-mono text-[10px] truncate max-w-[160px] ${
-                                    isDark ? "text-[#8a8f98]" : "text-gray-500"
-                                  }`}>
+                                    ? isDark
+                                      ? "text-[#d9a036]"
+                                      : "text-[#b45309]"
+                                    : secondaryText
+                                }`}
+                              >
+                                {m.member_function || "Unassigned"}
+                              </span>
+                              {(m.st_position || m.skills_assessment?.executiveManager) &&
+                                !["Member", "Pending Review"].includes(m.st_position) && (
+                                  <span className={`text-[12px] truncate max-w-[180px] ${mutedText}`}>
                                     {m.st_position || m.skills_assessment?.executiveManager}
                                   </span>
                                 )}
-                              </div>
-                            </td>
+                            </div>
+                          </td>
 
-                            {/* Pending Actions */}
-                            <td className="py-3 px-4 align-middle text-right">
-                              <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                {m.skills_assessment && m.skills_assessment.type !== "executive_board" ? (
-                                  <button
-                                    onClick={() => openReviewModal(m)}
-                                    className={`h-6 px-2.5 rounded-[4px] border font-berkeley-mono text-[10px] font-[510] transition-colors flex items-center gap-1 ${
-                                      isDark
-                                        ? "bg-[#e4f222]/15 hover:bg-[#e4f222]/25 text-[#e4f222] border-[#e4f222]/40 shadow-sm"
-                                        : "bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 shadow-sm"
-                                    }`}
-                                    title="Review Appeal & Assign Function"
-                                  >
-                                    <Sparkles className="w-3 h-3" />
-                                    <span>Review & Assign</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={() => handleApprove(m)}
-                                    className={`h-6 px-2 rounded-[4px] border font-berkeley-mono text-[10px] font-[510] transition-colors flex items-center gap-1 ${
-                                      isDark
-                                        ? "bg-[#27a644]/10 hover:bg-[#27a644]/20 text-[#27a644] border-[#27a644]/30"
-                                        : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
-                                    }`}
-                                    title="Approve Member"
-                                  >
-                                    <Check className="w-3 h-3" />
-                                    <span>Approve</span>
-                                  </button>
-                                )}
-                                {(m.status === "pending" || m.status === "pending_editor_review") && (
-                                  <button
-                                    onClick={() => handleReject(m)}
-                                    className={`h-6 px-2 rounded-[4px] border font-berkeley-mono text-[10px] transition-colors flex items-center gap-1 ${
-                                      isDark
-                                        ? "bg-[#f59e0b]/10 hover:bg-[#f59e0b]/20 text-[#f59e0b] border-[#f59e0b]/30"
-                                        : "bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200"
-                                    }`}
-                                    title="Reject Registration"
-                                  >
-                                    <X className="w-3 h-3" />
-                                    <span>Reject</span>
-                                  </button>
-                                )}
+                          {/* Pending Actions */}
+                          <td className="py-3 px-4 align-middle text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                              {m.skills_assessment && m.skills_assessment.type !== "executive_board" ? (
                                 <button
-                                  onClick={() => openEditPending(m)}
-                                  className={`h-6 px-2 rounded-[4px] border font-berkeley-mono text-[10px] transition-colors ${
-                                    isDark
-                                      ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                                      : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
-                                  }`}
-                                  title="Edit details"
+                                  type="button"
+                                  onClick={() => openReviewModal(m)}
+                                  className={`h-8 px-3 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${primaryBtn}`}
+                                  title="Review appeal and assign function"
                                 >
-                                  Edit
+                                  <Award className="w-4 h-4" strokeWidth={1.5} />
+                                  <span>Review</span>
                                 </button>
-                                <button
-                                  onClick={() => handleDeletePending(m)}
-                                  className={`p-1 rounded-[4px] transition-colors ${
-                                    isDark
-                                      ? "text-[#62666d] hover:text-[#eb5757] hover:bg-[#eb5757]/10"
-                                      : "text-gray-400 hover:text-red-600 hover:bg-red-50"
-                                  }`}
-                                  title="Permanently Delete"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </td>
-                          </>
-                        ) : (
-                          <>
-                            {/* Academic Level */}
-                            <td className="py-3 px-4 align-middle">
-                              {m.level ? (
-                                <span
-                                  className={`font-berkeley-mono text-[10px] px-1.5 py-0.5 rounded-[3px] border ${
-                                    m.level > 4
-                                      ? isDark
-                                        ? "bg-[#161718] text-[#8a8f98] border-[#23252a]"
-                                        : "bg-gray-100 text-gray-600 border-gray-200"
-                                      : isDark
-                                      ? "bg-[#6366f1]/10 text-[#818cf8] border-[#6366f1]/30"
-                                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                  }`}
-                                >
-                                  {m.level > 4 ? "ALUMNI" : `LEVEL ${m.level}`}
-                                </span>
                               ) : (
-                                <span
-                                  className={`font-berkeley-mono text-[11px] ${
-                                    isDark ? "text-[#62666d]" : "text-gray-400"
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprove(m)}
+                                  className={`h-8 px-3 rounded-[8px] border text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${easeTransition} ${focusRing} ${
+                                    isDark
+                                      ? "bg-[#4cc38a]/10 hover:bg-[#4cc38a]/20 text-[#4cc38a] border-[#4cc38a]/25"
+                                      : "bg-[#16a34a]/10 hover:bg-[#16a34a]/15 text-[#16a34a] border-[#16a34a]/25"
                                   }`}
+                                  title="Approve member"
                                 >
-                                  —
+                                  <Check className="w-4 h-4" strokeWidth={1.5} />
+                                  <span>Approve</span>
+                                </button>
+                              )}
+                              {(m.status === "pending" || m.status === "pending_editor_review") && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleReject(m)}
+                                  className={`h-8 px-2.5 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer ${secondaryBtn}`}
+                                  title="Reject registration"
+                                >
+                                  <X className="w-4 h-4" strokeWidth={1.5} />
+                                  <span>Reject</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openEditPending(m)}
+                                className={`h-8 px-2.5 rounded-[8px] text-[12px] font-medium cursor-pointer ${secondaryBtn}`}
+                                title="Edit details"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePending(m)}
+                                className={`h-8 w-8 rounded-[8px] inline-flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                                  isDark
+                                    ? "hover:text-[#e5484d] hover:bg-[#e5484d]/10"
+                                    : "hover:text-[#dc2626] hover:bg-[#dc2626]/10"
+                                }`}
+                                title="Permanently delete"
+                                aria-label={`Delete ${m.name}`}
+                              >
+                                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                              </button>
+                            </div>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          {/* Academic Level */}
+                          <td className="py-3 px-4 align-middle">
+                            {m.level ? (
+                              <span
+                                className={`inline-flex items-center h-6 px-2 rounded-[6px] border adss-mono text-[12px] tabular-nums ${
+                                  m.level > 4
+                                    ? `${insetSurface} ${mutedText}`
+                                    : `${raisedSurface} ${secondaryText}`
+                                }`}
+                              >
+                                {m.level > 4 ? "Alumni" : `Level ${m.level}`}
+                              </span>
+                            ) : (
+                              <span className={`adss-mono text-[12px] ${mutedText}`}>—</span>
+                            )}
+                          </td>
+
+                          {/* Position & Function */}
+                          <td className="py-3 px-4 align-middle">
+                            <div className="flex flex-col gap-0.5">
+                              <span className={`font-medium text-[14px] leading-snug ${primaryText}`}>
+                                {m.st_position || m.member_function || "General member"}
+                              </span>
+                              {m.st_position && m.member_function && (
+                                <span className={`text-[12px] ${mutedText}`}>
+                                  {m.member_function}
                                 </span>
                               )}
-                            </td>
+                            </div>
+                          </td>
 
-                            {/* Position & Function */}
-                            <td className="py-3 px-4 align-middle">
-                              <div className="flex flex-col">
-                                <span
-                                  className={`font-[510] text-[12.5px] leading-tight ${
-                                    isDark ? "text-white" : "text-gray-900"
-                                  }`}
-                                >
-                                  {m.st_position || m.member_function || "General Member"}
-                                </span>
-                                {m.st_position && m.member_function && (
-                                  <span
-                                    className={`text-[11px] font-berkeley-mono ${
-                                      isDark ? "text-[#8a8f98]" : "text-gray-500"
-                                    }`}
-                                  >
-                                    {m.member_function}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Contact & Links */}
-                            <td className="py-3 px-4 align-middle font-berkeley-mono text-[11px]">
-                              <div className="flex items-center gap-2">
-                                <PhoneContact phone={m.mobile_number} />
-                                {m.linkedin_url && (
-                                  <a
-                                    href={m.linkedin_url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className={`p-1 rounded-[3px] transition-colors ${
-                                      isDark
-                                        ? "text-[#8a8f98] hover:text-[#818cf8] hover:bg-[#161718]"
-                                        : "text-gray-400 hover:text-indigo-600 hover:bg-gray-100"
-                                    }`}
-                                    title="Open LinkedIn Profile"
-                                  >
-                                    <LinkedInIcon className="w-3.5 h-3.5" />
-                                  </a>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Active Actions */}
-                            <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-1">
-                                {isAdmin ? (
-                                  <>
-                                    <button
-                                      onClick={() => openEdit(m)}
-                                      className={`p-1 rounded-[4px] border border-transparent transition-all ${
-                                        isDark
-                                          ? "text-[#8a8f98] hover:text-white hover:bg-[#161718] hover:border-[#23252a]"
-                                          : "text-gray-400 hover:text-gray-700 hover:bg-gray-100 hover:border-gray-200"
-                                      }`}
-                                      title="Edit Member"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      onClick={() => handleDelete(m.st_id)}
-                                      className={`p-1 rounded-[4px] border border-transparent transition-all ${
-                                        isDark
-                                          ? "text-[#8a8f98] hover:text-[#eb5757] hover:bg-[#eb5757]/10 hover:border-[#eb5757]/30"
-                                          : "text-gray-400 hover:text-red-600 hover:bg-red-50 hover:border-red-200"
-                                      }`}
-                                      title="Delete Member"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </>
-                                ) : (
+                          {/* Active Actions */}
+                          <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              {isAdmin ? (
+                                <>
                                   <button
-                                    onClick={() => openViewProfile(m.st_id)}
-                                    className={`h-6 px-2.5 rounded-[4px] border font-berkeley-mono text-[11px] transition-colors flex items-center gap-1 ${
+                                    type="button"
+                                    onClick={() => openEdit(m)}
+                                    className={`h-8 w-8 rounded-[8px] inline-flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
                                       isDark
-                                        ? "bg-[#161718] hover:bg-[#23252a] text-[#d0d6e0] hover:text-white border-[#23252a]"
-                                        : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-sm"
+                                        ? "hover:text-[#ededed] hover:bg-[#232325]"
+                                        : "hover:text-[#171717] hover:bg-[#f4f4f5]"
                                     }`}
+                                    title="Edit member"
+                                    aria-label={`Edit ${m.preferred_name || m.name}`}
                                   >
-                                    <Eye className="w-3 h-3" />
-                                    <span>Dossier</span>
+                                    <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                                   </button>
-                                )}
-                              </div>
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* ── Table Pagination ── */}
-          <div
-            className={`border-t px-4 py-2 ${
-              isDark ? "border-[#23252a]" : "border-gray-200 bg-gray-50/50"
-            }`}
-          >
-            <Pagination page={page} total={total} loading={loading} onPageChange={setPage} />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(m.st_id)}
+                                    className={`h-8 w-8 rounded-[8px] inline-flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                                      isDark
+                                        ? "hover:text-[#e5484d] hover:bg-[#e5484d]/10"
+                                        : "hover:text-[#dc2626] hover:bg-[#dc2626]/10"
+                                    }`}
+                                    title="Delete member"
+                                    aria-label={`Delete ${m.preferred_name || m.name}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openViewProfile(m.st_id)}
+                                  className={`h-8 px-3 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${secondaryBtn}`}
+                                >
+                                  <Eye className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                                  <span>View</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
+        )}
+
+        {/* ── Table Pagination ── */}
+        <div className={`border-t px-4 py-3 ${hairline}`}>
+          <Pagination page={page} total={total} loading={loading} onPageChange={setPage} />
         </div>
       </div>
 
@@ -2167,58 +2054,39 @@ export default function Members({ isAdmin = false, theme }) {
          ═══════════════════════════════════════════════ */}
       {modal && (
         <div
-          className={`fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto ${
-            isDark ? "bg-[#08090a]/80" : "bg-slate-900/40"
-          }`}
+          className={modalBackdropCls}
           onClick={(e) => e.target === e.currentTarget && closeModal()}
         >
           <div
-            className={`border rounded-[12px] w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto ${
-              isDark
-                ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-                : "bg-white border-gray-200 text-gray-800 shadow-xl"
-            }`}
+            className={`${modalPanelCls} w-full max-w-lg p-6 space-y-5 max-h-[90vh] overflow-y-auto`}
           >
             {/* Header */}
-            <div
-              className={`flex justify-between items-center pb-3 border-b ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Users
-                  className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}
-                />
-                <h2
-                  className={`text-[15px] font-[590] ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  {editTarget ? `Edit Member: ${editTarget}` : "Add New Society Member"}
-                </h2>
-              </div>
+            <div className={`flex justify-between items-center pb-4 border-b ${hairline}`}>
+              <h2 className={`text-[16px] font-medium ${primaryText}`}>
+                {editTarget ? `Edit member · ${editTarget}` : "Add member"}
+              </h2>
               <button
+                type="button"
                 onClick={closeModal}
-                className={`w-7 h-7 rounded-[4px] flex items-center justify-center transition-colors ${
-                  isDark
-                    ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                  isDark ? "hover:bg-[#232325] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] hover:text-[#171717]"
                 }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {msg && (
               <div
-                className={`p-3 rounded-[6px] text-[12px] font-berkeley-mono border ${
+                className={`p-3 rounded-[8px] text-[12px] adss-mono border ${
                   msg.type === "error"
                     ? isDark
-                      ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                      : "bg-red-50 text-red-700 border-red-200"
+                      ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                      : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/25"
                     : isDark
-                    ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                    : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/25"
                 }`}
               >
                 {msg.text}
@@ -2226,142 +2094,82 @@ export default function Members({ isAdmin = false, theme }) {
             )}
 
             {/* ST ID & Level */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Student ID (ST ID) *
-                </label>
+                <label className={fieldLabelCls}>Student ID *</label>
                 <input
-                  placeholder="e.g. SC/2022/12984"
+                  placeholder="SC/2022/12984"
                   value={form.st_id}
                   onChange={(e) => setForm({ ...form, st_id: e.target.value })}
                   disabled={!!editTarget && !editProfileTarget}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border disabled:opacity-40 font-berkeley-mono transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={`${inputCls} adss-mono tabular-nums`}
                 />
                 {form.st_id && !/^(?:SC\/)?\d{4}\/\d{5}$/i.test(form.st_id.trim()) && (
                   <span
-                    className={`text-[11px] font-berkeley-mono mt-1 block ${
-                      isDark ? "text-[#eb5757]" : "text-red-600"
+                    className={`text-[12px] adss-mono mt-1.5 block ${
+                      isDark ? "text-[#e5484d]" : "text-[#dc2626]"
                     }`}
                   >
-                    Correct format: SC/2022/12984
+                    Format: SC/2022/12984
                   </span>
                 )}
               </div>
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Academic Level / Year
-                </label>
+                <label className={fieldLabelCls}>Academic level</label>
                 <input
                   type="number"
-                  placeholder="1-6"
+                  placeholder="1–6"
                   min="1"
                   max="6"
                   value={form.level}
                   onChange={(e) => setForm({ ...form, level: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border font-berkeley-mono transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={`${inputCls} adss-mono tabular-nums`}
                 />
               </div>
             </div>
 
             {/* Full Name & Preferred Calling Name */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Full Name *
-                </label>
+                <label className={fieldLabelCls}>Full name *</label>
                 <input
                   placeholder="Student full name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Preferred / Calling Name
-                </label>
+                <label className={fieldLabelCls}>Preferred name</label>
                 <input
                   placeholder="e.g. Pathum"
                   value={form.preferred_name}
                   onChange={(e) => setForm({ ...form, preferred_name: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={inputCls}
                 />
               </div>
             </div>
 
             {/* Email Address */}
             <div>
-              <label
-                className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-600"
-                }`}
-              >
-                Email Address
-              </label>
+              <label className={fieldLabelCls}>Email address</label>
               <input
                 type="email"
                 placeholder="student@ruh.ac.lk"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                    : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                }`}
+                className={inputCls}
               />
             </div>
 
             {/* Role selection for pending profiles OR Position/Function */}
             {editProfileTarget ? (
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Requested Role / Access Tier
-                </label>
+                <label className={fieldLabelCls}>Requested role</label>
                 <select
                   value={form.role}
                   onChange={(e) => setForm({ ...form, role: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border font-berkeley-mono transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={inputCls}
                 >
                   <option value="member">Member</option>
                   <option value="editor">Editor</option>
@@ -2369,15 +2177,9 @@ export default function Members({ isAdmin = false, theme }) {
                 </select>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label
-                    className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                      isDark ? "text-[#8a8f98]" : "text-gray-600"
-                    }`}
-                  >
-                    Student Position
-                  </label>
+                  <label className={fieldLabelCls}>Position</label>
                   {(() => {
                     const normFn = normalizeFunctionName(form.member_function);
                     const fnVP = normFn ? EXECUTIVE_FUNCTION_VICE_PRESIDENTS[normFn] : null;
@@ -2413,13 +2215,9 @@ export default function Members({ isAdmin = false, theme }) {
                           }
                           setForm({ ...form, st_position: nextPos, member_function: nextFn });
                         }}
-                        className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                          isDark
-                            ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                            : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                        }`}
+                        className={inputCls}
                       >
-                        <option value="">Select Position...</option>
+                        <option value="">Select position</option>
                         <optgroup label="Membership & Committee">
                           <option value="Member">Member</option>
                           <option value={EXECUTIVE_COMMITTEE_ROLE}>{EXECUTIVE_COMMITTEE_ROLE}</option>
@@ -2466,23 +2264,13 @@ export default function Members({ isAdmin = false, theme }) {
                   })()}
                 </div>
                 <div>
-                  <label
-                    className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                      isDark ? "text-[#8a8f98]" : "text-gray-600"
-                    }`}
-                  >
-                    Member Function
-                  </label>
+                  <label className={fieldLabelCls}>Function</label>
                   <select
                     value={form.member_function}
                     onChange={(e) => setForm({ ...form, member_function: e.target.value })}
-                    className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                        : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                    }`}
+                    className={inputCls}
                   >
-                    <option value="">Select Function...</option>
+                    <option value="">Select function</option>
                     {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => (
                       <option key={fn} value={fn}>
                         {fn}
@@ -2500,94 +2288,54 @@ export default function Members({ isAdmin = false, theme }) {
             )}
 
             {/* Contact & Social */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  Mobile / WhatsApp Number
-                </label>
+                <label className={fieldLabelCls}>Mobile / WhatsApp</label>
                 <input
                   placeholder="+94771234567"
                   value={form.mobile_number}
                   onChange={(e) => setForm({ ...form, mobile_number: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border font-berkeley-mono transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={`${inputCls} adss-mono tabular-nums`}
                 />
               </div>
               <div>
-                <label
-                  className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-600"
-                  }`}
-                >
-                  LinkedIn Profile URL
-                </label>
+                <label className={fieldLabelCls}>LinkedIn URL</label>
                 <input
                   placeholder="https://linkedin.com/in/..."
                   value={form.linkedin_url}
                   onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })}
-                  className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border font-berkeley-mono transition-colors ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                  }`}
+                  className={`${inputCls} adss-mono`}
                 />
               </div>
             </div>
 
             {/* Avatar URL */}
             <div>
-              <label
-                className={`block text-[11px] font-berkeley-mono uppercase tracking-wider mb-1 ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-600"
-                }`}
-              >
-                Profile Photo URL
-              </label>
+              <label className={fieldLabelCls}>Profile photo URL</label>
               <input
                 placeholder="https://example.com/avatar.jpg"
                 value={form.profile_image_url}
                 onChange={(e) => setForm({ ...form, profile_image_url: e.target.value })}
-                className={`w-full rounded-[6px] px-3 py-1.5 text-[13px] border font-berkeley-mono transition-colors ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-white focus:outline-none focus:border-[#d0d6e0]"
-                    : "bg-white border-gray-300 text-gray-900 focus:outline-none focus:border-indigo-500 shadow-sm"
-                }`}
+                className={`${inputCls} adss-mono`}
               />
             </div>
 
             {/* Footer */}
-            <div
-              className={`flex justify-end gap-2 pt-3 border-t ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
+            <div className={`flex justify-end gap-2 pt-4 border-t ${hairline}`}>
               <button
+                type="button"
                 onClick={closeModal}
-                className={`px-3.5 py-1.5 rounded-[6px] text-[12px] font-[510] border transition-colors ${
-                  isDark
-                    ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]"
-                    : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-300 shadow-sm"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] transition-all disabled:opacity-40 shadow-sm ${
-                  isDark
-                    ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium disabled:opacity-40 cursor-pointer ${primaryBtn}`}
               >
-                {saving ? "Saving..." : editTarget ? "Update Member" : "Add Member"}
+                {saving ? "Saving..." : editTarget ? "Save changes" : "Add member"}
               </button>
             </div>
           </div>
@@ -2599,113 +2347,81 @@ export default function Members({ isAdmin = false, theme }) {
          ═══════════════════════════════════════════════ */}
       {csvModal && (
         <div
-          className={`fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto ${
-            isDark ? "bg-[#08090a]/80" : "bg-slate-900/40"
-          }`}
+          className={modalBackdropCls}
           onClick={(e) => e.target === e.currentTarget && !importing && closeCsvModal()}
         >
           <div
-            className={`border rounded-[12px] w-full max-w-xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto ${
-              isDark
-                ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-                : "bg-white border-gray-200 text-gray-800 shadow-xl"
-            }`}
+            className={`${modalPanelCls} w-full max-w-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto`}
           >
-            <div
-              className={`flex justify-between items-center pb-3 border-b ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet
-                  className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}
-                />
-                <h2
-                  className={`text-[15px] font-[590] ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  Import Members via CSV
-                </h2>
-              </div>
+            <div className={`flex justify-between items-center pb-4 border-b ${hairline}`}>
+              <h2 className={`text-[16px] font-medium ${primaryText}`}>
+                Import members from CSV
+              </h2>
               <button
+                type="button"
                 onClick={closeCsvModal}
                 disabled={importing}
-                className={`w-7 h-7 rounded-[4px] flex items-center justify-center transition-colors ${
-                  isDark
-                    ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                  isDark ? "hover:bg-[#232325] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] hover:text-[#171717]"
                 }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {importResult ? (
               <div className="space-y-4">
                 <div
-                  className={`p-3 border rounded-[6px] text-[12px] font-berkeley-mono flex items-center gap-2 ${
+                  className={`p-3 border rounded-[8px] text-[13px] flex items-center gap-2 ${
                     isDark
-                      ? "bg-[#27a644]/10 border-[#27a644]/30 text-[#27a644]"
-                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                      : "bg-[#16a34a]/10 border-[#16a34a]/25 text-[#16a34a]"
                   }`}
                 >
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                  <span>Batch import finished successfully.</span>
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+                  <span>Batch import completed</span>
                 </div>
 
                 <div
-                  className={`border rounded-[6px] p-3 font-berkeley-mono text-[12px] space-y-1.5 ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a]"
-                      : "bg-gray-50 border-gray-200 text-gray-700"
-                  }`}
+                  className={`border rounded-[10px] p-4 adss-mono text-[12px] tabular-nums space-y-2 ${insetSurface}`}
                 >
                   <div className="flex justify-between">
-                    <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                      Processed:
-                    </span>
-                    <strong className={isDark ? "text-white" : "text-gray-900"}>
+                    <span className={mutedText}>Processed</span>
+                    <span className={`font-medium ${primaryText}`}>
                       {importResult.success} members
-                    </strong>
+                    </span>
                   </div>
                   {importResult.skipped > 0 && (
                     <div className="flex justify-between">
-                      <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                        Skipped (Duplicates):
-                      </span>
-                      <strong className={isDark ? "text-[#f59e0b]" : "text-amber-600"}>
+                      <span className={mutedText}>Skipped (duplicates)</span>
+                      <span className={`font-medium ${isDark ? "text-[#d9a036]" : "text-[#b45309]"}`}>
                         {importResult.skipped} members
-                      </strong>
+                      </span>
                     </div>
                   )}
                   {importResult.validationSkipped > 0 && (
                     <div className="flex justify-between">
-                      <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                        Validation Failures:
-                      </span>
-                      <strong className={isDark ? "text-[#eb5757]" : "text-red-600"}>
+                      <span className={mutedText}>Validation failures</span>
+                      <span className={`font-medium ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"}`}>
                         {importResult.validationSkipped} rows
-                      </strong>
+                      </span>
                     </div>
                   )}
                   {importResult.failed > 0 && (
                     <div className="flex justify-between">
-                      <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                        Database Errors:
-                      </span>
-                      <strong className={isDark ? "text-[#eb5757]" : "text-red-600"}>
+                      <span className={mutedText}>Database errors</span>
+                      <span className={`font-medium ${isDark ? "text-[#e5484d]" : "text-[#dc2626]"}`}>
                         {importResult.failed} records
-                      </strong>
+                      </span>
                     </div>
                   )}
                 </div>
 
                 <div className="flex justify-end pt-2">
                   <button
-                    className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] shadow-sm ${
-                      isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-indigo-600 text-white"
-                    }`}
+                    type="button"
+                    className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${primaryBtn}`}
                     onClick={closeCsvModal}
                   >
                     Done
@@ -2714,172 +2430,124 @@ export default function Members({ isAdmin = false, theme }) {
               </div>
             ) : importing ? (
               <div className="py-8 text-center space-y-3">
-                <div
-                  className={`w-full rounded-full h-2 border overflow-hidden ${
-                    isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-200 border-gray-300"
-                  }`}
-                >
+                <div className={`w-full rounded-full h-2 border overflow-hidden ${raisedSurface}`}>
                   <div
-                    className={`h-full transition-all duration-300 ${
-                      isDark ? "bg-[#e4f222]" : "bg-indigo-600"
+                    className={`h-full transition-[width] duration-200 ${
+                      isDark ? "bg-[#5b8def]" : "bg-[#2557c7]"
                     }`}
                     style={{ width: `${importProgress}%` }}
                   />
                 </div>
-                <div
-                  className={`flex justify-between font-berkeley-mono text-[11px] ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-500"
-                  }`}
-                >
-                  <span>Writing records to Supabase...</span>
+                <div className={`flex justify-between adss-mono text-[12px] tabular-nums ${mutedText}`}>
+                  <span>Writing records</span>
                   <span>{importProgress}%</span>
                 </div>
               </div>
             ) : parsedData ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span
-                    className={`font-berkeley-mono text-[11px] uppercase tracking-wider ${
-                      isDark ? "text-[#8a8f98]" : "text-gray-500"
-                    }`}
-                  >
-                    Header Field Mapping
+                  <span className={`text-[12px] font-medium ${secondaryText}`}>
+                    Header field mapping
                   </span>
-                  <span
-                    className={`font-berkeley-mono text-[11px] ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}
-                  >
-                    {parsedData.validRows.length} valid / {parsedData.rows.length} total rows
+                  <span className={`adss-mono text-[12px] tabular-nums ${primaryText}`}>
+                    {parsedData.validRows.length} valid / {parsedData.rows.length} rows
                   </span>
                 </div>
 
                 <div
-                  className={`grid grid-cols-2 gap-2 p-3 rounded-[6px] border font-berkeley-mono text-[11px] ${
-                    isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
-                  }`}
+                  className={`grid grid-cols-2 gap-3 p-4 rounded-[10px] border adss-mono text-[12px] ${insetSurface}`}
                 >
                   <div>
-                    <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                      Student ID:{" "}
-                    </span>
+                    <span className={mutedText}>Student ID: </span>
                     {parsedData.mapping.st_id !== -1 ? (
-                      <span className={isDark ? "text-[#27a644]" : "text-emerald-600 font-semibold"}>
-                        Mapped
-                      </span>
+                      <span className={isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}>Mapped</span>
                     ) : (
-                      <span className={isDark ? "text-[#eb5757]" : "text-red-600 font-semibold"}>
-                        Missing *
-                      </span>
+                      <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>Missing</span>
                     )}
                   </div>
                   <div>
-                    <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                      Full Name:{" "}
-                    </span>
+                    <span className={mutedText}>Full name: </span>
                     {parsedData.mapping.name !== -1 ? (
-                      <span className={isDark ? "text-[#27a644]" : "text-emerald-600 font-semibold"}>
-                        Mapped
-                      </span>
+                      <span className={isDark ? "text-[#4cc38a]" : "text-[#16a34a]"}>Mapped</span>
                     ) : (
-                      <span className={isDark ? "text-[#eb5757]" : "text-red-600 font-semibold"}>
-                        Missing *
-                      </span>
+                      <span className={isDark ? "text-[#e5484d]" : "text-[#dc2626]"}>Missing</span>
                     )}
                   </div>
                   <div>
-                    <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                      Level/Year:{" "}
-                    </span>
+                    <span className={mutedText}>Level: </span>
                     {parsedData.mapping.level !== -1 ? (
-                      <span className={isDark ? "text-white" : "text-gray-900 font-medium"}>
-                        Mapped
-                      </span>
+                      <span className={primaryText}>Mapped</span>
                     ) : (
-                      <span className={isDark ? "text-[#62666d]" : "text-gray-400"}>Unset</span>
+                      <span className={mutedText}>Unset</span>
                     )}
                   </div>
                   <div>
-                    <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>
-                      Position:{" "}
-                    </span>
+                    <span className={mutedText}>Position: </span>
                     {parsedData.mapping.st_position !== -1 ? (
-                      <span className={isDark ? "text-white" : "text-gray-900 font-medium"}>
-                        Mapped
-                      </span>
+                      <span className={primaryText}>Mapped</span>
                     ) : (
-                      <span className={isDark ? "text-[#62666d]" : "text-gray-400"}>Unset</span>
+                      <span className={mutedText}>Unset</span>
                     )}
                   </div>
                 </div>
 
                 {parsedData.mapping.st_id === -1 || parsedData.mapping.name === -1 ? (
                   <div
-                    className={`p-3 border rounded-[6px] text-[12px] font-berkeley-mono ${
+                    className={`p-3 border rounded-[8px] text-[12px] adss-mono ${
                       isDark
-                        ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]"
-                        : "bg-red-50 border-red-200 text-red-700"
+                        ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]"
+                        : "bg-[#dc2626]/10 border-[#dc2626]/25 text-[#dc2626]"
                     }`}
                   >
-                    Missing required columns. Please ensure your CSV includes headers for Student ID and Full Name.
+                    Missing required columns. Include headers for Student ID and Full Name.
                   </div>
                 ) : (
                   <>
                     <div
-                      className={`flex items-center justify-between gap-2 p-2.5 rounded-[6px] border ${
-                        isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
-                      }`}
+                      className={`flex items-center justify-between gap-2 p-3 rounded-[10px] border ${insetSurface}`}
                     >
-                      <span
-                        className={`font-berkeley-mono text-[11px] ${
-                          isDark ? "text-[#8a8f98]" : "text-gray-600"
-                        }`}
-                      >
-                        Duplicate Policy:
+                      <span className={`text-[12px] font-medium ${secondaryText}`}>
+                        Duplicate policy
                       </span>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1.5">
                         <button
                           type="button"
                           onClick={() => setDuplicateStrategy("upsert")}
-                          className={`px-2.5 py-1 rounded-[4px] font-berkeley-mono text-[10.5px] border ${
+                          className={`h-8 px-3 rounded-[6px] text-[12px] font-medium border cursor-pointer ${easeTransition} ${
                             duplicateStrategy === "upsert"
                               ? isDark
-                                ? "bg-[#23252a] text-white border-[#383b3f]"
-                                : "bg-white text-indigo-700 border-indigo-300 shadow-sm font-semibold"
-                              : isDark
-                              ? "bg-[#0f1011] text-[#8a8f98] border-[#23252a]"
-                              : "bg-gray-100 text-gray-600 border-gray-200"
+                                ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.18)]"
+                                : "bg-white text-[#171717] border-[rgba(23,23,23,0.2)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                              : `${mutedText} border-transparent`
                           }`}
                         >
-                          Upsert (Update)
+                          Upsert
                         </button>
                         <button
                           type="button"
                           onClick={() => setDuplicateStrategy("ignore")}
-                          className={`px-2.5 py-1 rounded-[4px] font-berkeley-mono text-[10.5px] border ${
+                          className={`h-8 px-3 rounded-[6px] text-[12px] font-medium border cursor-pointer ${easeTransition} ${
                             duplicateStrategy === "ignore"
                               ? isDark
-                                ? "bg-[#23252a] text-white border-[#383b3f]"
-                                : "bg-white text-indigo-700 border-indigo-300 shadow-sm font-semibold"
-                              : isDark
-                              ? "bg-[#0f1011] text-[#8a8f98] border-[#23252a]"
-                              : "bg-gray-100 text-gray-600 border-gray-200"
+                                ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.18)]"
+                                : "bg-white text-[#171717] border-[rgba(23,23,23,0.2)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                              : `${mutedText} border-transparent`
                           }`}
                         >
-                          Skip Duplicates
+                          Skip duplicates
                         </button>
                       </div>
                     </div>
 
                     {parsedData.errors.length > 0 && (
                       <div
-                        className={`p-3 border rounded-[6px] font-berkeley-mono text-[11px] max-h-28 overflow-y-auto space-y-1 ${
+                        className={`p-3 border rounded-[8px] adss-mono text-[12px] max-h-28 overflow-y-auto space-y-1 ${
                           isDark
-                            ? "bg-[#f59e0b]/10 border-[#f59e0b]/30 text-[#f59e0b]"
-                            : "bg-amber-50 border-amber-200 text-amber-700"
+                            ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]"
+                            : "bg-[#b45309]/10 border-[#b45309]/25 text-[#b45309]"
                         }`}
                       >
-                        <div className="font-[590]">Validation Warnings:</div>
+                        <div className="font-medium">Validation warnings</div>
                         {parsedData.errors.map((err, idx) => (
                           <div key={idx}>· {err}</div>
                         ))}
@@ -2888,27 +2556,17 @@ export default function Members({ isAdmin = false, theme }) {
                   </>
                 )}
 
-                <div
-                  className={`flex justify-end gap-2 pt-2 border-t ${
-                    isDark ? "border-[#23252a]" : "border-gray-200"
-                  }`}
-                >
+                <div className={`flex justify-end gap-2 pt-4 border-t ${hairline}`}>
                   <button
-                    className={`px-3.5 py-1.5 rounded-[6px] text-[12px] border transition-colors ${
-                      isDark
-                        ? "bg-[#161718] text-[#8a8f98] hover:text-white border-[#23252a]"
-                        : "bg-white text-gray-700 hover:text-gray-900 border-gray-300 shadow-sm"
-                    }`}
+                    type="button"
+                    className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
                     onClick={() => setParsedData(null)}
                   >
                     Back
                   </button>
                   <button
-                    className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] disabled:opacity-40 shadow-sm ${
-                      isDark
-                        ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]"
-                        : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                    }`}
+                    type="button"
+                    className={`h-9 px-4 rounded-[8px] text-[13px] font-medium disabled:opacity-40 cursor-pointer ${primaryBtn}`}
                     disabled={
                       parsedData.mapping.st_id === -1 ||
                       parsedData.mapping.name === -1 ||
@@ -2916,21 +2574,21 @@ export default function Members({ isAdmin = false, theme }) {
                     }
                     onClick={handleImportSubmit}
                   >
-                    Import {parsedData.validRows.length} Members
+                    Import {parsedData.validRows.length} members
                   </button>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
                 <div
-                  className={`border-2 border-dashed rounded-[8px] p-8 text-center cursor-pointer transition-colors ${
+                  className={`border border-dashed rounded-[12px] p-8 text-center cursor-pointer transition-[border-color,background-color] duration-150 ${
                     dragOver
                       ? isDark
-                        ? "border-[#e4f222] bg-[#e4f222]/5"
-                        : "border-indigo-500 bg-indigo-50/50"
+                        ? "border-[#5b8def] bg-[#5b8def]/10"
+                        : "border-[#2557c7] bg-[#2557c7]/5"
                       : isDark
-                      ? "border-[#23252a] hover:border-[#383b3f] bg-[#161718]"
-                      : "border-gray-300 hover:border-gray-400 bg-gray-50/50"
+                      ? "border-[rgba(237,237,237,0.14)] hover:border-[rgba(237,237,237,0.24)] bg-[#141415]"
+                      : "border-[rgba(23,23,23,0.16)] hover:border-[rgba(23,23,23,0.28)] bg-[#fafafa]"
                   }`}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -2957,46 +2615,27 @@ export default function Members({ isAdmin = false, theme }) {
                       }
                     }}
                   />
-                  <div
-                    className={`w-10 h-10 rounded-[6px] border flex items-center justify-center mx-auto mb-2 ${
-                      isDark
-                        ? "bg-[#0f1011] border-[#23252a] text-[#8a8f98]"
-                        : "bg-white border-gray-200 text-gray-500 shadow-sm"
-                    }`}
-                  >
-                    <Upload
-                      className={`w-5 h-5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}
-                    />
+                  <Upload className={`w-5 h-5 mx-auto mb-3 ${mutedText}`} strokeWidth={1.5} />
+                  <div className={`text-[14px] font-medium mb-1 ${primaryText}`}>
+                    Drop a CSV file here, or click to browse
                   </div>
-                  <div
-                    className={`text-[13px] font-[510] mb-1 ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}
-                  >
-                    Drag & drop CSV file here, or click to browse
-                  </div>
-                  <div
-                    className={`text-[11px] font-berkeley-mono ${
-                      isDark ? "text-[#62666d]" : "text-gray-500"
-                    }`}
-                  >
-                    Required: st_id, name. Optional: preferred_name, email, level, st_position, member_function, mobile_number, linkedin_url
+                  <div className={`text-[12px] adss-mono ${mutedText}`}>
+                    Required: st_id, name · Optional: preferred_name, email, level, st_position, member_function, mobile_number, linkedin_url
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center text-[11px] font-berkeley-mono pt-1">
-                  <span className={isDark ? "text-[#62666d]" : "text-gray-500"}>
-                    Need reference format?
-                  </span>
+                <div className="flex justify-between items-center text-[12px] pt-1">
+                  <span className={mutedText}>Need a reference format?</span>
                   <button
-                    className={`underline transition-colors ${
+                    type="button"
+                    className={`underline cursor-pointer ${easeTransition} ${
                       isDark
-                        ? "text-[#d0d6e0] hover:text-[#e4f222]"
-                        : "text-indigo-600 hover:text-indigo-700 font-medium"
+                        ? "text-[#ededed] hover:text-[#5b8def]"
+                        : "text-[#171717] hover:text-[#2557c7]"
                     }`}
                     onClick={downloadTemplate}
                   >
-                    Download Template CSV
+                    Download template CSV
                   </button>
                 </div>
               </div>
@@ -3010,138 +2649,93 @@ export default function Members({ isAdmin = false, theme }) {
          ═══════════════════════════════════════════════ */}
       {editSettingsModal && (
         <div
-          className={`fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto ${
-            isDark ? "bg-[#08090a]/80" : "bg-slate-900/40"
-          }`}
+          className={modalBackdropCls}
           onClick={(e) => e.target === e.currentTarget && setEditSettingsModal(false)}
         >
           <div
-            className={`border rounded-[12px] w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto ${
-              isDark
-                ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-                : "bg-white border-gray-200 text-gray-800 shadow-xl"
-            }`}
+            className={`${modalPanelCls} w-full max-w-md p-6 space-y-5 max-h-[90vh] overflow-y-auto`}
           >
-            <div
-              className={`flex justify-between items-center pb-3 border-b ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal
-                  className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}
-                />
-                <h2
-                  className={`text-[15px] font-[590] ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  Member Self-Edit Permissions
-                </h2>
-              </div>
+            <div className={`flex justify-between items-center pb-4 border-b ${hairline}`}>
+              <h2 className={`text-[16px] font-medium ${primaryText}`}>
+                Member self-edit permissions
+              </h2>
               <button
+                type="button"
                 onClick={() => setEditSettingsModal(false)}
-                className={`w-7 h-7 rounded-[4px] flex items-center justify-center transition-colors ${
-                  isDark
-                    ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                  isDark ? "hover:bg-[#232325] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] hover:text-[#171717]"
                 }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <p
-              className={`text-[12px] leading-relaxed ${
-                isDark ? "text-[#8a8f98]" : "text-gray-600"
-              }`}
-            >
-              Configure which profile fields members are allowed to modify directly from their My Credentials page.
+            <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+              Choose which profile fields members can edit from their credentials page.
             </p>
 
             {settingsMsg && (
               <div
-                className={`p-2.5 rounded-[6px] text-[11px] font-berkeley-mono border ${
+                className={`p-3 rounded-[8px] text-[12px] adss-mono border ${
                   settingsMsg.type === "error"
                     ? isDark
-                      ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                      : "bg-red-50 text-red-700 border-red-200"
+                      ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                      : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/25"
                     : isDark
-                    ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                    : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/25"
                 }`}
               >
                 {settingsMsg.text}
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-1">
-              <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                Quick Actions:
-              </span>
+            <div className="flex items-center justify-between">
+              <span className={`text-[12px] font-medium ${secondaryText}`}>Quick actions</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={savingSettings}
                   onClick={() => toggleAllPermissions(true)}
-                  className={`text-[11px] font-berkeley-mono px-2 py-0.5 rounded border transition-colors cursor-pointer ${
-                    isDark
-                      ? "border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#8a8f98] bg-[#161718]"
-                      : "border-gray-200 text-gray-600 hover:text-gray-900 hover:border-gray-400 bg-white"
-                  }`}
+                  className={`h-8 px-3 rounded-[8px] text-[12px] font-medium cursor-pointer ${secondaryBtn}`}
                 >
-                  Enable All
+                  Enable all
                 </button>
                 <button
                   type="button"
                   disabled={savingSettings}
                   onClick={() => toggleAllPermissions(false)}
-                  className={`text-[11px] font-berkeley-mono px-2 py-0.5 rounded border transition-colors cursor-pointer ${
-                    isDark
-                      ? "border-[#23252a] text-[#8a8f98] hover:text-white hover:border-[#8a8f98] bg-[#161718]"
-                      : "border-gray-200 text-gray-500 hover:text-gray-800 hover:border-gray-400 bg-white"
-                  }`}
+                  className={`h-8 px-3 rounded-[8px] text-[12px] font-medium cursor-pointer ${secondaryBtn}`}
                 >
-                  Disable All
+                  Disable all
                 </button>
               </div>
             </div>
 
-            <div
-              className={`space-y-1 p-2 rounded-[8px] border ${
-                isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
-              }`}
-            >
+            <div className={`p-2 rounded-[12px] border divide-y ${insetSurface} ${
+              isDark ? "divide-[rgba(237,237,237,0.06)]" : "divide-[rgba(23,23,23,0.06)]"
+            }`}>
               {[
-                { key: "name", label: "Full Name", desc: "Allow editing legal full name" },
-                { key: "preferred_name", label: "Preferred Name", desc: "Allow editing calling name" },
-                { key: "photo", label: "Profile Photo", desc: "Allow photo uploading/updating" },
-                { key: "whatsapp", label: "WhatsApp / Mobile", desc: "Allow editing mobile phone" },
+                { key: "name", label: "Full name", desc: "Allow editing legal full name" },
+                { key: "preferred_name", label: "Preferred name", desc: "Allow editing calling name" },
+                { key: "photo", label: "Profile photo", desc: "Allow uploading or updating photo" },
+                { key: "whatsapp", label: "WhatsApp / Mobile", desc: "Allow editing mobile number" },
                 { key: "linkedin", label: "LinkedIn URL", desc: "Allow linking professional profile" },
-                { key: "position", label: "Student Position", desc: "Allow editing society role/title" },
-                { key: "function", label: "Member Function", desc: "Allow editing team assignment" },
+                { key: "position", label: "Position", desc: "Allow editing society role" },
+                { key: "function", label: "Function", desc: "Allow editing team assignment" },
               ].map((item) => (
                 <label
                   key={item.key}
-                  className={`flex items-center justify-between p-2 rounded-[6px] transition-colors cursor-pointer border-b last:border-b-0 ${
-                    isDark 
-                      ? "border-[#23252a]/60 hover:bg-[#1f2125]" 
-                      : "border-gray-200 hover:bg-gray-100/70"
+                  className={`flex items-center justify-between p-2.5 rounded-[8px] transition-colors cursor-pointer ${
+                    isDark ? "hover:bg-[#232325]/70" : "hover:bg-[#f4f4f5]"
                   }`}
                 >
                   <div>
-                    <span
-                      className={`text-[12.5px] font-[510] block ${
-                        isDark ? "text-white" : "text-gray-900"
-                      }`}
-                    >
+                    <span className={`text-[13px] font-medium block ${primaryText}`}>
                       {item.label}
                     </span>
-                    <span
-                      className={`text-[10.5px] block ${
-                        isDark ? "text-[#8a8f98]" : "text-gray-500"
-                      }`}
-                    >
+                    <span className={`text-[12px] block ${mutedText}`}>
                       {item.desc}
                     </span>
                   </div>
@@ -3151,24 +2745,17 @@ export default function Members({ isAdmin = false, theme }) {
                     disabled={savingSettings}
                     onChange={(e) => togglePermission(item.key, e.target.checked)}
                     className={`w-4 h-4 rounded cursor-pointer ${
-                      isDark ? "accent-[#e4f222]" : "accent-indigo-600"
+                      isDark ? "accent-[#5b8def]" : "accent-[#2557c7]"
                     }`}
                   />
                 </label>
               ))}
             </div>
 
-            <div
-              className={`flex justify-end pt-2 border-t ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
+            <div className={`flex justify-end pt-4 border-t ${hairline}`}>
               <button
-                className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] shadow-sm ${
-                  isDark
-                    ? "bg-[#e4f222] text-[#08090a]"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                }`}
+                type="button"
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${primaryBtn}`}
                 onClick={() => setEditSettingsModal(false)}
               >
                 Done
@@ -3183,161 +2770,142 @@ export default function Members({ isAdmin = false, theme }) {
          ═══════════════════════════════════════════════ */}
       {functionAvailabilityModal && (
         <div
-          className={`fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto ${
-            isDark ? "bg-[#08090a]/80" : "bg-slate-900/40"
-          }`}
+          className={modalBackdropCls}
           onClick={(e) => e.target === e.currentTarget && setFunctionAvailabilityModal(false)}
         >
           <div
-            className={`border rounded-[12px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto ${
-              isDark
-                ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-                : "bg-white border-gray-200 text-gray-800 shadow-xl"
-            }`}
+            className={`${modalPanelCls} w-full max-w-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto`}
           >
-            <div
-              className={`flex justify-between items-center pb-3 border-b ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Users
-                  className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`}
-                />
-                <h2
-                  className={`text-[15px] font-[590] ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  Function Registration Availability
-                </h2>
-              </div>
+            <div className={`flex justify-between items-center pb-4 border-b ${hairline}`}>
+              <h2 className={`text-[16px] font-medium ${primaryText}`}>
+                Function registration availability
+              </h2>
               <button
+                type="button"
                 onClick={() => setFunctionAvailabilityModal(false)}
-                className={`w-7 h-7 rounded-[4px] flex items-center justify-center transition-colors ${
-                  isDark
-                    ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white"
-                    : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                  isDark ? "hover:bg-[#232325] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] hover:text-[#171717]"
                 }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Separate Member & Executive Open/Close + Auto-Approve Gates */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Members Track */}
-              <div className={`p-3 rounded-[8px] border space-y-2 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[12px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                    Member Registration
+              <div className={`p-4 rounded-[12px] border space-y-3 ${insetSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[13px] font-medium ${primaryText}`}>
+                    Member registration
                   </span>
                   <button
                     type="button"
                     onClick={() => setRegTrackGates((prev) => ({ ...prev, memberOpen: !prev.memberOpen }))}
-                    className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded border cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-[6px] border text-[12px] font-medium cursor-pointer ${easeTransition} ${
                       regTrackGates.memberOpen
-                        ? isDark ? "bg-[#27a644]/15 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : isDark ? "bg-[#eb5757]/15 text-[#eb5757] border-[#eb5757]/30" : "bg-rose-50 text-rose-700 border-rose-200"
+                        ? isDark
+                          ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                          : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/25"
+                        : isDark
+                        ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                        : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/25"
                     }`}
                   >
-                    {regTrackGates.memberOpen ? "OPEN" : "CLOSED"}
+                    {regTrackGates.memberOpen ? "Open" : "Closed"}
                   </button>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className={`font-berkeley-mono text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Member Auto-Approve
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[12px] ${mutedText}`}>Approval mode</span>
                   <button
                     type="button"
                     onClick={() => setRegTrackGates((prev) => ({ ...prev, memberAuto: !prev.memberAuto }))}
-                    className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded border cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-[6px] border text-[12px] font-medium cursor-pointer ${easeTransition} ${
                       regTrackGates.memberAuto
-                        ? isDark ? "bg-[#e4f222]/15 text-[#e4f222] border-[#e4f222]/30" : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                        : isDark ? "bg-[#0b0c0d] text-[#8a8f98] border-[#2e3137]" : "bg-white text-gray-600 border-gray-300"
+                        ? isDark
+                          ? "bg-[#5b8def]/15 text-[#5b8def] border-[#5b8def]/30"
+                          : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/25"
+                        : `${raisedSurface} ${secondaryText}`
                     }`}
                   >
-                    {regTrackGates.memberAuto ? "AUTO APPROVE" : "MANUAL REVIEW"}
+                    {regTrackGates.memberAuto ? "Auto approve" : "Manual review"}
                   </button>
                 </div>
               </div>
 
               {/* Executives Track */}
-              <div className={`p-3 rounded-[8px] border space-y-2 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[12px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                    Executive Registration
+              <div className={`p-4 rounded-[12px] border space-y-3 ${insetSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[13px] font-medium ${primaryText}`}>
+                    Executive registration
                   </span>
                   <button
                     type="button"
                     onClick={() => setRegTrackGates((prev) => ({ ...prev, execOpen: !prev.execOpen }))}
-                    className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded border cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-[6px] border text-[12px] font-medium cursor-pointer ${easeTransition} ${
                       regTrackGates.execOpen
-                        ? isDark ? "bg-[#27a644]/15 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : isDark ? "bg-[#eb5757]/15 text-[#eb5757] border-[#eb5757]/30" : "bg-rose-50 text-rose-700 border-rose-200"
+                        ? isDark
+                          ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                          : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/25"
+                        : isDark
+                        ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                        : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/25"
                     }`}
                   >
-                    {regTrackGates.execOpen ? "OPEN" : "CLOSED"}
+                    {regTrackGates.execOpen ? "Open" : "Closed"}
                   </button>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className={`font-berkeley-mono text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Executive Auto-Approve
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[12px] ${mutedText}`}>Approval mode</span>
                   <button
                     type="button"
                     onClick={() => setRegTrackGates((prev) => ({ ...prev, execAuto: !prev.execAuto }))}
-                    className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded border cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-[6px] border text-[12px] font-medium cursor-pointer ${easeTransition} ${
                       regTrackGates.execAuto
-                        ? isDark ? "bg-[#e4f222]/15 text-[#e4f222] border-[#e4f222]/30" : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                        : isDark ? "bg-[#0b0c0d] text-[#8a8f98] border-[#2e3137]" : "bg-white text-gray-600 border-gray-300"
+                        ? isDark
+                          ? "bg-[#5b8def]/15 text-[#5b8def] border-[#5b8def]/30"
+                          : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/25"
+                        : `${raisedSurface} ${secondaryText}`
                     }`}
                   >
-                    {regTrackGates.execAuto ? "AUTO APPROVE" : "MANUAL REVIEW"}
+                    {regTrackGates.execAuto ? "Auto approve" : "Manual review"}
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <p
-                className={`text-[12px] leading-relaxed ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-600"
-                }`}
-              >
-                Configure slot capacities and open/full status shown on the portal Registration page (default capacity: 30).
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+                Configure slot capacities and open/full status shown on the registration page (default capacity: 30).
               </p>
               <button
                 type="button"
                 onClick={syncAllCountsFromDb}
-                className={`px-2.5 py-1.5 rounded-[6px] border text-[11px] font-berkeley-mono flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:border-[#383b3f]"
-                    : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100"
-                }`}
+                className={`h-8 px-3 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${secondaryBtn}`}
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className={`w-3.5 h-3.5 ${mutedText}`} strokeWidth={1.5} />
                 <span>Sync from DB</span>
               </button>
             </div>
 
             {funcAvailabilityMsg && (
               <div
-                className={`p-2.5 rounded-[6px] text-[11px] font-berkeley-mono border ${
+                className={`p-3 rounded-[8px] text-[12px] adss-mono border ${
                   funcAvailabilityMsg.type === "error"
                     ? isDark
-                      ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                      : "bg-red-50 text-red-700 border-red-200"
+                      ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/25"
+                      : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/25"
                     : isDark
-                    ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/25"
+                    : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/25"
                 }`}
               >
                 {funcAvailabilityMsg.text}
               </div>
             )}
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => {
                 const cfg = funcAvailability[fn] || { filled: 0, capacity: 30, isFull: false };
                 const dbCount = liveFuncCounts[fn] ?? 0;
@@ -3345,39 +2913,36 @@ export default function Members({ isAdmin = false, theme }) {
                 return (
                   <div
                     key={fn}
-                    className={`p-3 rounded-[8px] border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                      isDark
-                        ? "bg-[#161718] border-[#23252a]"
-                        : "bg-gray-50/70 border-gray-200"
-                    }`}
+                    className={`p-3 rounded-[10px] border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${insetSurface}`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[13px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                          {fn}
-                        </span>
-                        <span
-                          className={`font-berkeley-mono text-[10px] px-1.5 py-0.5 rounded border ${
-                            autoFull
-                              ? isDark
-                                ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30"
-                                : "bg-red-50 text-red-700 border-red-200"
-                              : isDark
-                              ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
-                        >
-                          {autoFull ? "FULL" : "OPEN"} ({cfg.filled}/{cfg.capacity})
+                        <span className={`text-[13px] font-medium ${primaryText}`}>{fn}</span>
+                        <span className="inline-flex items-center gap-1.5 adss-mono text-[12px] tabular-nums">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              autoFull
+                                ? isDark
+                                  ? "bg-[#e5484d]"
+                                  : "bg-[#dc2626]"
+                                : isDark
+                                ? "bg-[#4cc38a]"
+                                : "bg-[#16a34a]"
+                            }`}
+                          />
+                          <span className={mutedText}>
+                            {autoFull ? "Full" : "Open"} ({cfg.filled}/{cfg.capacity})
+                          </span>
                         </span>
                       </div>
-                      <span className={`font-berkeley-mono text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                        Live DB active count: {dbCount}
+                      <span className={`adss-mono text-[12px] tabular-nums ${mutedText}`}>
+                        Live active count: {dbCount}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      <label className="flex items-center gap-1.5 text-[11px] font-berkeley-mono">
-                        <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>Filled</span>
+                      <label className="flex items-center gap-1.5 text-[12px]">
+                        <span className={mutedText}>Filled</span>
                         <input
                           type="number"
                           min="0"
@@ -3389,16 +2954,16 @@ export default function Members({ isAdmin = false, theme }) {
                               [fn]: { ...prev[fn], filled: val },
                             }));
                           }}
-                          className={`w-16 px-2 py-1 rounded-[5px] border text-[12px] font-berkeley-mono focus:outline-none ${
+                          className={`w-16 h-8 px-2 rounded-[6px] border text-[12px] adss-mono tabular-nums focus:outline-none ${
                             isDark
-                              ? "bg-[#0b0c0d] border-[#2e3137] text-white"
-                              : "bg-white border-gray-300 text-gray-900"
+                              ? "bg-[#19191b] border-[rgba(237,237,237,0.1)] text-[#ededed] focus:border-[#5b8def]"
+                              : "bg-white border-[rgba(23,23,23,0.14)] text-[#171717] focus:border-[#2557c7]"
                           }`}
                         />
                       </label>
 
-                      <label className="flex items-center gap-1.5 text-[11px] font-berkeley-mono">
-                        <span className={isDark ? "text-[#8a8f98]" : "text-gray-500"}>Capacity</span>
+                      <label className="flex items-center gap-1.5 text-[12px]">
+                        <span className={mutedText}>Capacity</span>
                         <input
                           type="number"
                           min="0"
@@ -3410,10 +2975,10 @@ export default function Members({ isAdmin = false, theme }) {
                               [fn]: { ...prev[fn], capacity: val },
                             }));
                           }}
-                          className={`w-16 px-2 py-1 rounded-[5px] border text-[12px] font-berkeley-mono focus:outline-none ${
+                          className={`w-16 h-8 px-2 rounded-[6px] border text-[12px] adss-mono tabular-nums focus:outline-none ${
                             isDark
-                              ? "bg-[#0b0c0d] border-[#2e3137] text-white"
-                              : "bg-white border-gray-300 text-gray-900"
+                              ? "bg-[#19191b] border-[rgba(237,237,237,0.1)] text-[#ededed] focus:border-[#5b8def]"
+                              : "bg-white border-[rgba(23,23,23,0.14)] text-[#171717] focus:border-[#2557c7]"
                           }`}
                         />
                       </label>
@@ -3426,17 +2991,15 @@ export default function Members({ isAdmin = false, theme }) {
                             [fn]: { ...prev[fn], isFull: !prev[fn]?.isFull },
                           }))
                         }
-                        className={`px-2.5 py-1 rounded-[5px] border text-[11px] font-berkeley-mono cursor-pointer transition-colors ${
+                        className={`h-8 px-2.5 rounded-[6px] border text-[12px] font-medium cursor-pointer ${easeTransition} ${
                           cfg.isFull
                             ? isDark
-                              ? "bg-[#eb5757]/15 text-[#eb5757] border-[#eb5757]/40"
-                              : "bg-red-50 text-red-700 border-red-300"
-                            : isDark
-                            ? "bg-[#0b0c0d] text-[#8a8f98] border-[#2e3137] hover:text-white"
-                            : "bg-white text-gray-600 border-gray-300 hover:text-gray-900"
+                              ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/30"
+                              : "bg-[#dc2626]/10 text-[#dc2626] border-[#dc2626]/30"
+                            : `${raisedSurface} ${secondaryText}`
                         }`}
                       >
-                        {cfg.isFull ? "Marked Full" : "Open"}
+                        {cfg.isFull ? "Marked full" : "Open"}
                       </button>
                     </div>
                   </div>
@@ -3444,19 +3007,11 @@ export default function Members({ isAdmin = false, theme }) {
               })}
             </div>
 
-            <div
-              className={`pt-3 flex items-center justify-end gap-2 border-t ${
-                isDark ? "border-[#23252a]" : "border-gray-200"
-              }`}
-            >
+            <div className={`pt-4 flex items-center justify-end gap-2 border-t ${hairline}`}>
               <button
                 type="button"
                 onClick={() => setFunctionAvailabilityModal(false)}
-                className={`px-3.5 py-1.5 rounded-[6px] border text-[12px] font-[510] cursor-pointer ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white"
-                    : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
               >
                 Close
               </button>
@@ -3464,13 +3019,9 @@ export default function Members({ isAdmin = false, theme }) {
                 type="button"
                 disabled={savingFuncAvailability}
                 onClick={saveFunctionAvailability}
-                className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] shadow-sm cursor-pointer disabled:opacity-50 ${
-                  isDark
-                    ? "bg-[#e4f222] text-[#08090a]"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer disabled:opacity-50 ${primaryBtn}`}
               >
-                {savingFuncAvailability ? "Saving..." : "Save Availability"}
+                {savingFuncAvailability ? "Saving..." : "Save availability"}
               </button>
             </div>
           </div>
@@ -3479,161 +3030,119 @@ export default function Members({ isAdmin = false, theme }) {
 
       {/* ── Placement Assessment & Functional Team Assignment Modal ── */}
       {reviewApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in-50 duration-200">
+        <div className={modalBackdropCls}>
           <div
-            className={`w-full max-w-[680px] max-h-[90vh] flex flex-col rounded-[12px] border shadow-2xl overflow-hidden ${
-              isDark
-                ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]"
-                : "bg-white border-gray-200 text-gray-800"
-            }`}
+            className={`${modalPanelCls} w-full max-w-[680px] max-h-[90vh] flex flex-col overflow-hidden`}
           >
             {/* Modal Header */}
-            <div
-              className={`p-4 sm:p-5 border-b flex items-center justify-between ${
-                isDark ? "border-[#23252a] bg-[#161718]" : "border-gray-200 bg-gray-50"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-9 h-9 rounded-[8px] flex items-center justify-center ${
-                    isDark
-                      ? "bg-[#e4f222]/10 border border-[#e4f222]/30 text-[#e4f222]"
-                      : "bg-indigo-50 border border-indigo-200 text-indigo-600"
-                  }`}
-                >
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className={`text-[16px] font-[510] leading-tight ${isDark ? "text-white" : "text-gray-900"}`}>
-                    Placement & Skills Assessment Review
-                  </h3>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[12px] font-medium">{reviewApplicant.name}</span>
-                    <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                      ({reviewApplicant.st_id})
-                    </span>
-                  </div>
+            <div className={`px-6 py-4 border-b flex items-center justify-between ${hairline}`}>
+              <div className="min-w-0">
+                <h3 className={`text-[16px] font-medium leading-snug ${primaryText}`}>
+                  Placement assessment review
+                </h3>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className={`text-[13px] ${secondaryText}`}>{reviewApplicant.name}</span>
+                  <span className={`text-[12px] adss-mono tabular-nums ${mutedText}`}>
+                    {reviewApplicant.st_id}
+                  </span>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setReviewApplicant(null)}
-                className={`p-1.5 rounded-[6px] transition-colors cursor-pointer ${
-                  isDark ? "text-[#8a8f98] hover:text-white hover:bg-[#23252a]" : "text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer ${easeTransition} ${focusRing} ${mutedText} ${
+                  isDark ? "hover:bg-[#232325] hover:text-[#ededed]" : "hover:bg-[#f4f4f5] hover:text-[#171717]"
                 }`}
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Modal Scrollable Body */}
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1">
+            <div className="p-6 overflow-y-auto space-y-5 flex-1">
               {/* Applicant Basic Info Bar */}
-              <div className={`p-3 rounded-[8px] border grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px] ${
-                isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
-              }`}>
+              <div className={`p-4 rounded-[12px] border grid grid-cols-1 sm:grid-cols-3 gap-4 ${insetSurface}`}>
                 <div>
-                  <span className={`block text-[10px] font-berkeley-mono uppercase ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Email Address
-                  </span>
-                  <span className="font-berkeley-mono truncate block" title={reviewApplicant.email}>
+                  <span className={`block text-[12px] mb-0.5 ${mutedText}`}>Email</span>
+                  <span
+                    className={`text-[13px] adss-mono truncate block ${primaryText}`}
+                    title={reviewApplicant.email}
+                  >
                     {reviewApplicant.email}
                   </span>
                 </div>
                 <div>
-                  <span className={`block text-[10px] font-berkeley-mono uppercase ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Mobile / WhatsApp
-                  </span>
-                  <span className="font-berkeley-mono block">
+                  <span className={`block text-[12px] mb-0.5 ${mutedText}`}>Mobile / WhatsApp</span>
+                  <span className={`text-[13px] adss-mono tabular-nums block ${primaryText}`}>
                     {reviewApplicant.mobile_number || "Not provided"}
                   </span>
                 </div>
                 <div>
-                  <span className={`block text-[10px] font-berkeley-mono uppercase ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Academic Standing
-                  </span>
-                  <span className="font-medium block">
+                  <span className={`block text-[12px] mb-0.5 ${mutedText}`}>Academic standing</span>
+                  <span className={`text-[13px] font-medium tabular-nums block ${primaryText}`}>
                     Year {reviewApplicant.level} ({reviewApplicant.skills_assessment?.academicStanding || "Level I"})
                   </span>
                 </div>
               </div>
 
               {/* Functional Team Assignment Card */}
-              <div
-                className={`p-4 rounded-[10px] border shadow-sm ${
-                  isDark
-                    ? "bg-[#141518] border-[#383b42] shadow-[rgb(35,37,42)_0px_0px_0px_1px_inset]"
-                    : "bg-indigo-50/70 border-indigo-200"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <Award className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                  <span className={`text-[13px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                    Assign Final Functional Team
+              <div className={`p-4 rounded-[12px] border space-y-3 ${raisedSurface}`}>
+                <div>
+                  <span className={`text-[14px] font-medium block ${primaryText}`}>
+                    Assign functional team
                   </span>
+                  <p className={`text-[13px] mt-1 leading-relaxed ${secondaryText}`}>
+                    Select the functional team for this member based on their skills evaluation and preferences.
+                  </p>
                 </div>
-                <p className={`text-[12px] mb-3 leading-relaxed ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                  Select the official functional team for this member based on their submitted skills evaluation and preference ranking:
-                </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                  <div>
-                    <select
-                      value={assignedFunction}
-                      onChange={(e) => setAssignedFunction(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-[6px] border text-[13px] font-[510] transition-colors focus:outline-none ${
-                        isDark
-                          ? "bg-[#0b0c0d] border-[#2e3137] text-white focus:border-[#e4f222]"
-                          : "bg-white border-gray-300 text-gray-900 focus:border-indigo-600 shadow-sm"
-                      }`}
-                    >
-                      {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => {
-                        const isAppealTarget =
-                          fn === normalizeFunctionName(reviewApplicant.skills_assessment?.appealFunction);
-                        const isInitialSelection =
-                          fn === normalizeFunctionName(reviewApplicant.skills_assessment?.selectedFunction);
-                        const isLegacyFirst = fn === reviewApplicant.skills_assessment?.firstChoiceFunction;
-                        const isLegacySecond = fn === reviewApplicant.skills_assessment?.secondChoiceFunction;
-                        const tag = isAppealTarget
-                          ? "★ (Appealed Function)"
-                          : isInitialSelection
-                          ? "(Initial Selection)"
-                          : isLegacyFirst
-                          ? "★ (1st Choice)"
-                          : isLegacySecond
-                          ? "☆ (2nd Choice)"
-                          : "";
-                        return (
-                          <option key={fn} value={fn}>
-                            {fn} {tag}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
+                  <select
+                    value={assignedFunction}
+                    onChange={(e) => setAssignedFunction(e.target.value)}
+                    className={inputCls}
+                  >
+                    {OFFICIAL_FUNCTIONAL_TEAMS.map((fn) => {
+                      const isAppealTarget =
+                        fn === normalizeFunctionName(reviewApplicant.skills_assessment?.appealFunction);
+                      const isInitialSelection =
+                        fn === normalizeFunctionName(reviewApplicant.skills_assessment?.selectedFunction);
+                      const isLegacyFirst = fn === reviewApplicant.skills_assessment?.firstChoiceFunction;
+                      const isLegacySecond = fn === reviewApplicant.skills_assessment?.secondChoiceFunction;
+                      const tag = isAppealTarget
+                        ? "(Appealed function)"
+                        : isInitialSelection
+                        ? "(Initial selection)"
+                        : isLegacyFirst
+                        ? "(1st choice)"
+                        : isLegacySecond
+                        ? "(2nd choice)"
+                        : "";
+                      return (
+                        <option key={fn} value={fn}>
+                          {tag ? `${fn} ${tag}` : fn}
+                        </option>
+                      );
+                    })}
+                  </select>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleApproveWithTeam(reviewApplicant, assignedFunction)}
-                      className={`w-full py-2 px-3 rounded-[6px] text-[13px] font-[510] transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer ${
-                        isDark
-                          ? "bg-[#e4f222] hover:bg-[#d8e520] text-[#08090a]"
-                          : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                      }`}
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Approve & Assign Team</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApproveWithTeam(reviewApplicant, assignedFunction)}
+                    className={`w-full h-9 px-4 rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer ${primaryBtn}`}
+                  >
+                    <Check className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Approve and assign</span>
+                  </button>
                 </div>
               </div>
 
               {/* Full Skills Assessment Review Body */}
               <div className="space-y-3">
-                <span className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                  Submitted Placement Profile
+                <span className={`block text-[12px] font-medium ${secondaryText}`}>
+                  Submitted placement profile
                 </span>
                 <SkillsAssessmentReview
                   assessment={reviewApplicant.skills_assessment}
@@ -3643,35 +3152,27 @@ export default function Members({ isAdmin = false, theme }) {
             </div>
 
             {/* Modal Footer */}
-            <div
-              className={`p-3.5 px-5 border-t flex items-center justify-between gap-3 ${
-                isDark ? "border-[#23252a] bg-[#121315]" : "border-gray-200 bg-gray-50"
-              }`}
-            >
+            <div className={`px-6 py-4 border-t flex items-center justify-between gap-3 ${hairline}`}>
               <button
                 type="button"
                 onClick={() => {
                   handleReject(reviewApplicant);
                   setReviewApplicant(null);
                 }}
-                className={`text-[12px] font-berkeley-mono px-3 py-1.5 rounded-[4px] border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${easeTransition} ${focusRing} ${
                   isDark
-                    ? "bg-[#eb5757]/10 hover:bg-[#eb5757]/20 text-[#eb5757] border-[#eb5757]/30"
-                    : "bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+                    ? "bg-[#e5484d]/10 hover:bg-[#e5484d]/20 text-[#e5484d] border-[#e5484d]/25"
+                    : "bg-[#dc2626]/10 hover:bg-[#dc2626]/15 text-[#dc2626] border-[#dc2626]/25"
                 }`}
               >
-                <X className="w-3.5 h-3.5" />
-                <span>Reject Application</span>
+                <X className="w-4 h-4" strokeWidth={1.5} />
+                <span>Reject application</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setReviewApplicant(null)}
-                className={`px-4 py-1.5 rounded-[6px] border text-[13px] font-[510] transition-colors cursor-pointer ${
-                  isDark
-                    ? "bg-[#161718] border-[#23252a] text-[#d0d6e0] hover:text-white hover:border-[#383b3f]"
-                    : "bg-white border-gray-200 text-gray-700 hover:text-gray-900"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
               >
                 Close
               </button>

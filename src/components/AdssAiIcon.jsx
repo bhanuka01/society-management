@@ -3,20 +3,18 @@ import React from "react";
 /**
  * AdssAiIcon
  *
- * Bespoke precision-crafted emblem for ADSS Portal AI Assistant.
- * Blends Data Science network topology (nodes & connections) with a
- * radiant intelligence core, styled with the Linear Acid Lime (#e4f222) accent.
+ * Flat geometric mark for ADSS Portal Intelligence:
+ * a crisp 2x2 ledger/data grid with a single highlighted anchor node.
+ * Renders in solid currentColor or the portal Cobalt accent with zero glow.
  */
 export default function AdssAiIcon({
-  size = 20,
+  size = 18,
   className = "",
-  variant = "brand", // 'brand' | 'monochrome' | 'glow'
-  animate = false,
+  variant = "brand", // 'brand' | 'monochrome'
   style = {},
 }) {
-  const accentColor = variant === "monochrome" ? "currentColor" : "#e4f222";
-  const mutedColor = variant === "monochrome" ? "currentColor" : "#8a8f98";
-  const glowFilter = variant === "glow" ? "drop-shadow(0 0 6px rgba(228, 242, 34, 0.4))" : undefined;
+  const strokeColor = "currentColor";
+  const accentFill = variant === "monochrome" ? "currentColor" : "var(--sb-accent, #5b8def)";
 
   return (
     <svg
@@ -25,37 +23,28 @@ export default function AdssAiIcon({
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`adss-ai-icon ${animate ? "adss-ai-icon--pulse" : ""} ${className}`}
-      style={{
-        filter: glowFilter,
-        flexShrink: 0,
-        ...style,
-      }}
+      className={`adss-ai-icon ${className}`}
+      style={{ flexShrink: 0, ...style }}
       aria-hidden="true"
     >
-      {/* Outer Hexagonal Data Constellation (Muted Data Nodes) */}
-      <circle cx="12" cy="2.5" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-      <circle cx="20.2" cy="7.25" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-      <circle cx="20.2" cy="16.75" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-      <circle cx="12" cy="21.5" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-      <circle cx="3.8" cy="16.75" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-      <circle cx="3.8" cy="7.25" r="1.25" fill={mutedColor} fillOpacity="0.5" />
-
-      {/* Hairline Data Rays Connecting Outer Orbit to Core */}
-      <line x1="12" y1="3.75" x2="12" y2="7.5" stroke={mutedColor} strokeWidth="1" strokeOpacity="0.3" strokeDasharray="1.5 1.5" />
-      <line x1="12" y1="16.5" x2="12" y2="20.25" stroke={mutedColor} strokeWidth="1" strokeOpacity="0.3" strokeDasharray="1.5 1.5" />
-      <line x1="4.8" y1="8" x2="8.5" y2="10.5" stroke={mutedColor} strokeWidth="1" strokeOpacity="0.3" strokeDasharray="1.5 1.5" />
-      <line x1="19.2" y1="16" x2="15.5" y2="13.5" stroke={mutedColor} strokeWidth="1" strokeOpacity="0.3" strokeDasharray="1.5 1.5" />
-
-      {/* Core Intelligence Star — Precision 4-point Diamond Nucleus */}
-      <path
-        d="M12 4.5 C12 8.6 15.4 12 19.5 12 C15.4 12 12 15.4 12 19.5 C12 15.4 8.6 12 4.5 12 C8.6 12 12 8.6 12 4.5 Z"
-        fill={accentColor}
+      {/* Crisp outer ledger frame */}
+      <rect
+        x="3"
+        y="3"
+        width="18"
+        height="18"
+        rx="4"
+        stroke={strokeColor}
+        strokeWidth="1.5"
+        strokeOpacity="0.85"
       />
-
-      {/* Central Core Singularity Node */}
-      <circle cx="12" cy="12" r="1.75" fill="#08090a" />
-      <circle cx="12" cy="12" r="0.75" fill="#ffffff" />
+      {/* Internal axis lines */}
+      <line x1="12" y1="3" x2="12" y2="21" stroke={strokeColor} strokeWidth="1.5" strokeOpacity="0.3" />
+      <line x1="3" y1="12" x2="21" y2="12" stroke={strokeColor} strokeWidth="1.5" strokeOpacity="0.3" />
+      {/* Data anchor node in upper-right quadrant */}
+      <rect x="14.5" y="6.5" width="3" height="3" rx="0.75" fill={accentFill} />
+      {/* Quiet reference dot in lower-left quadrant */}
+      <circle cx="7.5" cy="16.5" r="1.25" fill={strokeColor} fillOpacity="0.55" />
     </svg>
   );
 }

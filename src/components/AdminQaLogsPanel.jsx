@@ -8,25 +8,27 @@ import {
   ChevronUp,
   Copy,
   Check,
-  Database,
   MessageSquareText,
-  Sparkles,
-  Zap,
   ShieldCheck,
   AlertTriangle,
-  User,
-  Clock,
 } from "lucide-react";
 import { fetchAiChatLogs, deleteAiChatLog } from "../lib/chatAssistant";
 import { renderMdText, formatToolLabel } from "./ChatConversation";
 
 const ROLE_FILTERS = [
   { id: "students", label: "Students" },
-  { id: "all", label: "All Logs" },
+  { id: "all", label: "All logs" },
   { id: "member", label: "Members" },
   { id: "guest", label: "Guests" },
   { id: "staff", label: "Staff" },
 ];
+
+const ROLE_LABELS = {
+  admin: "Admin",
+  editor: "Editor",
+  member: "Member",
+  guest: "Guest",
+};
 
 function formatRelativeTime(iso) {
   if (!iso) return "";
@@ -55,10 +57,9 @@ export default function AdminQaLogsPanel({ theme }) {
     const res = await fetchAiChatLogs({ roleFilter, limit: 150 });
     if (res.success) {
       setLogs(res.logs);
-      // Auto-expand the 3 most recent entries for immediate readability
       setExpandedIds(new Set(res.logs.slice(0, 3).map((l) => l.id)));
     } else {
-      setError(res.error || "Unable to load Q&A logs.");
+      setError(res.error || "Unable to load Q&A logs");
       setLogs([]);
     }
     setLoading(false);
@@ -121,7 +122,7 @@ export default function AdminQaLogsPanel({ theme }) {
     if (res.success) {
       setLogs((prev) => prev.filter((l) => l.id !== id));
     } else {
-      alert(res.error || "Failed to delete log.");
+      alert(res.error || "Failed to delete log");
     }
     setDeletingId(null);
   };
@@ -163,69 +164,54 @@ export default function AdminQaLogsPanel({ theme }) {
 
   return (
     <div className="qa-logs-root" data-theme={theme}>
-      {/* KPI Summary Bar */}
+      {/* Number-First Metric Strip */}
       <div className="qa-kpi-grid">
         <div className="qa-kpi-card">
-          <div className="qa-kpi-icon qa-kpi-icon--lime">
-            <MessageSquareText className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="qa-kpi-value">{stats.total}</div>
-            <div className="qa-kpi-label">Logged Q&As</div>
+          <div className="qa-kpi-label">Logged Q&amp;As</div>
+          <div className="qa-kpi-value">{stats.total.toLocaleString()}</div>
+        </div>
+
+        <div className="qa-kpi-card">
+          <div className="qa-kpi-label">Student queries</div>
+          <div className="qa-kpi-value">{stats.studentCount.toLocaleString()}</div>
+        </div>
+
+        <div className="qa-kpi-card">
+          <div className="qa-kpi-label">Avg tokens per query</div>
+          <div className="qa-kpi-value">
+            {stats.avgTokens ? stats.avgTokens.toLocaleString() : "—"}
           </div>
         </div>
 
         <div className="qa-kpi-card">
-          <div className="qa-kpi-icon qa-kpi-icon--teal">
-            <User className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="qa-kpi-value">{stats.studentCount}</div>
-            <div className="qa-kpi-label">Student Queries</div>
-          </div>
-        </div>
-
-        <div className="qa-kpi-card">
-          <div className="qa-kpi-icon qa-kpi-icon--violet">
-            <Zap className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="qa-kpi-value">{stats.avgTokens ? `${stats.avgTokens}` : "—"}</div>
-            <div className="qa-kpi-label">Avg Tokens / Query</div>
-          </div>
-        </div>
-
-        <div className="qa-kpi-card">
-          <div className="qa-kpi-icon qa-kpi-icon--green">
-            <Database className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="qa-kpi-value">{stats.groundedPct}%</div>
-            <div className="qa-kpi-label">Live DB Grounded</div>
-          </div>
+          <div className="qa-kpi-label">Database grounded</div>
+          <div className="qa-kpi-value qa-kpi-value--accent">{stats.groundedPct}%</div>
         </div>
       </div>
 
       {/* Controls Toolbar */}
       <div className="qa-toolbar">
         <div className="qa-search-wrap">
-          <Search className="w-3.5 h-3.5 qa-search-icon" />
+          <Search size={16} strokeWidth={1.5} className="qa-search-icon" />
           <input
             type="text"
             className="qa-search-input"
-            placeholder="Search by student name, ID, question, or answer…"
+            placeholder="Search logs"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search Q&A logs"
           />
         </div>
 
-        <div className="qa-filter-pills">
+        <div className="qa-filter-group" role="tablist" aria-label="Filter logs by role">
           {ROLE_FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
+              role="tab"
+              aria-selected={roleFilter === f.id}
               onClick={() => setRoleFilter(f.id)}
-              className={`qa-filter-pill ${roleFilter === f.id ? "qa-filter-pill--active" : ""}`}
+              className={`qa-filter-tab ${roleFilter === f.id ? "qa-filter-tab--active" : ""}`}
             >
               {f.label}
             </button>
@@ -240,44 +226,45 @@ export default function AdminQaLogsPanel({ theme }) {
             disabled={filteredLogs.length === 0}
             title="Export filtered Q&As to CSV"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>CSV</span>
+            <Download size={16} strokeWidth={1.5} />
+            <span>Export CSV</span>
           </button>
           <button
             type="button"
-            className="qa-icon-btn"
+            className="qa-icon-btn qa-icon-btn--square"
             onClick={loadLogs}
             disabled={loading}
             title="Refresh logs"
+            aria-label="Refresh logs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw size={16} strokeWidth={1.5} className={loading ? "animate-spin" : ""} />
           </button>
         </div>
       </div>
 
-      {/* Admin-Only Notice Banner */}
+      {/* Quiet RLS Access Note */}
       <div className="qa-privacy-banner">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#e4f222] shrink-0" />
+        <ShieldCheck size={16} strokeWidth={1.5} className="qa-privacy-icon" />
         <span>
-          <strong>Admin-Only Vault:</strong> Protected by Supabase Row-Level Security (<code>is_admin()</code>). Students and editors cannot view these logs.
+          Admin-only log protected by Supabase RLS (<code>is_admin()</code>)
         </span>
       </div>
 
-      {/* Feed Content */}
+      {/* Ledger Feed */}
       <div className="qa-feed">
         {loading && (
           <div className="qa-state-box">
-            <RefreshCw className="w-5 h-5 animate-spin text-[#e4f222]" />
-            <span>Loading student Q&A logs…</span>
+            <RefreshCw size={18} strokeWidth={1.5} className="animate-spin qa-state-icon" />
+            <span>Loading Q&amp;A logs</span>
           </div>
         )}
 
         {!loading && error && (
           <div className="qa-error-box">
-            <AlertTriangle className="w-5 h-5 text-[#eb5757] shrink-0" />
+            <AlertTriangle size={16} strokeWidth={1.5} className="qa-error-icon" />
             <div>
               <div className="qa-error-title">
-                {isMissingTable ? "Database Table Not Initialized Yet" : "Could not load Q&A logs"}
+                {isMissingTable ? "Database table not initialized" : "Could not load Q&A logs"}
               </div>
               <p className="qa-error-desc">
                 {isMissingTable
@@ -290,12 +277,12 @@ export default function AdminQaLogsPanel({ theme }) {
 
         {!loading && !error && filteredLogs.length === 0 && (
           <div className="qa-state-box">
-            <Sparkles className="w-6 h-6 text-[#8a8f98]" />
-            <div className="qa-empty-title">No Q&A records found</div>
+            <MessageSquareText size={20} strokeWidth={1.5} className="qa-state-icon" />
+            <div className="qa-empty-title">No Q&amp;A records found</div>
             <p className="qa-empty-sub">
               {search
-                ? "Try clearing your search filter or switching the role tab."
-                : "Student questions and AI answers will automatically appear here as soon as users ask ADSS Portal Intelligence."}
+                ? "Try clearing your search filter or switching the role tab"
+                : "Questions and grounded answers will appear here once members use the assistant"}
             </p>
           </div>
         )}
@@ -304,33 +291,29 @@ export default function AdminQaLogsPanel({ theme }) {
           !error &&
           filteredLogs.map((log) => {
             const isExpanded = expandedIds.has(log.id);
-            const displayName = log.user_name || (log.user_role === "guest" ? "Guest Visitor" : "Unknown User");
+            const displayName = log.user_name || (log.user_role === "guest" ? "Guest visitor" : "Unknown user");
             const initial = displayName.charAt(0).toUpperCase();
+            const roleText = ROLE_LABELS[log.user_role] || log.user_role;
 
             return (
-              <div key={log.id} className="qa-card">
+              <article key={log.id} className="qa-card">
                 <div className="qa-card-header" onClick={() => toggleExpand(log.id)}>
                   <div className="qa-card-user">
-                    <div className={`qa-avatar qa-avatar--${log.user_role}`}>{initial}</div>
-                    <div className="min-w-0">
+                    <div className="qa-avatar" aria-hidden="true">{initial}</div>
+                    <div className="qa-user-meta-stack">
                       <div className="qa-user-line">
                         <span className="qa-user-name">{displayName}</span>
-                        {log.st_id && <span className="qa-stid-badge">{log.st_id}</span>}
-                        <span className={`qa-role-badge qa-role-badge--${log.user_role}`}>
-                          {log.user_role.toUpperCase()}
-                        </span>
+                        {log.st_id && <span className="qa-stid-meta">{log.st_id}</span>}
+                        <span className="qa-role-meta">{roleText}</span>
                       </div>
                       <div className="qa-meta-line">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {formatRelativeTime(log.created_at)}
-                        </span>
-                        <span>·</span>
+                        <span>{formatRelativeTime(log.created_at)}</span>
+                        <span aria-hidden="true">·</span>
                         <span>{new Date(log.created_at).toLocaleString()}</span>
                         {log.total_tokens ? (
                           <>
-                            <span>·</span>
-                            <span className="qa-token-chip">{log.total_tokens} tok</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="qa-token-meta">{log.total_tokens.toLocaleString()} tok</span>
                           </>
                         ) : null}
                       </div>
@@ -343,11 +326,12 @@ export default function AdminQaLogsPanel({ theme }) {
                       className="qa-mini-btn"
                       onClick={() => handleCopy(log)}
                       title="Copy Q&A"
+                      aria-label="Copy Q&A"
                     >
                       {copiedId === log.id ? (
-                        <Check className="w-3.5 h-3.5 text-[#27a644]" />
+                        <Check size={16} strokeWidth={1.5} className="qa-positive-icon" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy size={16} strokeWidth={1.5} />
                       )}
                     </button>
                     <button
@@ -356,8 +340,9 @@ export default function AdminQaLogsPanel({ theme }) {
                       onClick={() => handleDelete(log.id)}
                       disabled={deletingId === log.id}
                       title="Delete log"
+                      aria-label="Delete log"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 size={16} strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
@@ -365,26 +350,26 @@ export default function AdminQaLogsPanel({ theme }) {
                       onClick={() => toggleExpand(log.id)}
                       aria-label={isExpanded ? "Collapse" : "Expand"}
                     >
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      {isExpanded ? <ChevronUp size={16} strokeWidth={1.5} /> : <ChevronDown size={16} strokeWidth={1.5} />}
                     </button>
                   </div>
                 </div>
 
-                {/* Question */}
+                {/* Question Row */}
                 <div className="qa-question-block" onClick={() => toggleExpand(log.id)}>
-                  <span className="qa-q-tag">Q</span>
+                  <span className="qa-q-label">Q</span>
                   <span className="qa-q-text">{log.question}</span>
                 </div>
 
-                {/* Answer (Expanded) */}
+                {/* Expanded Grounded Answer */}
                 {isExpanded && (
                   <div className="qa-answer-block">
                     <div className="qa-answer-top">
-                      <span className="qa-a-tag">AI ANSWER</span>
+                      <span className="qa-a-label">Answer</span>
                       {Array.isArray(log.tools_used) && log.tools_used.length > 0 && (
                         <div className="qa-tools-row">
                           {log.tools_used.map((t) => (
-                            <span key={t} className="qa-tool-pill">
+                            <span key={t} className="qa-tool-tag">
                               {formatToolLabel(t)}
                             </span>
                           ))}
@@ -394,74 +379,97 @@ export default function AdminQaLogsPanel({ theme }) {
                     <div className="qa-answer-body">{renderMdText(log.answer)}</div>
                   </div>
                 )}
-              </div>
+              </article>
             );
           })}
       </div>
 
       <style>{`
         .qa-logs-root {
+          --ql-bg: #141415;
+          --ql-surface: #19191b;
+          --ql-raised: #232325;
+          --ql-border: rgba(237, 237, 237, 0.1);
+          --ql-border-strong: rgba(237, 237, 237, 0.16);
+          --ql-text: #f2f2f4;
+          --ql-text-secondary: #b8b8be;
+          --ql-text-muted: #94949c;
+          --ql-accent: #5b8def;
+          --ql-accent-soft: rgba(91, 141, 239, 0.14);
+          --ql-positive: #4cc38a;
+          --ql-negative: #e5484d;
+          --ql-negative-soft: rgba(229, 72, 77, 0.1);
+          --ql-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+          /* Ensure shared renderMdText() classes inherit readable tokens */
+          --cc-bg: #141415;
+          --cc-surface: #19191b;
+          --cc-raised: #232325;
+          --cc-deep: #0f0f10;
+          --cc-border: rgba(237, 237, 237, 0.1);
+          --cc-border-strong: rgba(237, 237, 237, 0.16);
+          --cc-text: #f2f2f4;
+          --cc-text-secondary: #c4c4ca;
+          --cc-text-muted: #94949c;
+          --cc-accent: #5b8def;
+          --cc-positive: #4cc38a;
+
           display: flex;
           flex-direction: column;
           height: 100%;
           min-height: 0;
-          padding: 18px 20px;
-          gap: 14px;
-          background: #08090a;
-          color: #d0d6e0;
+          padding: 20px 24px;
+          gap: 16px;
+          background: var(--ql-bg);
+          color: var(--ql-text);
+          font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
           overflow: hidden;
         }
 
+        /* ─── Number-First Metric Strip ─── */
         .qa-kpi-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 10px;
+          gap: 12px;
           flex-shrink: 0;
         }
 
         .qa-kpi-card {
           display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px 14px;
-          border-radius: 10px;
-          background: linear-gradient(145deg, #111316 0%, #0d0e11 100%);
-          border: 1px solid #23252a;
-        }
-
-        .qa-kpi-icon {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-
-        .qa-kpi-icon--lime { background: rgba(228, 242, 34, 0.12); color: #e4f222; }
-        .qa-kpi-icon--teal { background: rgba(2, 184, 204, 0.12); color: #02b8cc; }
-        .qa-kpi-icon--violet { background: rgba(99, 102, 241, 0.14); color: #818cf8; }
-        .qa-kpi-icon--green { background: rgba(39, 166, 68, 0.14); color: #27a644; }
-
-        .qa-kpi-value {
-          font-size: 18px;
-          font-weight: 600;
-          color: #ffffff;
-          line-height: 1.1;
-          font-variant-numeric: tabular-nums;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 16px 20px;
+          border-radius: 12px;
+          background: var(--ql-surface);
+          border: 1px solid var(--ql-border);
         }
 
         .qa-kpi-label {
-          font-size: 11px;
-          color: #8a8f98;
-          margin-top: 2px;
+          font-size: 12px;
+          font-weight: 400;
+          color: var(--ql-text-secondary);
+          line-height: 1.3;
         }
 
+        .qa-kpi-value {
+          font-size: 28px;
+          font-weight: 500;
+          color: var(--ql-text);
+          line-height: 1;
+          font-variant-numeric: tabular-nums;
+          letter-spacing: 0;
+        }
+
+        .qa-kpi-value--accent {
+          color: var(--ql-accent);
+        }
+
+        /* ─── Toolbar ─── */
         .qa-toolbar {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 12px;
           flex-wrap: wrap;
           flex-shrink: 0;
         }
@@ -474,85 +482,117 @@ export default function AdminQaLogsPanel({ theme }) {
 
         .qa-search-icon {
           position: absolute;
-          left: 11px;
+          left: 12px;
           top: 50%;
           transform: translateY(-50%);
-          color: #62666d;
+          color: var(--ql-text-muted);
+          pointer-events: none;
         }
 
-        .qa-search-input {
+        .app-shell .qa-logs-root input.qa-search-input,
+        .qa-logs-root input.qa-search-input {
           width: 100%;
-          background: #121417;
-          border: 1px solid #23252a;
-          border-radius: 8px;
-          padding: 8px 12px 8px 34px;
-          color: #ffffff;
-          font-size: 13px;
+          height: 36px !important;
+          min-height: 36px !important;
+          background-color: var(--ql-surface) !important;
+          border: 1px solid var(--ql-border) !important;
+          border-radius: 8px !important;
+          padding: 0 12px 0 36px !important;
+          color: var(--ql-text) !important;
+          font-size: 13px !important;
           outline: none;
-          transition: border-color 0.15s;
+          box-shadow: none !important;
+          transition: border-color 150ms var(--ql-ease);
         }
 
-        .qa-search-input:focus {
-          border-color: rgba(228, 242, 34, 0.5);
+        .app-shell .qa-logs-root input.qa-search-input::placeholder,
+        .qa-logs-root input.qa-search-input::placeholder {
+          color: var(--ql-text-muted) !important;
         }
 
-        .qa-filter-pills {
+        .app-shell .qa-logs-root input.qa-search-input:focus,
+        .qa-logs-root input.qa-search-input:focus {
+          border-color: var(--ql-accent) !important;
+          box-shadow: none !important;
+        }
+
+        .qa-filter-group {
           display: flex;
           align-items: center;
           gap: 4px;
-          background: #121417;
-          border: 1px solid #23252a;
+          height: 36px;
+          background: var(--ql-surface);
+          border: 1px solid var(--ql-border);
           border-radius: 8px;
-          padding: 3px;
+          padding: 4px;
         }
 
-        .qa-filter-pill {
+        .qa-filter-tab {
           background: transparent;
           border: none;
-          color: #8a8f98;
-          font-size: 12px;
-          font-weight: 500;
-          padding: 5px 10px;
-          border-radius: 6px;
+          color: var(--ql-text-secondary);
+          font-size: 13px;
+          font-weight: 400;
+          height: 28px;
+          padding: 0 10px;
+          border-radius: 4px;
           cursor: pointer;
-          transition: all 0.15s;
+          transition: color 150ms var(--ql-ease), background-color 150ms var(--ql-ease);
         }
 
-        .qa-filter-pill:hover {
-          color: #ffffff;
+        .qa-filter-tab:hover {
+          color: var(--ql-text);
         }
 
-        .qa-filter-pill--active {
-          background: #e4f222;
-          color: #08090a !important;
-          font-weight: 600;
+        .qa-filter-tab--active {
+          background: var(--ql-raised);
+          color: var(--ql-text);
+          font-weight: 500;
+        }
+
+        .qa-filter-tab:focus-visible,
+        .qa-icon-btn:focus-visible,
+        .qa-mini-btn:focus-visible {
+          outline: 2px solid var(--ql-accent);
+          outline-offset: 2px;
         }
 
         .qa-toolbar-actions {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 8px;
         }
 
         .qa-icon-btn {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
-          background: #121417;
-          border: 1px solid #23252a;
-          color: #d0d6e0;
+          justify-content: center;
+          gap: 8px;
+          height: 36px;
+          padding: 0 12px;
+          background: var(--ql-surface);
+          border: 1px solid var(--ql-border);
+          color: var(--ql-text-secondary);
           border-radius: 8px;
-          padding: 7px 10px;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 500;
           cursor: pointer;
-          transition: all 0.15s;
+          transition: color 150ms var(--ql-ease), background-color 150ms var(--ql-ease), border-color 150ms var(--ql-ease), transform 120ms var(--ql-ease);
+        }
+
+        .qa-icon-btn--square {
+          width: 36px;
+          padding: 0;
         }
 
         .qa-icon-btn:hover:not(:disabled) {
-          background: #1a1c20;
-          border-color: #383b3f;
-          color: #ffffff;
+          background: var(--ql-raised);
+          border-color: var(--ql-border-strong);
+          color: var(--ql-text);
+        }
+
+        .qa-icon-btn:active:not(:disabled) {
+          transform: scale(0.98);
         }
 
         .qa-icon-btn:disabled {
@@ -560,35 +600,40 @@ export default function AdminQaLogsPanel({ theme }) {
           cursor: not-allowed;
         }
 
+        /* ─── Quiet Access Note ─── */
         .qa-privacy-banner {
           display: flex;
           align-items: center;
           gap: 8px;
           font-size: 12px;
-          color: #9ca3af;
-          background: rgba(228, 242, 34, 0.05);
-          border: 1px solid rgba(228, 242, 34, 0.16);
-          border-radius: 8px;
-          padding: 7px 12px;
+          color: var(--ql-text-muted);
+          padding: 0 2px;
           flex-shrink: 0;
         }
 
-        .qa-privacy-banner strong { color: #ffffff; }
+        .qa-privacy-icon {
+          color: var(--ql-text-muted);
+          flex-shrink: 0;
+        }
+
         .qa-privacy-banner code {
-          font-family: 'JetBrains Mono', monospace;
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
           font-size: 11px;
-          background: rgba(255, 255, 255, 0.06);
+          color: var(--ql-text-secondary);
+          background: var(--ql-surface);
+          border: 1px solid var(--ql-border);
           padding: 1px 4px;
           border-radius: 4px;
         }
 
+        /* ─── Feed & States ─── */
         .qa-feed {
           flex: 1;
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 10px;
-          padding-right: 4px;
+          gap: 12px;
+          padding: 0 4px 16px 0;
           min-height: 0;
         }
 
@@ -600,54 +645,69 @@ export default function AdminQaLogsPanel({ theme }) {
           align-items: center;
           gap: 8px;
           padding: 40px 16px;
-          color: #8a8f98;
+          color: var(--ql-text-secondary);
+          font-size: 13px;
+        }
+
+        .qa-state-icon {
+          color: var(--ql-text-muted);
         }
 
         .qa-empty-title {
           font-size: 15px;
-          font-weight: 550;
-          color: #ffffff;
+          font-weight: 500;
+          color: var(--ql-text);
         }
 
         .qa-empty-sub {
           font-size: 13px;
+          color: var(--ql-text-secondary);
           max-width: 400px;
           margin: 0;
+          line-height: 1.5;
         }
 
         .qa-error-box {
           display: flex;
           align-items: flex-start;
           gap: 12px;
-          padding: 14px 16px;
-          border-radius: 10px;
-          background: rgba(235, 87, 87, 0.08);
-          border: 1px solid rgba(235, 87, 87, 0.28);
+          padding: 16px;
+          border-radius: 12px;
+          background: var(--ql-negative-soft);
+          border: 1px solid var(--ql-negative);
+        }
+
+        .qa-error-icon {
+          color: var(--ql-negative);
+          flex-shrink: 0;
+          margin-top: 2px;
         }
 
         .qa-error-title {
           font-size: 14px;
-          font-weight: 600;
-          color: #fca5a5;
+          font-weight: 500;
+          color: var(--ql-text);
         }
 
         .qa-error-desc {
-          font-size: 12.5px;
-          color: #d0d6e0;
+          font-size: 13px;
+          color: var(--ql-text-secondary);
           margin: 4px 0 0;
           line-height: 1.5;
         }
 
+        /* ─── Ledger Cards ─── */
         .qa-card {
-          background: #101215;
-          border: 1px solid #23252a;
-          border-radius: 10px;
+          flex-shrink: 0;
+          background: var(--ql-surface);
+          border: 1px solid var(--ql-border);
+          border-radius: 12px;
           overflow: hidden;
-          transition: border-color 0.15s;
+          transition: border-color 150ms var(--ql-ease);
         }
 
         .qa-card:hover {
-          border-color: #343840;
+          border-color: var(--ql-border-strong);
         }
 
         .qa-card-header {
@@ -655,15 +715,15 @@ export default function AdminQaLogsPanel({ theme }) {
           align-items: center;
           justify-content: space-between;
           gap: 12px;
-          padding: 11px 14px;
+          padding: 12px 16px;
           cursor: pointer;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+          border-bottom: 1px solid var(--ql-border);
         }
 
         .qa-card-user {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 12px;
           min-width: 0;
         }
 
@@ -671,73 +731,60 @@ export default function AdminQaLogsPanel({ theme }) {
           width: 32px;
           height: 32px;
           border-radius: 8px;
+          background: var(--ql-raised);
+          border: 1px solid var(--ql-border);
+          color: var(--ql-text-secondary);
           display: flex;
           align-items: center;
           justify-content: center;
-          font-weight: 600;
+          font-weight: 500;
           font-size: 13px;
           flex-shrink: 0;
         }
 
-        .qa-avatar--member { background: rgba(2, 184, 204, 0.15); color: #02b8cc; border: 1px solid rgba(2, 184, 204, 0.3); }
-        .qa-avatar--guest { background: rgba(138, 143, 152, 0.15); color: #d0d6e0; border: 1px solid rgba(138, 143, 152, 0.3); }
-        .qa-avatar--editor { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); }
-        .qa-avatar--admin { background: rgba(228, 242, 34, 0.15); color: #e4f222; border: 1px solid rgba(228, 242, 34, 0.3); }
+        .qa-user-meta-stack {
+          min-width: 0;
+        }
 
         .qa-user-line {
           display: flex;
-          align-items: center;
-          gap: 6px;
+          align-items: baseline;
+          gap: 8px;
           flex-wrap: wrap;
         }
 
         .qa-user-name {
-          font-size: 13.5px;
-          font-weight: 600;
-          color: #ffffff;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--ql-text);
         }
 
-        .qa-stid-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10.5px;
-          color: #d0d6e0;
-          background: #181a1f;
-          border: 1px solid #2a2d35;
-          border-radius: 4px;
-          padding: 1px 6px;
+        .qa-stid-meta {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 12px;
+          color: var(--ql-text-secondary);
+          font-variant-numeric: tabular-nums;
         }
 
-        .qa-role-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 9.5px;
-          font-weight: 600;
-          padding: 1px 5px;
-          border-radius: 4px;
-          letter-spacing: 0.03em;
+        .qa-role-meta {
+          font-size: 12px;
+          color: var(--ql-text-muted);
         }
-
-        .qa-role-badge--member { background: rgba(2, 184, 204, 0.12); color: #22d3ee; }
-        .qa-role-badge--guest { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
-        .qa-role-badge--editor { background: rgba(139, 92, 246, 0.14); color: #c4b5fd; }
-        .qa-role-badge--admin { background: rgba(228, 242, 34, 0.14); color: #e4f222; }
 
         .qa-meta-line {
           display: flex;
           align-items: center;
-          gap: 6px;
-          font-size: 11px;
-          color: #6b7280;
+          gap: 8px;
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 12px;
+          font-variant-numeric: tabular-nums;
+          color: var(--ql-text-muted);
           margin-top: 2px;
           flex-wrap: wrap;
         }
 
-        .qa-token-chip {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          color: #a5b4fc;
-          background: rgba(99, 102, 241, 0.12);
-          padding: 0 5px;
-          border-radius: 4px;
+        .qa-token-meta {
+          color: var(--ql-text-secondary);
         }
 
         .qa-card-controls {
@@ -750,62 +797,60 @@ export default function AdminQaLogsPanel({ theme }) {
         .qa-mini-btn {
           background: transparent;
           border: none;
-          color: #8a8f98;
-          padding: 5px;
+          color: var(--ql-text-muted);
+          width: 32px;
+          height: 32px;
           border-radius: 6px;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: all 0.15s;
+          transition: color 150ms var(--ql-ease), background-color 150ms var(--ql-ease);
         }
 
         .qa-mini-btn:hover {
-          background: #1b1d22;
-          color: #ffffff;
+          background: var(--ql-raised);
+          color: var(--ql-text);
         }
 
         .qa-mini-btn--danger:hover {
-          background: rgba(235, 87, 87, 0.15);
-          color: #eb5757;
+          background: var(--ql-negative-soft);
+          color: var(--ql-negative);
+        }
+
+        .qa-positive-icon {
+          color: var(--ql-positive);
         }
 
         .qa-question-block {
           display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          padding: 11px 14px;
+          align-items: baseline;
+          gap: 12px;
+          padding: 12px 16px;
           cursor: pointer;
-          background: rgba(255, 255, 255, 0.015);
         }
 
-        .qa-q-tag {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          font-weight: 700;
-          color: #08090a;
-          background: #e4f222;
-          width: 20px;
-          height: 20px;
-          border-radius: 5px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
+        .qa-q-label {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 12px;
+          font-weight: 500;
+          color: var(--ql-text-muted);
+          width: 16px;
           flex-shrink: 0;
-          margin-top: 1px;
         }
 
         .qa-q-text {
-          font-size: 13.5px;
+          font-size: 14px;
           font-weight: 500;
-          color: #ffffff;
-          line-height: 1.45;
+          color: var(--ql-text);
+          line-height: 1.5;
         }
 
         .qa-answer-block {
-          padding: 12px 14px 14px;
-          border-top: 1px solid #1e2026;
-          background: #0b0c0e;
+          padding: 16px;
+          border-top: 1px solid var(--ql-border);
+          border-left: 2px solid var(--ql-accent);
+          background: var(--ql-bg);
         }
 
         .qa-answer-top {
@@ -814,130 +859,157 @@ export default function AdminQaLogsPanel({ theme }) {
           justify-content: space-between;
           gap: 8px;
           flex-wrap: wrap;
-          margin-bottom: 8px;
+          margin-bottom: 12px;
         }
 
-        .qa-a-tag {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          font-weight: 600;
-          color: #8a8f98;
-          letter-spacing: 0.05em;
+        .qa-a-label {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 12px;
+          font-weight: 400;
+          color: var(--ql-text-muted);
         }
 
         .qa-tools-row {
           display: flex;
           align-items: center;
-          gap: 5px;
+          gap: 6px;
           flex-wrap: wrap;
         }
 
-        .qa-tool-pill {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          color: #02b8cc;
-          background: rgba(2, 184, 204, 0.1);
-          border: 1px solid rgba(2, 184, 204, 0.25);
+        .qa-tool-tag {
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 11px;
+          color: var(--ql-accent);
+          background: var(--ql-accent-soft);
           border-radius: 4px;
-          padding: 1px 6px;
+          padding: 2px 6px;
         }
 
         .qa-answer-body {
-          font-size: 13.5px;
-          line-height: 1.6;
-          color: #d0d6e0;
+          font-size: 14px;
+          line-height: 1.65;
+          color: var(--ql-text);
+          word-break: break-word;
         }
 
-        /* Light Mode Support */
+        .qa-answer-body .chat-md-root {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .qa-answer-body .chat-md-p {
+          margin: 0;
+          color: var(--ql-text);
+        }
+
+        .qa-answer-body .chat-md-heading {
+          font-size: 15px;
+          font-weight: 500;
+          color: var(--ql-text);
+          margin-top: 4px;
+        }
+
+        .qa-answer-body .chat-md-ul,
+        .qa-answer-body .chat-md-ol {
+          margin: 4px 0;
+          padding-left: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          color: var(--ql-text);
+        }
+
+        .qa-answer-body .chat-md-ul { list-style-type: disc; }
+        .qa-answer-body .chat-md-ol { list-style-type: decimal; }
+
+        .qa-answer-body .chat-md-strong,
+        .qa-answer-body .chat-md-em {
+          font-weight: 500;
+          color: var(--ql-text);
+        }
+
+        .qa-answer-body .chat-md-link {
+          color: var(--ql-accent);
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+
+        .qa-answer-body .chat-inline-code {
+          background: var(--ql-raised);
+          border: 1px solid var(--ql-border);
+          color: var(--ql-text);
+          font-family: 'JetBrains Mono', ui-monospace, monospace;
+          font-size: 12px;
+          padding: 2px 6px;
+          border-radius: 4px;
+        }
+
+        .qa-answer-body .chat-md-table-wrap {
+          overflow-x: auto;
+          margin: 4px 0;
+          border: 1px solid var(--ql-border);
+          border-radius: 8px;
+        }
+
+        .qa-answer-body .chat-md-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 13px;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .qa-answer-body .chat-md-table th {
+          text-align: left;
+          padding: 8px 12px;
+          background: var(--ql-raised);
+          color: var(--ql-text);
+          font-weight: 500;
+          border-bottom: 1px solid var(--ql-border);
+        }
+
+        .qa-answer-body .chat-md-table td {
+          padding: 8px 12px;
+          border-bottom: 1px solid var(--ql-border);
+          color: var(--ql-text-secondary);
+        }
+
+        /* ─── Light Mode ─── */
         [data-theme='light'] .qa-logs-root,
         .qa-logs-root[data-theme='light'] {
-          background: #f8fafc;
-          color: #18181b;
-        }
-
-        [data-theme='light'] .qa-kpi-card,
-        .qa-logs-root[data-theme='light'] .qa-kpi-card {
-          background: #ffffff;
-          border-color: #e2e8f0;
-        }
-
-        [data-theme='light'] .qa-kpi-value,
-        .qa-logs-root[data-theme='light'] .qa-kpi-value,
-        [data-theme='light'] .qa-user-name,
-        .qa-logs-root[data-theme='light'] .qa-user-name,
-        [data-theme='light'] .qa-q-text,
-        .qa-logs-root[data-theme='light'] .qa-q-text,
-        [data-theme='light'] .qa-empty-title,
-        .qa-logs-root[data-theme='light'] .qa-empty-title {
-          color: #09090b;
-        }
-
-        [data-theme='light'] .qa-search-input,
-        .qa-logs-root[data-theme='light'] .qa-search-input,
-        [data-theme='light'] .qa-filter-pills,
-        .qa-logs-root[data-theme='light'] .qa-filter-pills,
-        [data-theme='light'] .qa-icon-btn,
-        .qa-logs-root[data-theme='light'] .qa-icon-btn,
-        [data-theme='light'] .qa-card,
-        .qa-logs-root[data-theme='light'] .qa-card {
-          background: #ffffff;
-          border-color: #e2e8f0;
-          color: #18181b;
-        }
-
-        [data-theme='light'] .qa-filter-pill--active,
-        .qa-logs-root[data-theme='light'] .qa-filter-pill--active {
-          background: #09090b;
-          color: #ffffff !important;
-        }
-
-        [data-theme='light'] .qa-privacy-banner,
-        .qa-logs-root[data-theme='light'] .qa-privacy-banner {
-          background: #fefce8;
-          border-color: #fde047;
-          color: #713f12;
-        }
-
-        [data-theme='light'] .qa-privacy-banner strong,
-        .qa-logs-root[data-theme='light'] .qa-privacy-banner strong {
-          color: #422006;
-        }
-
-        [data-theme='light'] .qa-stid-badge,
-        .qa-logs-root[data-theme='light'] .qa-stid-badge {
-          background: #f1f5f9;
-          border-color: #e2e8f0;
-          color: #334155;
-        }
-
-        [data-theme='light'] .qa-question-block,
-        .qa-logs-root[data-theme='light'] .qa-question-block {
-          background: #fafafa;
-        }
-
-        [data-theme='light'] .qa-answer-block,
-        .qa-logs-root[data-theme='light'] .qa-answer-block {
-          background: #ffffff;
-          border-top-color: #e2e8f0;
-        }
-
-        [data-theme='light'] .qa-answer-body,
-        .qa-logs-root[data-theme='light'] .qa-answer-body {
-          color: #1e293b;
-        }
-
-        [data-theme='light'] .qa-q-tag,
-        .qa-logs-root[data-theme='light'] .qa-q-tag {
-          background: #09090b;
-          color: #ffffff;
+          --ql-bg: #fafafa;
+          --ql-surface: #ffffff;
+          --ql-raised: #f4f4f5;
+          --ql-border: rgba(23, 23, 23, 0.08);
+          --ql-border-strong: rgba(23, 23, 23, 0.16);
+          --ql-text: #171717;
+          --ql-text-secondary: #525252;
+          --ql-text-muted: #737373;
+          --ql-accent: #2557c7;
+          --ql-accent-soft: rgba(37, 87, 199, 0.1);
+          --ql-positive: #16a34a;
+          --ql-negative: #dc2626;
+          --ql-negative-soft: rgba(220, 38, 38, 0.06);
+          --cc-bg: #fafafa;
+          --cc-surface: #ffffff;
+          --cc-raised: #f4f4f5;
+          --cc-deep: #f4f4f5;
+          --cc-border: rgba(23, 23, 23, 0.08);
+          --cc-border-strong: rgba(23, 23, 23, 0.16);
+          --cc-text: #171717;
+          --cc-text-secondary: #525252;
+          --cc-text-muted: #737373;
+          --cc-accent: #2557c7;
+          --cc-positive: #16a34a;
         }
 
         @media (max-width: 768px) {
           .qa-kpi-grid {
             grid-template-columns: repeat(2, 1fr);
           }
+
           .qa-logs-root {
-            padding: 12px;
+            padding: 16px;
           }
         }
       `}</style>

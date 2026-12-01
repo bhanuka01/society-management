@@ -6,7 +6,6 @@ import GatePassScannerModal from "../components/GatePassScannerModal";
 import { useCycle } from "../context/CycleContext";
 import CycleSelector from "../components/CycleSelector";
 import {
-  CalendarCheck,
   CheckCircle2,
   XCircle,
   Users,
@@ -17,7 +16,6 @@ import {
   X,
   Copy,
   Trash2,
-  Clock,
   UserCheck,
   AlertTriangle,
   ExternalLink,
@@ -26,13 +24,10 @@ import {
   RefreshCw,
   Plus,
   Phone,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   FileSpreadsheet,
   Check,
-  SlidersHorizontal,
   Info,
   Camera
 } from "lucide-react";
@@ -244,24 +239,23 @@ export default function Attendance({
   // Event status calculation
   const selectedEventStatus = useMemo(() => {
     if (!selectedEventInfo?.date) return null;
-    if (selectedEventInfo.date > todayStr) return { 
-      label: "Upcoming", 
-      color: isDark ? "text-[#818cf8]" : "text-indigo-600", 
-      bg: isDark ? "bg-[#818cf8]/10" : "bg-indigo-50", 
-      border: isDark ? "border-[#818cf8]/25" : "border-indigo-200" 
+    if (selectedEventInfo.date > todayStr) return {
+      label: "Upcoming",
+      color: isDark ? "text-[#5b8def]" : "text-[#2557c7]",
+      dot: isDark ? "bg-[#5b8def]" : "bg-[#2557c7]",
+      live: false
     };
-    if (selectedEventInfo.date === todayStr) return { 
-      label: "Today", 
-      color: isDark ? "text-[#27a644]" : "text-emerald-600", 
-      bg: isDark ? "bg-[#27a644]/10" : "bg-emerald-50", 
-      border: isDark ? "border-[#27a644]/30" : "border-emerald-200", 
-      pulse: true 
+    if (selectedEventInfo.date === todayStr) return {
+      label: "Today",
+      color: isDark ? "text-[#4cc38a]" : "text-[#16a34a]",
+      dot: isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]",
+      live: true
     };
-    return { 
-      label: "Completed", 
-      color: isDark ? "text-[#8a8f98]" : "text-gray-600", 
-      bg: isDark ? "bg-[#161718]" : "bg-gray-100", 
-      border: isDark ? "border-[#23252a]" : "border-gray-200" 
+    return {
+      label: "Completed",
+      color: isDark ? "text-[#85858b]" : "text-[#737373]",
+      dot: isDark ? "bg-[#85858b]" : "bg-[#737373]",
+      live: false
     };
   }, [selectedEventInfo, todayStr, isDark]);
 
@@ -452,7 +446,7 @@ export default function Attendance({
           setCsvRegistrations(prev => prev.map(r => r.is_member ? { ...r, attend: val } : r));
         });
 
-      showNotification("success", `Marked all attendees as ${val === "YES" ? "Present" : "Absent"}.`);
+      showNotification("success", `Marked all attendees as ${val === "YES" ? "present" : "absent"}`);
     }
     setSaving({});
     setConfirmDialog(null);
@@ -483,7 +477,7 @@ export default function Attendance({
         setAddModalMsg({ type: "error", text: error.message });
       }
     } else {
-      showNotification("success", `Added ${stId} to attendance roster.`);
+      showNotification("success", `Added ${stId} to attendance roster`);
       setAddStIdInput("");
       setShowAddModal(false);
       fetchSocietyAttendance();
@@ -535,7 +529,7 @@ export default function Attendance({
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      showNotification("success", "Exported attendance report.");
+      showNotification("success", "Exported attendance report");
     } catch (err) {
       showNotification("error", "Export failed: " + err.message);
     } finally {
@@ -697,7 +691,7 @@ export default function Attendance({
     const file = e.target.files[0];
     if (!file) return;
     setCsvFile(file);
-    showNotification("info", `Selected: ${file.name}. Ready to import.`);
+    showNotification("info", `Selected ${file.name}`);
   };
 
   const importCSVData = async () => {
@@ -810,7 +804,7 @@ export default function Attendance({
             fetchSocietyAttendance();
           }
 
-          showNotification("success", `Successfully imported ${registrationsToInsert.length} registrations.`);
+          showNotification("success", `Imported ${registrationsToInsert.length} registrations`);
           setCsvFile(null);
           const fileInput = document.getElementById("csv-file-input");
           if (fileInput) fileInput.value = "";
@@ -923,7 +917,7 @@ export default function Attendance({
       setCsvRegistrations([]);
       setCsvTotal(0);
       setCsvStats({ total: 0, members: 0, nonMembers: 0, present: 0 });
-      showNotification("success", "Cleared all CSV registration records for this event.");
+      showNotification("success", "Cleared CSV registrations for this event");
     } catch (err) {
       showNotification("error", err.message);
     } finally {
@@ -979,7 +973,7 @@ export default function Attendance({
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        showNotification("success", "Exported CSV attendance report.");
+        showNotification("success", "Exported CSV attendance report");
       });
   };
 
@@ -1086,7 +1080,7 @@ export default function Attendance({
     if (error) {
       showNotification("error", "Check-in failed: " + error.message);
     } else {
-      showNotification("success", "✓ Attendance marked successfully!");
+      showNotification("success", "Attendance marked present");
       fetchMyAttendance();
       fetchActiveTodayEvents();
     }
@@ -1108,48 +1102,92 @@ export default function Attendance({
     });
   }, [myAttendance, mySearch]);
 
+  // Shared Graphite + Cobalt design tokens
+  const pageBg = isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]";
+  const cardSurface = isDark
+    ? "bg-[#19191b] border-[#ededed]/[0.08]"
+    : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.05)]";
+  const raisedSurface = isDark
+    ? "bg-[#232325] border-[#ededed]/[0.08]"
+    : "bg-[#f4f4f5] border-[#171717]/[0.08]";
+  const hairline = isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]";
+  const divideHairline = isDark ? "divide-[#ededed]/[0.08]" : "divide-[#171717]/[0.08]";
+  const textPrimary = isDark ? "text-[#ededed]" : "text-[#171717]";
+  const textSecondary = isDark ? "text-[#b0b0b6]" : "text-[#525252]";
+  const textMuted = isDark ? "text-[#94949c]" : "text-[#666666]";
+  const accentText = isDark ? "text-[#5b8def]" : "text-[#2557c7]";
+  const positiveText = isDark ? "text-[#4cc38a]" : "text-[#16a34a]";
+  const negativeText = isDark ? "text-[#e5484d]" : "text-[#dc2626]";
+  const positiveBg = isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]";
+  const negativeBg = isDark ? "bg-[#e5484d]" : "bg-[#dc2626]";
+  const warningBg = isDark ? "bg-[#d9a036]" : "bg-[#b45309]";
+  const focusRing = isDark
+    ? "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b8def]"
+    : "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2557c7]";
+  const motionBtn = "transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]";
+  const primaryBtn = isDark
+    ? "bg-[#ededed] text-[#141415] hover:bg-[#ffffff] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] disabled:bg-[#232325] disabled:text-[#94949c] disabled:border disabled:border-[#ededed]/[0.08] disabled:shadow-none disabled:cursor-not-allowed"
+    : "bg-[#171717] text-[#ffffff] hover:bg-[#262626] disabled:bg-[#f4f4f5] disabled:text-[#737373] disabled:border disabled:border-[#171717]/[0.08] disabled:cursor-not-allowed";
+  const secondaryBtn = isDark
+    ? "bg-[#232325] hover:bg-[#2c2c2f] border-[#ededed]/[0.10] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] disabled:opacity-55 disabled:cursor-not-allowed"
+    : "bg-[#ffffff] hover:bg-[#f4f4f5] border-[#171717]/[0.12] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)] disabled:opacity-55 disabled:cursor-not-allowed";
+  const ghostBtn = isDark
+    ? "bg-[#19191b] hover:bg-[#232325] border-[#ededed]/[0.10] text-[#d0d0d6] hover:text-[#ededed] disabled:opacity-55 disabled:cursor-not-allowed"
+    : "bg-[#ffffff] hover:bg-[#f4f4f5] border-[#171717]/[0.10] text-[#404040] hover:text-[#171717] disabled:opacity-55 disabled:cursor-not-allowed";
+  const inputSurface = isDark
+    ? "bg-[#232325] border-[#ededed]/[0.10] text-[#ededed] placeholder-[#94949c] focus:border-[#5b8def]"
+    : "bg-[#f4f4f5] border-[#171717]/[0.10] text-[#171717] placeholder-[#666666] focus:border-[#2557c7]";
+  const qrProgressPct = Math.max(0, Math.min(100, (qrCountdown / 60) * 100));
+
   return (
-    <div className={`min-h-screen ${isDark ? "bg-[#08090a] text-[#d0d6e0]" : "bg-white text-gray-800"} font-inter-variable pb-24 selection:bg-[#e4f222]/20 selection:text-white`}>
+    <div className={`att-page min-h-screen ${pageBg} pb-24`}>
       {/* ── TOAST NOTIFICATION ── */}
       {notification && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-[6px] ${
-          isDark ? "bg-[#0f1011] border-[#23252a] text-white" : "bg-white border-gray-200 text-gray-900 shadow-lg"
-        } border animate-in slide-in-from-bottom-2 duration-150`}>
-          {notification.type === "success" && <CheckCircle2 className="w-4 h-4 text-[#27a644]" />}
-          {notification.type === "error" && <XCircle className="w-4 h-4 text-[#eb5757]" />}
-          {notification.type === "info" && <Info className="w-4 h-4 text-[#818cf8]" />}
-          <span className="text-[12.5px] font-[510] tracking-[-0.011em]">{notification.text}</span>
+        <div
+          role="status"
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-[10px] border ${
+            isDark
+              ? "bg-[#19191b] border-[#ededed]/[0.12] text-[#ededed]"
+              : "bg-[#ffffff] border-[#171717]/[0.10] text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+          }`}
+        >
+          {notification.type === "success" && <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${positiveText}`} strokeWidth={1.5} />}
+          {notification.type === "error" && <XCircle className={`w-4 h-4 flex-shrink-0 ${negativeText}`} strokeWidth={1.5} />}
+          {notification.type === "info" && <Info className={`w-4 h-4 flex-shrink-0 ${accentText}`} strokeWidth={1.5} />}
+          <span className="text-[13px] font-medium">{notification.text}</span>
         </div>
       )}
 
-      {/* ── HIGH-DENSITY LINEAR STICKY CONTROL BAR ── */}
-      <div className={`border-b ${isDark ? "border-[#23252a] bg-[#0c0c0e]/95" : "border-gray-200 bg-white/95"} backdrop-blur-md sticky top-0 z-30`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5">
-          {/* Top Row: Title, Role Badge, Primary Actions */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className={`w-7 h-7 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} border flex items-center justify-center flex-shrink-0`}>
-                <CalendarCheck className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className={`text-[15px] sm:text-[16px] font-[590] tracking-[-0.018em] ${isDark ? "text-[#ffffff]" : "text-gray-900"} truncate`}>
-                    Attendance Terminal
-                  </h1>
-                  <span className={`hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-[4px] ${
-                    isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border-gray-200 text-gray-600"
-                  } border font-berkeley-mono text-[9px] uppercase tracking-wider`}>
-                    {isStaff ? "Staff Hub" : "Member"}
+      {/* ── MAIN CONTENT CONTAINER ── */}
+      <div className="max-w-[1440px] mx-auto px-6 py-6 md:px-8 space-y-6">
+        {/* ── PAGE HEADER ── */}
+        <header className={`flex flex-col gap-4 pb-5 border-b ${hairline}`}>
+          <div className="att-row-lg">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <h1 className={`text-[24px] font-medium leading-[1.2] tracking-[-0.015em] ${textPrimary}`}>
+                  Attendance
+                </h1>
+                <span className={`font-mono text-[12px] ${textMuted}`}>
+                  {isStaff ? "Staff" : "Member"}
+                </span>
+                {activeTodayEvents.length > 0 && (
+                  <span className={`inline-flex items-center gap-2 text-[12px] font-medium ${positiveText}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${positiveBg}`} />
+                    <span>Live today: {activeTodayEvents[0].name}</span>
                   </span>
-                </div>
+                )}
               </div>
+              <p className={`text-[13px] leading-5 ${textSecondary} mt-1`}>
+                Event rosters, gate pass check-in, and member attendance history
+              </p>
             </div>
 
-            {/* Header Right: Event Selector Dropdown & Scan Gate Pass CTA */}
+            {/* Header Controls: Cycle, Event Selector, Single Primary Scan CTA */}
             <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
               <CycleSelector variant="toolbar" theme={currentTheme} />
               {(activeTab === "members" || activeTab === "csv") && (
-                <div className="w-36 sm:w-60">
+                <div className="w-56 sm:w-64">
                   <EventSelect
                     events={cycleEvents}
                     value={selectedEvent}
@@ -1159,7 +1197,7 @@ export default function Attendance({
                       setCsvPage(0);
                       setSelectedEvent(id);
                     }}
-                    placeholder="Select event..."
+                    placeholder="Select event"
                   />
                 </div>
               )}
@@ -1168,81 +1206,72 @@ export default function Attendance({
                 <button
                   onClick={() => setShowGatePassScanner(true)}
                   disabled={!selectedEvent}
-                  className={`h-8 px-2.5 sm:px-3 ${
-                    isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                  } hover:brightness-105 active:scale-[0.98] disabled:opacity-40 font-[590] text-[12px] rounded-[6px] flex items-center gap-1.5 flex-shrink-0 shadow-sm transition-all`}
-                  title="Scan Member Gate Pass QR with Camera"
+                  className={`h-9 px-4 ${primaryBtn} ${motionBtn} ${focusRing} font-medium text-[13px] rounded-[8px] flex items-center gap-2 flex-shrink-0`}
+                  title="Scan member gate pass QR with camera"
                 >
-                  <Camera className={`w-3.5 h-3.5 ${isDark ? "text-[#08090a]" : "text-white"}`} />
-                  <span className="hidden sm:inline">Scan Gate Pass</span>
-                  <span className="sm:hidden">Scan Pass</span>
+                  <Camera className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+                  <span>Scan gate pass</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Mobile-only Quick Scan Action Bar */}
-          {isStaff && (
-            <div className={`sm:hidden pt-2 border-t ${isDark ? "border-[#1a1b1e]" : "border-gray-100"}`}>
-              <button
-                onClick={() => setShowGatePassScanner(true)}
-                disabled={!selectedEvent}
-                className={`w-full h-8.5 ${
-                  isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                } hover:brightness-105 active:scale-[0.98] disabled:opacity-40 font-[590] text-[12px] rounded-[6px] flex items-center justify-center gap-1.5 shadow-sm`}
-              >
-                <Camera className={`w-3.5 h-3.5 ${isDark ? "text-[#08090a]" : "text-white"}`} />
-                <span>Scan Member Gate Pass (Camera)</span>
-              </button>
-            </div>
-          )}
-
-          {/* Perspective Navigation Pills */}
-          <div className={`flex items-center justify-between gap-2 mt-2 pt-2 border-t ${isDark ? "border-[#1a1b1e]" : "border-gray-100"} overflow-x-auto scrollbar-none`}>
-            <div className={`flex items-center p-0.5 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} border flex-shrink-0`}>
+          {/* Perspective Tabs */}
+          <div className="flex items-center justify-between gap-4 overflow-x-auto scrollbar-none">
+            <div className={`inline-flex items-center p-1 rounded-[10px] border ${raisedSurface} flex-shrink-0 gap-1`}>
               {isStaff ? (
                 <>
                   <button
                     onClick={() => setActiveTab("members")}
-                    className={`px-3 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      activeTab === "members" 
-                        ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                        : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900")
+                    className={`h-8 px-3 rounded-[6px] text-[13px] font-medium flex items-center gap-2 ${motionBtn} ${focusRing} ${
+                      activeTab === "members"
+                        ? (isDark
+                            ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]")
+                        : `${textSecondary} hover:${textPrimary}`
                     }`}
                   >
-                    <Users className={`w-3.5 h-3.5 ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`} />
-                    <span>Society Members</span>
+                    <Users className={`w-4 h-4 flex-shrink-0 ${activeTab === "members" ? accentText : textMuted}`} strokeWidth={1.5} />
+                    <span>Society members</span>
                     {attendanceCounts.total > 0 && (
-                      <span className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>({attendanceCounts.total})</span>
+                      <span className={`font-mono tabular-nums text-[12px] ${textMuted}`}>
+                        {attendanceCounts.total}
+                      </span>
                     )}
                   </button>
 
                   <button
                     onClick={() => setActiveTab("csv")}
-                    className={`px-3 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      activeTab === "csv" 
-                        ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                        : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900")
+                    className={`h-8 px-3 rounded-[6px] text-[13px] font-medium flex items-center gap-2 ${motionBtn} ${focusRing} ${
+                      activeTab === "csv"
+                        ? (isDark
+                            ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]")
+                        : `${textSecondary} hover:${textPrimary}`
                     }`}
                   >
-                    <FileSpreadsheet className={`w-3.5 h-3.5 ${isDark ? "text-[#02b8cc]" : "text-teal-600"}`} />
-                    <span>External / CSV</span>
+                    <FileSpreadsheet className={`w-4 h-4 flex-shrink-0 ${activeTab === "csv" ? accentText : textMuted}`} strokeWidth={1.5} />
+                    <span>External registrations</span>
                     {csvStats.total > 0 && (
-                      <span className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>({csvStats.total})</span>
+                      <span className={`font-mono tabular-nums text-[12px] ${textMuted}`}>
+                        {csvStats.total}
+                      </span>
                     )}
                   </button>
 
                   {hasStId && (
                     <button
                       onClick={() => setActiveTab("my")}
-                      className={`px-3 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                        activeTab === "my" 
-                          ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                          : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900")
+                      className={`h-8 px-3 rounded-[6px] text-[13px] font-medium flex items-center gap-2 ${motionBtn} ${focusRing} ${
+                        activeTab === "my"
+                          ? (isDark
+                              ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                              : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]")
+                          : `${textSecondary} hover:${textPrimary}`
                       }`}
                     >
-                      <UserCheck className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-amber-500"}`} />
-                      <span>My Records</span>
+                      <UserCheck className={`w-4 h-4 flex-shrink-0 ${activeTab === "my" ? accentText : textMuted}`} strokeWidth={1.5} />
+                      <span>My records</span>
                     </button>
                   )}
                 </>
@@ -1250,104 +1279,86 @@ export default function Attendance({
                 <>
                   <button
                     onClick={() => setActiveTab("my")}
-                    className={`px-3 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                      activeTab === "my" 
-                        ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                        : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900")
+                    className={`h-8 px-3 rounded-[6px] text-[13px] font-medium flex items-center gap-2 ${motionBtn} ${focusRing} ${
+                      activeTab === "my"
+                        ? (isDark
+                            ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]")
+                        : `${textSecondary} hover:${textPrimary}`
                     }`}
                   >
-                    <UserCheck className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-amber-500"}`} />
-                    <span>My Attendance Record</span>
+                    <UserCheck className={`w-4 h-4 flex-shrink-0 ${activeTab === "my" ? accentText : textMuted}`} strokeWidth={1.5} />
+                    <span>My attendance</span>
                   </button>
                   {activeTodayEvents.length > 0 && (
                     <button
                       onClick={() => setActiveTab("live")}
-                      className={`px-3 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                        activeTab === "live" 
-                          ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                          : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-600 hover:text-gray-900")
+                      className={`h-8 px-3 rounded-[6px] text-[13px] font-medium flex items-center gap-2 ${motionBtn} ${focusRing} ${
+                        activeTab === "live"
+                          ? (isDark
+                              ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                              : "bg-[#ffffff] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]")
+                          : `${textSecondary} hover:${textPrimary}`
                       }`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-500"} animate-pulse`} />
-                      <span>Live Check-in</span>
+                      <span className={`w-1.5 h-1.5 rounded-full ${positiveBg}`} />
+                      <span>Live check-in</span>
                     </button>
                   )}
                 </>
               )}
             </div>
-
-            {/* Quick Live Event Alert Chip */}
-            {activeTodayEvents.length > 0 && (
-              <div className={`hidden md:flex items-center gap-2 px-2.5 py-1 rounded-[4px] ${
-                isDark ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-              } border text-[11px] font-[510]`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-500"} animate-pulse`} />
-                <span>Active Event Today: {activeTodayEvents[0].name}</span>
-              </div>
-            )}
           </div>
-        </div>
-      </div>
+        </header>
 
-      {/* ── MAIN CONTENT CONTAINER ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-
-        {/* ── 1. ACTIVE TODAY EVENT BEACON (MEMBER CHECK-IN) ── */}
+        {/* ── 1. LIVE TODAY EVENT CHECK-IN BANNER ── */}
         {hasStId && activeTodayEvents.length > 0 && (
-          <div className={`${
-            isDark ? "bg-[#0f1011] border-[#27a644]/40" : "bg-emerald-50/40 border-emerald-200"
-          } border rounded-[12px] p-4 sm:p-5 relative overflow-hidden shadow-sm`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className={`w-9 h-9 rounded-[8px] ${
-                  isDark ? "bg-[#27a644]/10 border-[#27a644]/30" : "bg-emerald-100 border-emerald-200"
-                } border flex items-center justify-center flex-shrink-0 mt-0.5`}>
-                  <Clock className={`w-4 h-4 ${isDark ? "text-[#27a644]" : "text-emerald-700"} animate-pulse`} />
+          <section className={`${cardSurface} border rounded-[12px] p-5`}>
+            <div className="att-row-sm">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className={`w-1.5 h-1.5 rounded-full ${positiveBg}`} />
+                  <span className={`text-[12px] font-medium ${positiveText}`}>Live check-in open</span>
+                  <span className={`font-mono text-[12px] ${textMuted}`}>· Today</span>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] ${
-                      isDark ? "bg-[#27a644]/15 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-100 border-emerald-200 text-emerald-800"
-                    } border font-berkeley-mono text-[10px] uppercase font-[510]`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-600"} animate-pulse`} />
-                      Live Check-in Open
-                    </span>
-                    <span className={`font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>Today</span>
-                  </div>
-                  <h3 className={`text-[15px] font-[590] ${isDark ? "text-white" : "text-gray-900"} mt-1`}>
-                    {activeTodayEvents[0].name}
-                  </h3>
-                  <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-0.5`}>
-                    Scheduled Time: <span className={`${isDark ? "text-[#d0d6e0]" : "text-gray-800 font-medium"} font-berkeley-mono`}>{activeTodayEvents[0].time || "All Day"}</span>
-                  </p>
-                </div>
+                <h2 className={`text-[16px] font-medium ${textPrimary} mt-1 truncate`}>
+                  {activeTodayEvents[0].name}
+                </h2>
+                <p className={`text-[13px] ${textSecondary} mt-1`}>
+                  Scheduled time{" "}
+                  <span className={`font-mono tabular-nums ${textPrimary}`}>
+                    {activeTodayEvents[0].time || "All day"}
+                  </span>
+                </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-shrink-0">
                 {activeTodayEvents.map(event => {
                   const isPresent = event.myAttendanceStatus === "YES";
                   const inTimeRange = isTimeWithinRange(event.time);
 
                   if (isPresent) {
                     return (
-                      <div key={event.event_id} className={`flex items-center gap-2 px-3 py-1.5 rounded-[6px] ${
-                        isDark ? "bg-[#27a644]/15 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-100 border-emerald-200 text-emerald-800 font-medium"
-                      } border font-berkeley-mono text-[12px] font-[510]`}>
-                        <Check className="w-4 h-4" />
-                        <span>Present Checked In</span>
+                      <div
+                        key={event.event_id}
+                        className={`h-9 px-3 rounded-[8px] border ${hairline} ${raisedSurface} flex items-center gap-2 text-[13px] font-medium ${positiveText}`}
+                      >
+                        <Check className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+                        <span>Checked in</span>
                       </div>
                     );
                   }
 
                   if (!inTimeRange) {
                     return (
-                      <div key={event.event_id} className="flex flex-col items-end">
-                        <button disabled className={`px-3 py-1.5 rounded-[6px] ${
-                          isDark ? "bg-[#161718] border-[#23252a] text-[#62666d]" : "bg-gray-100 border-gray-200 text-gray-400"
-                        } border text-[12px] font-[510] cursor-not-allowed`}>
-                          Outside Time Window
+                      <div key={event.event_id} className="flex flex-col items-end gap-1">
+                        <button
+                          disabled
+                          className={`h-9 px-3 rounded-[8px] border ${raisedSurface} ${textMuted} text-[13px] font-medium cursor-not-allowed`}
+                        >
+                          Outside time window
                         </button>
-                        <span className={`text-[10px] ${isDark ? "text-[#eb5757]" : "text-red-500"} font-berkeley-mono mt-0.5`}>Check-in closed</span>
+                        <span className={`text-[12px] ${negativeText}`}>Check-in closed</span>
                       </div>
                     );
                   }
@@ -1357,19 +1368,17 @@ export default function Attendance({
                       key={event.event_id}
                       onClick={() => handleSelfMarkAttendance(event.event_id)}
                       disabled={markingMap[event.event_id]}
-                      className={`px-4 py-2 ${
-                        isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                      } hover:brightness-105 active:scale-[0.98] font-[510] text-[13px] rounded-[6px] flex items-center gap-2 transition-all flex-shrink-0 shadow-sm`}
+                      className={`h-9 px-4 ${primaryBtn} ${motionBtn} ${focusRing} font-medium text-[13px] rounded-[8px] flex items-center gap-2 flex-shrink-0`}
                     >
                       {markingMap[event.event_id] ? (
                         <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Marking...</span>
+                          <RefreshCw className="w-4 h-4 animate-spin flex-shrink-0" strokeWidth={1.5} />
+                          <span>Marking</span>
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Mark My Attendance Present</span>
+                          <CheckCircle2 className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+                          <span>Mark present</span>
                         </>
                       )}
                     </button>
@@ -1377,7 +1386,7 @@ export default function Attendance({
                 })}
               </div>
             </div>
-          </div>
+          </section>
         )}
 
         {/* ────────────────────────────────────────────── */}
@@ -1385,179 +1394,155 @@ export default function Attendance({
         {/* ────────────────────────────────────────────── */}
         {activeTab === "members" && (
           <div className="space-y-4">
-            {/* Event Context & Telemetry Card */}
+            {/* Event Context & Turnout Moment */}
             {selectedEventInfo && (
-              <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-4 sm:p-5`}>
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <section className={`${cardSurface} border rounded-[12px] p-5`}>
+                <div className="att-row-end-lg">
                   {/* Left: Event Details */}
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {selectedEventStatus && (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] uppercase font-[510] border ${selectedEventStatus.bg} ${selectedEventStatus.border} ${selectedEventStatus.color}`}>
-                          {selectedEventStatus.pulse && <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-500"} animate-pulse`} />}
-                          {selectedEventStatus.label}
+                        <span className={`inline-flex items-center gap-2 text-[12px] font-medium ${selectedEventStatus.color}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${selectedEventStatus.dot}`} />
+                          <span>{selectedEventStatus.label}</span>
                         </span>
                       )}
-                      <span className={`font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                        {selectedEventInfo.date} {selectedEventInfo.time ? `· ${selectedEventInfo.time}` : ""}
+                      <span className={`font-mono tabular-nums text-[12px] ${textMuted}`}>
+                        {selectedEventInfo.date}{selectedEventInfo.time ? ` · ${selectedEventInfo.time}` : ""}
                       </span>
                     </div>
-                    <h2 className={`text-[17px] font-[590] ${isDark ? "text-white" : "text-gray-900"} tracking-[-0.018em] truncate`}>
+                    <h2 className={`text-[18px] font-medium leading-[1.25] ${textPrimary} mt-1 truncate`}>
                       {selectedEventInfo.name}
                     </h2>
                   </div>
 
-                  {/* Right: Telemetry Counter Strip */}
-                  <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                    <div className={`px-3 py-1.5 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border`}>
-                      <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Present</div>
-                      <div className="text-[16px] font-berkeley-mono font-[590] text-[#27a644]">
+                  {/* Right: Tabular Turnout Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 flex-shrink-0">
+                    <div>
+                      <div className={`text-[12px] ${textMuted}`}>Present</div>
+                      <div className={`text-[24px] leading-none font-mono tabular-nums font-medium mt-1 ${positiveText}`}>
                         {attendanceCounts.yes}
                       </div>
                     </div>
 
-                    <div className={`px-3 py-1.5 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border`}>
-                      <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Absent</div>
-                      <div className="text-[16px] font-berkeley-mono font-[590] text-[#eb5757]">
+                    <div>
+                      <div className={`text-[12px] ${textMuted}`}>Absent</div>
+                      <div className={`text-[24px] leading-none font-mono tabular-nums font-medium mt-1 ${negativeText}`}>
                         {attendanceCounts.no}
                       </div>
                     </div>
 
-                    <div className={`px-3 py-1.5 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border`}>
-                      <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Rate</div>
-                      <div className={`text-[16px] font-berkeley-mono font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>
+                    <div>
+                      <div className={`text-[12px] ${textMuted}`}>Turnout</div>
+                      <div className={`text-[24px] leading-none font-mono tabular-nums font-medium mt-1 ${accentText}`}>
                         {pct}%
                       </div>
                     </div>
 
-                    <div className={`px-3 py-1.5 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} border`}>
-                      <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Enrolled</div>
-                      <div className={`text-[16px] font-berkeley-mono font-[590] ${isDark ? "text-[#d0d6e0]" : "text-gray-700"}`}>
+                    <div>
+                      <div className={`text-[12px] ${textMuted}`}>Enrolled</div>
+                      <div className={`text-[24px] leading-none font-mono tabular-nums font-medium mt-1 ${textPrimary}`}>
                         {attendanceCounts.total}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Linear Hairline Progress Bar */}
-                <div className="w-full mt-4">
-                  <div className={`w-full h-1.5 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} rounded-full overflow-hidden border`}>
+                {/* Hairline Progress Track */}
+                <div className="w-full mt-5">
+                  <div className={`w-full h-1.5 ${isDark ? "bg-[#232325]" : "bg-[#f4f4f5]"} rounded-full overflow-hidden`}>
                     <div
-                      className="h-full bg-[#27a644] transition-all duration-300"
+                      className={`h-full ${positiveBg} transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
                       style={{ width: `${Math.min(pct, 100)}%` }}
                     />
                   </div>
                 </div>
-              </div>
+              </section>
             )}
 
             {/* Filter & Action Toolbar */}
-            <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-3 space-y-3`}>
-              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <section className={`${cardSurface} border rounded-[12px] p-4 space-y-4`}>
+              <div className="att-row-md">
                 {/* Search Bar */}
                 <div className="relative flex-1 min-w-[200px]">
+                  <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${textMuted}`} strokeWidth={1.5} />
                   <input
                     type="text"
                     value={search}
                     onChange={e => { setPage(0); setSearch(e.target.value); }}
-                    placeholder="Search by Student ID or Name..."
-                    className={`w-full ${
-                      isDark 
-                        ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#d0d6e0]" 
-                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                    } border rounded-[6px] pl-3 pr-7 py-1.5 text-[12px] transition-colors focus:outline-none`}
+                    placeholder="Search student ID or name"
+                    className={`att-search-input w-full h-9 ${inputSurface} border rounded-[8px] pl-9 pr-8 text-[13px] transition-colors duration-150 focus:outline-none`}
                   />
                   {search && (
                     <button
                       onClick={() => { setPage(0); setSearch(""); }}
-                      className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-700"}`}
+                      className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[4px] ${textMuted} hover:${textPrimary} transition-colors duration-150`}
+                      aria-label="Clear search"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   )}
                 </div>
 
-                {/* Actions: Add Member, Export, Bulk Mark, Scan */}
+                {/* Secondary Roster Actions */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {isStaff && (
                     <>
                       <button
-                        onClick={() => setShowGatePassScanner(true)}
-                        disabled={!selectedEvent}
-                        className={`h-7 px-2.5 ${
-                          isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                        } hover:brightness-105 active:scale-[0.98] disabled:opacity-40 font-[590] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-all shadow-sm`}
-                        title="Scan Member Gate Pass QR Code"
-                      >
-                        <Camera className={`w-3.5 h-3.5 ${isDark ? "text-[#08090a]" : "text-white"}`} />
-                        <span>Scan Gate Pass</span>
-                      </button>
-
-                      <button
                         onClick={() => setShowAddModal(true)}
-                        className={`h-7 px-2.5 ${
-                          isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#ffffff]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors`}
+                        className={`h-9 px-3 border rounded-[8px] text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${motionBtn} ${focusRing}`}
                       >
-                        <Plus className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                        <span>Add Member</span>
+                        <Plus className={`w-4 h-4 flex-shrink-0 ${textMuted}`} strokeWidth={1.5} />
+                        <span>Enroll member</span>
                       </button>
 
                       <button
                         onClick={handleExportSocietyMembersCSV}
                         disabled={loading || total === 0}
-                        className={`h-7 px-2.5 ${
-                          isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#d0d6e0]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors disabled:opacity-40`}
-                        title="Download Attendance CSV"
+                        className={`h-9 px-3 border rounded-[8px] text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${motionBtn} ${focusRing}`}
+                        title="Download attendance CSV"
                       >
-                        <Download className={`w-3.5 h-3.5 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`} />
+                        <Download className={`w-4 h-4 flex-shrink-0 ${textMuted}`} strokeWidth={1.5} />
                         <span>Export CSV</span>
                       </button>
 
                       <button
                         onClick={() => setConfirmDialog({
                           type: "all_yes",
-                          title: "Mark All Attendees as Present?",
-                          message: `Are you sure you want to mark all ${attendanceCounts.total} members as YES for ${selectedEventInfo?.name || "this event"}?`,
+                          title: "Mark all attendees present",
+                          message: `Mark all ${attendanceCounts.total} enrolled members as present for ${selectedEventInfo?.name || "this event"}?`,
                           onConfirm: () => handleMarkAll("YES")
                         })}
                         disabled={saving._all || total === 0}
-                        className={`h-7 px-2.5 ${
-                          isDark ? "bg-[#27a644]/10 hover:bg-[#27a644]/20 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors disabled:opacity-40`}
+                        className={`h-9 px-3 border rounded-[8px] text-[13px] font-medium flex items-center gap-2 ${ghostBtn} ${motionBtn} ${focusRing}`}
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>All Present</span>
+                        <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${positiveText}`} strokeWidth={1.5} />
+                        <span>All present</span>
                       </button>
 
                       <button
                         onClick={() => setConfirmDialog({
                           type: "all_no",
-                          title: "Mark All Attendees as Absent?",
-                          message: `Are you sure you want to mark all ${attendanceCounts.total} members as NO for ${selectedEventInfo?.name || "this event"}?`,
+                          title: "Mark all attendees absent",
+                          message: `Mark all ${attendanceCounts.total} enrolled members as absent for ${selectedEventInfo?.name || "this event"}?`,
                           onConfirm: () => handleMarkAll("NO")
                         })}
                         disabled={saving._all || total === 0}
-                        className={`h-7 px-2.5 ${
-                          isDark ? "bg-[#eb5757]/10 hover:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]" : "bg-red-50 hover:bg-red-100 border-red-200 text-red-700"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors disabled:opacity-40`}
+                        className={`h-9 px-3 border rounded-[8px] text-[13px] font-medium flex items-center gap-2 ${ghostBtn} ${motionBtn} ${focusRing}`}
                       >
-                        <XCircle className="w-3.5 h-3.5" />
-                        <span>All Absent</span>
+                        <XCircle className={`w-4 h-4 flex-shrink-0 ${negativeText}`} strokeWidth={1.5} />
+                        <span>All absent</span>
                       </button>
                     </>
                   )}
                 </div>
               </div>
 
-              {/* Status and Batch Level Filters */}
-              <div className={`flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${
-                isDark ? "border-[#1a1b1e]" : "border-gray-100"
-              }`}>
+              {/* Status and Academic Level Filters */}
+              <div className={`flex flex-wrap items-center justify-between gap-3 pt-3 border-t ${hairline}`}>
                 {/* Status Segment */}
                 <div className="flex items-center gap-1">
-                  <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} mr-1`}>Status:</span>
+                  <span className={`text-[12px] ${textMuted} mr-2`}>Status</span>
                   {[
                     { id: "all", label: "All" },
                     { id: "YES", label: "Present" },
@@ -1566,10 +1551,10 @@ export default function Attendance({
                     <button
                       key={tab.id}
                       onClick={() => { setPage(0); setStatusFilter(tab.id); }}
-                      className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors ${
+                      className={`h-8 px-3 rounded-[6px] text-[13px] font-medium ${motionBtn} ${focusRing} ${
                         statusFilter === tab.id
-                          ? isDark ? "bg-[#23252a] text-white" : "bg-gray-900 text-white font-semibold shadow-xs"
-                          : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                          ? (isDark ? "bg-[#232325] text-[#ededed]" : "bg-[#f4f4f5] text-[#171717]")
+                          : `${textSecondary} hover:${textPrimary}`
                       }`}
                     >
                       {tab.label}
@@ -1578,117 +1563,86 @@ export default function Attendance({
                 </div>
 
                 {/* Academic Level Filter */}
-                <div className="flex items-center gap-1">
-                  <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} mr-1`}>Level:</span>
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className={`text-[12px] ${textMuted} mr-2`}>Level</span>
                   {["all", "1", "2", "3", "4"].map(lvl => (
                     <button
                       key={lvl}
                       onClick={() => { setPage(0); setLevelFilter(lvl); }}
-                      className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors ${
+                      className={`h-8 px-3 rounded-[6px] text-[13px] font-medium ${motionBtn} ${focusRing} ${
                         levelFilter === lvl
-                          ? isDark ? "bg-[#23252a] text-white" : "bg-gray-900 text-white font-semibold shadow-xs"
-                          : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                          ? (isDark ? "bg-[#232325] text-[#ededed]" : "bg-[#f4f4f5] text-[#171717]")
+                          : `${textSecondary} hover:${textPrimary}`
                       }`}
                     >
-                      {lvl === "all" ? "All Years" : `Y${lvl}`}
+                      {lvl === "all" ? "All years" : `Year ${lvl}`}
                     </button>
                   ))}
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Attendance Roster Display */}
             {loading ? (
-              <div className={`flex flex-col items-center justify-center py-20 gap-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-                <RefreshCw className={`w-5 h-5 animate-spin ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <span className="text-[12px] font-berkeley-mono">Loading roster...</span>
+              <div className={`flex flex-col items-center justify-center py-20 gap-3 ${textMuted}`}>
+                <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                <span className="text-[13px]">Loading roster</span>
               </div>
             ) : total === 0 ? (
-              <div className={`${
-                isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-              } border rounded-[12px] p-12 text-center flex flex-col items-center justify-center space-y-3`}>
-                <div className={`w-10 h-10 rounded-[6px] ${
-                  isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border-gray-200 text-gray-500"
-                } border flex items-center justify-center`}>
-                  <Users className={`w-5 h-5 ${isDark ? "text-[#62666d]" : "text-gray-400"}`} />
-                </div>
-                <h3 className={`text-[14px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>No attendance records found</h3>
-                <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} max-w-sm`}>
+              <div className={`${cardSurface} border rounded-[12px] p-12 text-center flex flex-col items-center justify-center gap-2`}>
+                <Users className={`w-5 h-5 ${textMuted}`} strokeWidth={1.5} />
+                <h3 className={`text-[15px] font-medium ${textPrimary} mt-1`}>No attendance records</h3>
+                <p className={`text-[13px] ${textSecondary} max-w-sm`}>
                   {search
                     ? `No matching records for "${search}". Try adjusting your filters.`
-                    : "No members enrolled for this event yet. Use '+ Add Member' or go to Events to seed."}
+                    : "No members are enrolled for this event yet. Use Enroll member or seed the roster from Events."}
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 {/* Desktop Table View (>= 640px) */}
-                <div className={`hidden sm:block ${
-                  isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-                } border rounded-[12px] overflow-hidden`}>
-                  <table className="w-full text-left text-[12.5px]">
+                <div className={`hidden sm:block ${cardSurface} border rounded-[12px] overflow-hidden`}>
+                  <table className="w-full text-left text-[13px]">
                     <thead>
-                      <tr className={`border-b ${
-                        isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98]" : "border-gray-200 bg-gray-50/80 text-gray-500"
-                      } font-berkeley-mono text-[11px]`}>
-                        <th className="py-2.5 px-4 font-normal">STUDENT ID</th>
-                        <th className="py-2.5 px-4 font-normal">STUDENT NAME</th>
-                        <th className="py-2.5 px-4 font-normal">LEVEL</th>
-                        <th className="py-2.5 px-4 font-normal">STATUS</th>
-                        {isStaff && <th className="py-2.5 px-4 font-normal text-right">TOGGLE</th>}
+                      <tr className={`border-b ${hairline} ${textMuted} text-[12px]`}>
+                        <th className="py-3 px-4 font-medium">Student ID</th>
+                        <th className="py-3 px-4 font-medium">Name</th>
+                        <th className="py-3 px-4 font-medium">Level</th>
+                        <th className="py-3 px-4 font-medium">Status</th>
+                        {isStaff && <th className="py-3 px-4 font-medium text-right">Action</th>}
                       </tr>
                     </thead>
-                    <tbody className={`divide-y ${isDark ? "divide-[#23252a]/40" : "divide-gray-100"}`}>
+                    <tbody className={`divide-y ${divideHairline}`}>
                       {attendance.map(a => {
                         const isPresent = a.attend === "YES";
                         return (
-                          <tr key={a.st_id} className={`hover:${isDark ? "bg-[#161718]/40" : "bg-gray-50/80"} transition-colors`}>
-                            <td className={`py-2.5 px-4 font-berkeley-mono ${isDark ? "text-[#ffffff]" : "text-gray-900 font-medium"}`}>
+                          <tr
+                            key={a.st_id}
+                            className={`transition-colors duration-150 ${isDark ? "hover:bg-[#232325]/60" : "hover:bg-[#f4f4f5]/70"}`}
+                          >
+                            <td className={`py-3 px-4 font-mono tabular-nums ${textPrimary}`}>
                               <StudentNameLink stId={a.st_id} name={a.st_id} showIcon={false} size="sm" />
                             </td>
-                            <td className={`py-2.5 px-4 ${isDark ? "text-[#d0d6e0]" : "text-gray-800"}`}>
-                              <StudentNameLink stId={a.st_id} name={a.members?.name || "-"} />
+                            <td className={`py-3 px-4 ${textSecondary}`}>
+                              <StudentNameLink stId={a.st_id} name={a.members?.name || "—"} />
                             </td>
-                            <td className="py-2.5 px-4">
-                              {a.members?.level ? (
-                                <span className={`inline-flex px-1.5 py-0.5 rounded-[4px] ${
-                                  isDark ? "bg-[#161718] border-[#23252a] text-[#818cf8]" : "bg-indigo-50 border-indigo-200 text-indigo-600"
-                                } border font-berkeley-mono text-[10px]`}>
-                                  Y{a.members.level}
-                                </span>
-                              ) : "-"}
+                            <td className={`py-3 px-4 font-mono tabular-nums text-[12px] ${textMuted}`}>
+                              {a.members?.level ? `Year ${a.members.level}` : "—"}
                             </td>
-                            <td className="py-2.5 px-4">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border ${
-                                  isPresent
-                                    ? isDark
-                                      ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    : isDark
-                                      ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                      : "bg-red-50 border-red-200 text-red-700"
-                                }`}
-                              >
-                                {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                                {isPresent ? "Present" : "Absent"}
+                            <td className="py-3 px-4">
+                              <span className={`inline-flex items-center gap-2 text-[13px] font-medium ${isPresent ? positiveText : negativeText}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                                <span>{isPresent ? "Present" : "Absent"}</span>
                               </span>
                             </td>
                             {isStaff && (
-                              <td className="py-2.5 px-4 text-right">
+                              <td className="py-3 px-4 text-right">
                                 <button
                                   onClick={() => toggleAttendance(a.st_id, a.attend)}
                                   disabled={saving[a.st_id]}
-                                  className={`h-6 px-2.5 rounded-[6px] font-berkeley-mono text-[11px] font-[510] transition-colors border ${
-                                    isPresent
-                                      ? isDark
-                                        ? "bg-[#eb5757]/10 hover:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]"
-                                        : "bg-red-50 hover:bg-red-100 border-red-200 text-red-700"
-                                      : isDark
-                                        ? "bg-[#27a644]/10 hover:bg-[#27a644]/20 border-[#27a644]/30 text-[#27a644]"
-                                        : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
-                                  }`}
+                                  className={`h-8 px-3 rounded-[8px] text-[12px] font-medium border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                                 >
-                                  {saving[a.st_id] ? "..." : isPresent ? "Mark Absent" : "Mark Present"}
+                                  {saving[a.st_id] ? "Saving" : isPresent ? "Mark absent" : "Mark present"}
                                 </button>
                               </td>
                             )}
@@ -1699,78 +1653,29 @@ export default function Attendance({
                   </table>
                 </div>
 
-                {/* Mobile Responsive Quick Gate Scanner Card */}
-                {isStaff && (
-                  <div className={`sm:hidden ${
-                    isDark
-                      ? "bg-[#0f1011] border-[#e4f222]/30 shadow-[0_2px_12px_rgba(228,242,34,0.06)]"
-                      : "bg-indigo-50/50 border-indigo-200 shadow-xs"
-                  } border rounded-[10px] p-3 flex items-center justify-between gap-3`}>
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 rounded-[6px] ${
-                        isDark ? "bg-[#e4f222]/10 border-[#e4f222]/30" : "bg-indigo-100 border-indigo-200"
-                      } border flex items-center justify-center`}>
-                        <Camera className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                      </div>
-                      <div>
-                        <div className={`text-[12.5px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>Gate Pass Scanner</div>
-                        <div className={`text-[10.5px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>Instant camera check-in</div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowGatePassScanner(true)}
-                      disabled={!selectedEvent}
-                      className={`px-3 py-1.5 ${
-                        isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                      } hover:brightness-105 active:scale-[0.98] disabled:opacity-40 font-[590] text-[12px] rounded-[6px] flex items-center gap-1.5 shadow-sm`}
-                    >
-                      <Camera className={`w-3.5 h-3.5 ${isDark ? "text-[#08090a]" : "text-white"}`} />
-                      <span>Scan Pass</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Mobile Responsive Card List (< 640px) */}
-                <div className="sm:hidden flex flex-col gap-2.5">
+                {/* Mobile Card List (< 640px) */}
+                <div className="sm:hidden flex flex-col gap-3">
                   {attendance.map(a => {
                     const isPresent = a.attend === "YES";
                     return (
                       <div
                         key={a.st_id}
-                        className={`${
-                          isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"
-                        } border rounded-[10px] p-3.5 flex flex-col gap-2.5`}
+                        className={`${cardSurface} border rounded-[12px] p-4 flex flex-col gap-3`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className={`text-[13.5px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className={`text-[14px] font-medium ${textPrimary} truncate`}>
                               <StudentNameLink stId={a.st_id} name={a.members?.name || a.st_id} />
                             </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className={`font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>{a.st_id}</span>
-                              {a.members?.level && (
-                                <span className={`px-1.5 py-0.2 rounded-[3px] ${
-                                  isDark ? "bg-[#161718] border-[#23252a] text-[#818cf8]" : "bg-indigo-50 border-indigo-200 text-indigo-600"
-                                } border font-berkeley-mono text-[9px]`}>
-                                  Year {a.members.level}
-                                </span>
-                              )}
+                            <div className={`flex items-center gap-2 mt-1 font-mono tabular-nums text-[12px] ${textMuted}`}>
+                              <span>{a.st_id}</span>
+                              {a.members?.level && <span>· Year {a.members.level}</span>}
                             </div>
                           </div>
 
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border ${
-                              isPresent
-                                ? isDark
-                                  ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                : isDark
-                                  ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                  : "bg-red-50 border-red-200 text-red-700"
-                            }`}
-                          >
-                            {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                            {isPresent ? "Present" : "Absent"}
+                          <span className={`inline-flex items-center gap-2 text-[12px] font-medium flex-shrink-0 ${isPresent ? positiveText : negativeText}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                            <span>{isPresent ? "Present" : "Absent"}</span>
                           </span>
                         </div>
 
@@ -1778,27 +1683,19 @@ export default function Attendance({
                           <button
                             onClick={() => toggleAttendance(a.st_id, a.attend)}
                             disabled={saving[a.st_id]}
-                            className={`w-full min-h-[44px] px-3 rounded-[6px] font-berkeley-mono text-[12px] font-[510] flex items-center justify-center gap-2 transition-all border ${
-                              isPresent
-                                ? isDark
-                                  ? "bg-[#eb5757]/10 active:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]"
-                                  : "bg-red-50 active:bg-red-100 border-red-200 text-red-700"
-                                : isDark
-                                  ? "bg-[#27a644]/10 active:bg-[#27a644]/20 border-[#27a644]/30 text-[#27a644]"
-                                  : "bg-emerald-50 active:bg-emerald-100 border-emerald-200 text-emerald-700"
-                            }`}
+                            className={`w-full min-h-[44px] px-4 rounded-[8px] text-[13px] font-medium flex items-center justify-center gap-2 border ${secondaryBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                           >
                             {saving[a.st_id] ? (
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                              <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                             ) : isPresent ? (
                               <>
-                                <XCircle className="w-4 h-4" />
-                                <span>Switch to Absent</span>
+                                <XCircle className={`w-4 h-4 ${negativeText}`} strokeWidth={1.5} />
+                                <span>Mark absent</span>
                               </>
                             ) : (
                               <>
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>Mark Present</span>
+                                <CheckCircle2 className={`w-4 h-4 ${positiveText}`} strokeWidth={1.5} />
+                                <span>Mark present</span>
                               </>
                             )}
                           </button>
@@ -1809,35 +1706,29 @@ export default function Attendance({
                 </div>
 
                 {/* Pagination Controls */}
-                <div className={`flex items-center justify-between px-2 py-2 font-berkeley-mono text-[11px] ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-500"
-                }`}>
+                <div className={`flex items-center justify-between px-1 py-2 font-mono tabular-nums text-[12px] ${textMuted}`}>
                   <span>
                     Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} of {total}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-2">
                     <button
                       disabled={page <= 0}
                       onClick={() => setPage(p => Math.max(0, p - 1))}
-                      className={`p-1.5 rounded-[4px] ${
-                        isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                      } border disabled:opacity-30`}
-                      title="Previous"
+                      className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                      title="Previous page"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                     </button>
-                    <span className={`px-2 font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                      Page {page + 1} of {Math.max(1, Math.ceil(total / PAGE_SIZE))}
+                    <span className={`px-2 font-medium ${textPrimary}`}>
+                      {page + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}
                     </span>
                     <button
                       disabled={page + 1 >= Math.ceil(total / PAGE_SIZE)}
                       onClick={() => setPage(p => p + 1)}
-                      className={`p-1.5 rounded-[4px] ${
-                        isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                      } border disabled:opacity-30`}
-                      title="Next"
+                      className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                      title="Next page"
                     >
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
@@ -1852,13 +1743,11 @@ export default function Attendance({
         {activeTab === "csv" && (
           <div className="space-y-4">
             {dbSetupRequired ? (
-              <div className={`${
-                isDark ? "bg-[#0f1011] border-[#eb5757]/40" : "bg-red-50/50 border-red-200 shadow-sm"
-              } border rounded-[12px] p-6 text-center space-y-3`}>
-                <AlertTriangle className={`w-8 h-8 ${isDark ? "text-[#eb5757]" : "text-red-500"} mx-auto`} />
-                <h3 className={`text-[15px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>Database Table Required</h3>
-                <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} max-w-md mx-auto`}>
-                  The `event_registrations` table is not initialized in Supabase. Run the SQL schema to enable CSV imports and dynamic anti-fraud QR check-ins.
+              <div className={`${cardSurface} border rounded-[12px] p-6 text-center flex flex-col items-center gap-3`}>
+                <AlertTriangle className={`w-5 h-5 ${negativeText}`} strokeWidth={1.5} />
+                <h3 className={`text-[15px] font-medium ${textPrimary}`}>Database table required</h3>
+                <p className={`text-[13px] ${textSecondary} max-w-md`}>
+                  The <code className="font-mono">event_registrations</code> table is not initialized in Supabase. Run the SQL schema to enable CSV imports and rotating QR check-ins.
                 </p>
                 <button
                   onClick={() => {
@@ -1876,56 +1765,50 @@ export default function Attendance({
   created_at TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE (event_id, st_id)
 );`);
-                    showNotification("success", "SQL copied to clipboard!");
+                    showNotification("success", "SQL copied to clipboard");
                   }}
-                  className={`px-3 py-1.5 ${
-                    isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#ffffff]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                  } border font-berkeley-mono text-[11px] rounded-[6px] inline-flex items-center gap-1.5`}
+                  className={`h-9 px-3 border rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 ${secondaryBtn} ${motionBtn} ${focusRing}`}
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy SQL Migration</span>
+                  <Copy className={`w-4 h-4 ${textMuted}`} strokeWidth={1.5} />
+                  <span>Copy SQL migration</span>
                 </button>
               </div>
             ) : (
               <>
-                {/* CSV Stat Strip */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[10px] p-3.5`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Total In CSV</div>
-                    <div className={`text-[20px] font-berkeley-mono font-[590] ${isDark ? "text-white" : "text-gray-900"} mt-0.5`}>
+                {/* CSV Stat Strip — numbers only, uniform padding */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className={`${cardSurface} border rounded-[12px] p-5`}>
+                    <div className={`text-[12px] ${textMuted}`}>Registered</div>
+                    <div className={`text-[28px] leading-none font-mono tabular-nums font-medium ${textPrimary} mt-2`}>
                       {csvStats.total}
                     </div>
-                    <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>registered attendees</div>
                   </div>
 
-                  <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[10px] p-3.5`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#27a644]" : "text-emerald-600"} uppercase`}>Present</div>
-                    <div className={`text-[20px] font-berkeley-mono font-[590] ${isDark ? "text-[#27a644]" : "text-emerald-600"} mt-0.5`}>
+                  <div className={`${cardSurface} border rounded-[12px] p-5`}>
+                    <div className={`text-[12px] ${textMuted}`}>Present</div>
+                    <div className={`text-[28px] leading-none font-mono tabular-nums font-medium ${positiveText} mt-2`}>
                       {csvStats.present}
                     </div>
-                    <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>scanned / checked in</div>
                   </div>
 
-                  <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[10px] p-3.5`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#eb5757]" : "text-red-600"} uppercase`}>Absent</div>
-                    <div className={`text-[20px] font-berkeley-mono font-[590] ${isDark ? "text-[#eb5757]" : "text-red-600"} mt-0.5`}>
+                  <div className={`${cardSurface} border rounded-[12px] p-5`}>
+                    <div className={`text-[12px] ${textMuted}`}>Absent</div>
+                    <div className={`text-[28px] leading-none font-mono tabular-nums font-medium ${negativeText} mt-2`}>
                       {csvStats.total - csvStats.present}
                     </div>
-                    <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>unverified</div>
                   </div>
 
-                  <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border rounded-[10px] p-3.5`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#818cf8]" : "text-indigo-600"} uppercase`}>Society Members</div>
-                    <div className={`text-[20px] font-berkeley-mono font-[590] ${isDark ? "text-[#818cf8]" : "text-indigo-600"} mt-0.5`}>
+                  <div className={`${cardSurface} border rounded-[12px] p-5`}>
+                    <div className={`text-[12px] ${textMuted}`}>Society members</div>
+                    <div className={`text-[28px] leading-none font-mono tabular-nums font-medium ${accentText} mt-2`}>
                       {csvStats.members}
                     </div>
-                    <div className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>auto-matched</div>
                   </div>
                 </div>
 
-                {/* CSV Management Card */}
-                <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-4 space-y-3`}>
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {/* CSV Management Toolbar */}
+                <div className={`${cardSurface} border rounded-[12px] p-4`}>
+                  <div className="att-row-md">
                     {/* File Upload Controls */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <input
@@ -1937,29 +1820,25 @@ export default function Attendance({
                       />
                       <label
                         htmlFor="csv-file-input"
-                        className={`h-8 px-3 rounded-[6px] ${
-                          isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#ffffff]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                        } border font-[510] text-[12px] flex items-center gap-1.5 cursor-pointer transition-colors`}
+                        className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 cursor-pointer ${secondaryBtn} ${motionBtn}`}
                       >
-                        <Upload className={`w-3.5 h-3.5 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`} />
-                        <span>{csvFile ? csvFile.name : "Select CSV File"}</span>
+                        <Upload className={`w-4 h-4 flex-shrink-0 ${textMuted}`} strokeWidth={1.5} />
+                        <span className="truncate max-w-[200px]">{csvFile ? csvFile.name : "Select CSV file"}</span>
                       </label>
 
                       <button
                         onClick={importCSVData}
                         disabled={!csvFile || csvLoading}
-                        className={`h-8 px-3.5 ${
-                          isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                        } hover:brightness-105 disabled:opacity-40 font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-all shadow-sm`}
+                        className={`h-9 px-4 ${primaryBtn} ${motionBtn} ${focusRing} disabled:opacity-40 font-medium text-[13px] rounded-[8px] flex items-center gap-2`}
                       >
                         {csvLoading ? (
                           <>
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                            <span>Importing...</span>
+                            <RefreshCw className="w-4 h-4 animate-spin flex-shrink-0" strokeWidth={1.5} />
+                            <span>Importing</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
                             <span>Import CSV</span>
                           </>
                         )}
@@ -1967,142 +1846,120 @@ export default function Attendance({
 
                       <button
                         onClick={downloadExternalRegistrationTemplate}
-                        className={`h-8 px-2.5 ${
-                          isDark ? "bg-transparent hover:bg-[#161718] border-[#23252a] text-[#8a8f98] hover:text-white" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-600 hover:text-gray-900 shadow-xs"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors`}
-                        title="Download Starter CSV Template"
+                        className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${ghostBtn} ${motionBtn} ${focusRing}`}
+                        title="Download starter CSV template"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Template CSV</span>
+                        <Download className={`w-4 h-4 flex-shrink-0 ${textMuted}`} strokeWidth={1.5} />
+                        <span className="hidden sm:inline">Template</span>
                       </button>
                     </div>
 
-                    {/* QR Code, Scanner & Export Tools */}
+                    {/* QR Code, Export & Clear Tools */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={() => setShowGatePassScanner(true)}
-                        disabled={!selectedEvent}
-                        className={`h-8 px-3 rounded-[6px] ${
-                          isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                        } hover:brightness-105 active:scale-[0.98] disabled:opacity-40 font-[590] text-[12px] flex items-center gap-1.5 transition-all shadow-sm`}
-                        title="Scan Gate Pass QR with Camera"
-                      >
-                        <Camera className={`w-3.5 h-3.5 ${isDark ? "text-[#08090a]" : "text-white"}`} />
-                        <span>Scan Gate Pass</span>
-                      </button>
-
                       <button
                         onClick={() => {
                           setShowQR(!showQR);
                           setQrCountdown(60);
                         }}
                         disabled={csvStats.total === 0}
-                        className={`h-8 px-3 rounded-[6px] font-[510] text-[12px] flex items-center gap-1.5 transition-colors border ${
-                          showQR
-                            ? isDark
-                              ? "bg-[#eb5757]/15 border-[#eb5757]/30 text-[#eb5757]"
-                              : "bg-red-50 border-red-200 text-red-700"
-                            : isDark
-                              ? "bg-[#27a644]/15 hover:bg-[#27a644]/25 border-[#27a644]/30 text-[#27a644]"
-                              : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
-                        } disabled:opacity-40`}
+                        className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                       >
-                        <QrCode className="w-3.5 h-3.5" />
-                        <span>{showQR ? "Close QR" : "Show Dynamic QR"}</span>
+                        <QrCode className={`w-4 h-4 flex-shrink-0 ${showQR ? accentText : textMuted}`} strokeWidth={1.5} />
+                        <span>{showQR ? "Hide QR" : "Show check-in QR"}</span>
                       </button>
 
                       <button
                         onClick={handleExportCSVReport}
                         disabled={csvStats.total === 0 || csvLoading}
-                        className={`h-8 px-3 ${
-                          isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#d0d6e0]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors disabled:opacity-40`}
+                        className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                       >
-                        <Download className={`w-3.5 h-3.5 ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`} />
-                        <span>Export Report</span>
+                        <Download className={`w-4 h-4 flex-shrink-0 ${textMuted}`} strokeWidth={1.5} />
+                        <span>Export report</span>
                       </button>
 
                       <button
                         onClick={() => setConfirmDialog({
                           type: "clear_csv",
-                          title: "Delete All Registration Records?",
-                          message: `Are you sure you want to delete ALL ${csvStats.total} external registration and attendance records for this event? This cannot be undone.`,
+                          title: "Delete all registration records",
+                          message: `Delete all ${csvStats.total} external registration and attendance records for this event? This cannot be undone.`,
                           onConfirm: handleClearCSVRegistrations
                         })}
                         disabled={csvStats.total === 0 || csvLoading}
-                        className={`h-8 px-2.5 ${
-                          isDark ? "bg-[#eb5757]/10 hover:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]" : "bg-red-50 hover:bg-red-100 border-red-200 text-red-700"
-                        } border font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 transition-colors disabled:opacity-40`}
+                        className={`w-9 h-9 rounded-[8px] border flex items-center justify-center ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                         title="Clear CSV records for event"
+                        aria-label="Clear CSV records for event"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className={`w-4 h-4 ${negativeText}`} strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Dynamic QR Drawer */}
+                {/* Dynamic QR Drawer (Moment 2) */}
                 {showQR && (
-                  <div className={`${
-                    isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-                  } border rounded-[12px] p-5 relative overflow-hidden`}>
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                      {/* Left: QR Display */}
-                      <div className="flex flex-col items-center p-4 bg-white rounded-[10px] shadow-lg border border-gray-100">
+                  <section className={`${cardSurface} border rounded-[12px] p-6`}>
+                    <div className="att-row-md gap-6">
+                      {/* Left: High-Contrast QR Card */}
+                      <div className="flex flex-col items-center p-4 bg-[#ffffff] rounded-[12px] border border-[#171717]/[0.08] flex-shrink-0">
                         {qrToken ? (
                           <img
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
                               `${window.location.origin}${window.location.pathname}#/scan-attendance?event_id=${selectedEvent}&token=${qrToken}`
                             )}`}
-                            alt="Scan Event Attendance"
+                            alt="Event attendance QR code"
                             className="w-44 h-44"
                           />
                         ) : (
-                          <div className="w-44 h-44 flex items-center justify-center text-black text-xs font-berkeley-mono">
-                            Generating signature...
+                          <div className="w-44 h-44 flex items-center justify-center text-[#525252] text-[12px] font-mono">
+                            Generating token
                           </div>
                         )}
-                        <div className="mt-2.5 flex items-center gap-1.5 font-berkeley-mono text-[11px] font-[590] text-[#08090a]">
-                          <span className="w-2 h-2 rounded-full bg-[#0062ff] animate-ping" />
-                          <span>Rotates in: {qrCountdown}s</span>
+                        <div className="w-full mt-3 space-y-2">
+                          <div className="flex items-center justify-between font-mono tabular-nums text-[12px] text-[#171717]">
+                            <span className="inline-flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                              <span>Rotates in</span>
+                            </span>
+                            <span className="font-medium">{qrCountdown}s</span>
+                          </div>
+                          <div className="w-full h-1 bg-[#f4f4f5] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#2557c7] transition-[width] duration-1000 ease-linear"
+                              style={{ width: `${qrProgressPct}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
 
-                      {/* Right: Security & Telemetry Details */}
-                      <div className="flex-1 space-y-3">
-                        <div className="flex items-center justify-between">
+                      {/* Right: Verification Details & Live Count */}
+                      <div className="flex-1 min-w-0 space-y-4 w-full">
+                        <div className="flex items-start justify-between gap-4">
                           <div>
-                            <span className={`text-[10px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#27a644]" : "text-emerald-600 font-semibold"}`}>
-                              Anti-Fraud Verification
-                            </span>
-                            <h3 className={`text-[16px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>Dynamic Rotating QR</h3>
+                            <div className={`text-[12px] font-medium ${positiveText}`}>Time-signed verification</div>
+                            <h3 className={`text-[18px] font-medium ${textPrimary} mt-1`}>Rotating check-in QR</h3>
                           </div>
 
                           <button
                             onClick={() => setIsProjectorMode(true)}
-                            className={`px-3 py-1.5 ${
-                              isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-white" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-800 shadow-xs"
-                            } border font-berkeley-mono text-[11px] rounded-[6px] flex items-center gap-1.5 transition-colors`}
+                            className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 flex-shrink-0 ${secondaryBtn} ${motionBtn} ${focusRing}`}
                           >
-                            <Maximize2 className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                            <span>Projector Kiosk Mode</span>
+                            <Maximize2 className={`w-4 h-4 ${textMuted}`} strokeWidth={1.5} />
+                            <span>Projector view</span>
                           </button>
                         </div>
 
-                        <p className={`text-[12.5px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} leading-relaxed`}>
-                          This QR code embeds an encrypted time-block signature. Links expire every 60 seconds to prevent absent students from sharing photos of the QR code remotely.
+                        <p className={`text-[13px] leading-5 ${textSecondary} max-w-xl`}>
+                          Each QR code carries a signed 60-second token so remote photo sharing expires automatically.
                         </p>
 
-                        <div className={`p-3 ${
-                          isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"
-                        } border rounded-[8px] flex items-center justify-between`}>
+                        <div className={`p-4 ${raisedSurface} border rounded-[8px] flex items-center justify-between gap-4`}>
                           <div>
-                            <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Live Checked In</div>
-                            <div className={`text-[18px] font-berkeley-mono font-[590] ${isDark ? "text-[#27a644]" : "text-emerald-600"}`}>
-                              {liveScans} / {csvStats.total}
+                            <div className={`text-[12px] ${textMuted}`}>Checked in</div>
+                            <div className={`text-[24px] leading-none font-mono tabular-nums font-medium ${positiveText} mt-1`}>
+                              {liveScans} <span className={`text-[14px] ${textMuted}`}>/ {csvStats.total}</span>
                             </div>
                           </div>
-                          <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>Auto-syncs every 5s</span>
+                          <span className={`text-[12px] font-mono tabular-nums ${textMuted}`}>Syncs every 5s</span>
                         </div>
 
                         {/* Copy Link */}
@@ -2110,9 +1967,7 @@ export default function Attendance({
                           <input
                             readOnly
                             value={`${window.location.origin}${window.location.pathname}#/scan-attendance?event_id=${selectedEvent}&token=${qrToken}`}
-                            className={`flex-1 px-2.5 py-1.5 ${
-                              isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-50 border-gray-200 text-gray-600"
-                            } border rounded-[6px] text-[11px] font-berkeley-mono truncate`}
+                            className={`flex-1 h-9 px-3 ${inputSurface} border rounded-[8px] text-[12px] font-mono truncate focus:outline-none`}
                           />
                           <button
                             onClick={() => {
@@ -2120,46 +1975,45 @@ export default function Attendance({
                               setCopiedLink(true);
                               setTimeout(() => setCopiedLink(false), 2000);
                             }}
-                            className={`h-7 px-3 ${
-                              isDark ? "bg-[#161718] hover:bg-[#23252a] border-[#23252a] text-[#ffffff]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                            } border font-berkeley-mono text-[11px] rounded-[6px] flex items-center gap-1.5 transition-colors flex-shrink-0`}
+                            className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 flex-shrink-0 ${secondaryBtn} ${motionBtn} ${focusRing}`}
                           >
-                            {copiedLink ? <Check className="w-3.5 h-3.5 text-[#27a644]" /> : <Copy className="w-3.5 h-3.5" />}
-                            <span>{copiedLink ? "Copied" : "Copy Link"}</span>
+                            {copiedLink ? (
+                              <Check className={`w-4 h-4 ${positiveText}`} strokeWidth={1.5} />
+                            ) : (
+                              <Copy className={`w-4 h-4 ${textMuted}`} strokeWidth={1.5} />
+                            )}
+                            <span>{copiedLink ? "Copied" : "Copy link"}</span>
                           </button>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {/* CSV Search & Filter Strip */}
-                <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-3 space-y-2`}>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <section className={`${cardSurface} border rounded-[12px] p-4`}>
+                  <div className="att-row-lg">
                     <div className="relative flex-1">
+                      <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${textMuted}`} strokeWidth={1.5} />
                       <input
                         type="text"
                         value={csvSearch}
                         onChange={e => { setCsvPage(0); setCsvSearch(e.target.value); }}
-                        placeholder="Search registrations by Name, ID, or WhatsApp..."
-                        className={`w-full ${
-                          isDark
-                            ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#d0d6e0]"
-                            : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                        } border rounded-[6px] pl-3 pr-7 py-1.5 text-[12px] focus:outline-none transition-colors`}
+                        placeholder="Search name, ID, or phone"
+                        className={`att-search-input w-full h-9 ${inputSurface} border rounded-[8px] pl-9 pr-8 text-[13px] focus:outline-none transition-colors duration-150`}
                       />
                       {csvSearch && (
                         <button
                           onClick={() => { setCsvPage(0); setCsvSearch(""); }}
-                          className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"}`}
+                          className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[4px] ${textMuted} hover:${textPrimary} transition-colors duration-150`}
+                          aria-label="Clear search"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       )}
                     </div>
 
                     <div className="flex items-center gap-1 flex-wrap">
-                      <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>Filter:</span>
                       {[
                         { id: "all", label: "All" },
                         { id: "YES", label: "Present" },
@@ -2168,30 +2022,30 @@ export default function Attendance({
                         <button
                           key={t.id}
                           onClick={() => { setCsvPage(0); setCsvStatusFilter(t.id); }}
-                          className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors ${
+                          className={`h-8 px-3 rounded-[6px] text-[13px] font-medium ${motionBtn} ${focusRing} ${
                             csvStatusFilter === t.id
-                              ? isDark ? "bg-[#23252a] text-white" : "bg-gray-900 text-white font-semibold shadow-xs"
-                              : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                              ? (isDark ? "bg-[#232325] text-[#ededed]" : "bg-[#f4f4f5] text-[#171717]")
+                              : `${textSecondary} hover:${textPrimary}`
                           }`}
                         >
                           {t.label}
                         </button>
                       ))}
 
-                      <span className={`${isDark ? "text-[#383b3f]" : "text-gray-300"} mx-1`}>|</span>
+                      <span className={`h-4 w-px mx-2 ${isDark ? "bg-[#ededed]/[0.08]" : "bg-[#171717]/[0.08]"}`} />
 
                       {[
-                        { id: "all", label: "All Types" },
+                        { id: "all", label: "All types" },
                         { id: "members", label: "Members" },
-                        { id: "non_members", label: "Non-Members" }
+                        { id: "non_members", label: "Guests" }
                       ].map(t => (
                         <button
                           key={t.id}
                           onClick={() => { setCsvPage(0); setCsvMemberFilter(t.id); }}
-                          className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors ${
+                          className={`h-8 px-3 rounded-[6px] text-[13px] font-medium ${motionBtn} ${focusRing} ${
                             csvMemberFilter === t.id
-                              ? isDark ? "bg-[#23252a] text-white" : "bg-gray-900 text-white font-semibold shadow-xs"
-                              : isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                              ? (isDark ? "bg-[#232325] text-[#ededed]" : "bg-[#f4f4f5] text-[#171717]")
+                              : `${textSecondary} hover:${textPrimary}`
                           }`}
                         >
                           {t.label}
@@ -2199,120 +2053,89 @@ export default function Attendance({
                       ))}
                     </div>
                   </div>
-                </div>
+                </section>
 
                 {/* CSV Table / Card Display */}
                 {csvLoading ? (
-                  <div className={`flex flex-col items-center justify-center py-20 gap-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-                    <RefreshCw className={`w-5 h-5 animate-spin ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                    <span className="text-[12px] font-berkeley-mono">Loading registrations...</span>
+                  <div className={`flex flex-col items-center justify-center py-20 gap-3 ${textMuted}`}>
+                    <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                    <span className="text-[13px]">Loading registrations</span>
                   </div>
                 ) : csvTotal === 0 ? (
-                  <div className={`${
-                    isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-                  } border rounded-[12px] p-12 text-center flex flex-col items-center justify-center space-y-3`}>
-                    <FileSpreadsheet className={`w-8 h-8 ${isDark ? "text-[#62666d]" : "text-gray-400"}`} />
-                    <h3 className={`text-[14px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>No registration records found</h3>
-                    <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} max-w-sm`}>
+                  <div className={`${cardSurface} border rounded-[12px] p-12 text-center flex flex-col items-center justify-center gap-2`}>
+                    <FileSpreadsheet className={`w-5 h-5 ${textMuted}`} strokeWidth={1.5} />
+                    <h3 className={`text-[15px] font-medium ${textPrimary} mt-1`}>No registration records</h3>
+                    <p className={`text-[13px] ${textSecondary} max-w-sm`}>
                       {csvSearch
                         ? `No records matching "${csvSearch}".`
-                        : "Upload a registration CSV or import student attendees."}
+                        : "Select a CSV file above to import external event registrations."}
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {/* Desktop Table View */}
-                    <div className={`hidden sm:block ${
-                      isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-                    } border rounded-[12px] overflow-hidden`}>
-                      <table className="w-full text-left text-[12.5px]">
+                    <div className={`hidden sm:block ${cardSurface} border rounded-[12px] overflow-hidden`}>
+                      <table className="w-full text-left text-[13px]">
                         <thead>
-                          <tr className={`border-b ${
-                            isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98]" : "border-gray-200 bg-gray-50/80 text-gray-500"
-                          } font-berkeley-mono text-[11px]`}>
-                            <th className="py-2.5 px-4 font-normal">INDEX NO</th>
-                            <th className="py-2.5 px-4 font-normal">NAME</th>
-                            <th className="py-2.5 px-4 font-normal">PROGRAM & LEVEL</th>
-                            <th className="py-2.5 px-4 font-normal">WHATSAPP</th>
-                            <th className="py-2.5 px-4 font-normal">MEMBER</th>
-                            <th className="py-2.5 px-4 font-normal">STATUS</th>
-                            <th className="py-2.5 px-4 font-normal text-right">TOGGLE</th>
+                          <tr className={`border-b ${hairline} ${textMuted} text-[12px]`}>
+                            <th className="py-3 px-4 font-medium">Index number</th>
+                            <th className="py-3 px-4 font-medium">Name</th>
+                            <th className="py-3 px-4 font-medium">Program</th>
+                            <th className="py-3 px-4 font-medium">WhatsApp</th>
+                            <th className="py-3 px-4 font-medium">Type</th>
+                            <th className="py-3 px-4 font-medium">Status</th>
+                            <th className="py-3 px-4 font-medium text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className={`divide-y ${isDark ? "divide-[#23252a]/40" : "divide-gray-100"}`}>
+                        <tbody className={`divide-y ${divideHairline}`}>
                           {csvRegistrations.map(r => {
                             const isPresent = r.attend === "YES";
                             return (
-                              <tr key={r.id} className={`hover:${isDark ? "bg-[#161718]/40" : "bg-gray-50/80"} transition-colors`}>
-                                <td className={`py-2.5 px-4 font-berkeley-mono ${isDark ? "text-white" : "text-gray-900 font-medium"}`}>
+                              <tr
+                                key={r.id}
+                                className={`transition-colors duration-150 ${isDark ? "hover:bg-[#232325]/60" : "hover:bg-[#f4f4f5]/70"}`}
+                              >
+                                <td className={`py-3 px-4 font-mono tabular-nums ${textPrimary}`}>
                                   <StudentNameLink stId={r.st_id} name={r.st_id} showIcon={false} size="sm" />
                                 </td>
-                                <td className={`py-2.5 px-4 ${isDark ? "text-[#d0d6e0]" : "text-gray-800"} font-[510]`}>
+                                <td className={`py-3 px-4 font-medium ${textPrimary}`}>
                                   <StudentNameLink stId={r.st_id} name={r.name} />
                                 </td>
-                                <td className={`py-2.5 px-4 ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                                  <div className="truncate max-w-[180px]">{r.degree_program || "-"}</div>
-                                  {r.level && <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`}>{r.level}</div>}
+                                <td className={`py-3 px-4 ${textSecondary}`}>
+                                  <div className="truncate max-w-[180px]">{r.degree_program || "—"}</div>
+                                  {r.level && <div className={`text-[12px] font-mono tabular-nums ${textMuted}`}>{r.level}</div>}
                                 </td>
-                                <td className={`py-2.5 px-4 font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
+                                <td className={`py-3 px-4 font-mono tabular-nums ${textSecondary}`}>
                                   {r.phone ? (
                                     <a
                                       href={`https://wa.me/${r.phone.replace(/[^0-9]/g, "")}`}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="inline-flex items-center gap-1 hover:text-[#27a644] transition-colors"
+                                      className={`inline-flex items-center gap-1.5 hover:${textPrimary} transition-colors duration-150`}
                                     >
                                       <span>{r.phone}</span>
-                                      <ExternalLink className="w-2.5 h-2.5" />
+                                      <ExternalLink className={`w-3.5 h-3.5 ${textMuted}`} strokeWidth={1.5} />
                                     </a>
-                                  ) : "-"}
+                                  ) : "—"}
                                 </td>
-                                <td className="py-2.5 px-4">
-                                  {r.is_member ? (
-                                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] ${
-                                      isDark ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    } border font-berkeley-mono text-[10px]`}>
-                                      ✓ Member
-                                    </span>
-                                  ) : (
-                                    <span className={`inline-flex px-1.5 py-0.5 rounded-[4px] ${
-                                      isDark ? "bg-[#161718] border-[#23252a] text-[#62666d]" : "bg-gray-100 border-gray-200 text-gray-600"
-                                    } border font-berkeley-mono text-[10px]`}>
-                                      Guest
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="py-2.5 px-4">
-                                  <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border ${
-                                      isPresent
-                                        ? isDark
-                                          ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                          : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                        : isDark
-                                          ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                          : "bg-red-50 border-red-200 text-red-700"
-                                    }`}
-                                  >
-                                    {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                                    {isPresent ? "Present" : "Absent"}
+                                <td className="py-3 px-4">
+                                  <span className={`font-mono text-[12px] ${r.is_member ? accentText : textMuted}`}>
+                                    {r.is_member ? "Member" : "Guest"}
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-4 text-right">
+                                <td className="py-3 px-4">
+                                  <span className={`inline-flex items-center gap-2 text-[13px] font-medium ${isPresent ? positiveText : negativeText}`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                                    <span>{isPresent ? "Present" : "Absent"}</span>
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 text-right">
                                   <button
                                     onClick={() => handleToggleCSVAttend(r)}
                                     disabled={saving[r.id]}
-                                    className={`h-6 px-2.5 rounded-[6px] font-berkeley-mono text-[11px] font-[510] transition-colors border ${
-                                      isPresent
-                                        ? isDark
-                                          ? "bg-[#eb5757]/10 hover:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]"
-                                          : "bg-red-50 hover:bg-red-100 border-red-200 text-red-700"
-                                        : isDark
-                                          ? "bg-[#27a644]/10 hover:bg-[#27a644]/20 border-[#27a644]/30 text-[#27a644]"
-                                          : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
-                                    }`}
+                                    className={`h-8 px-3 rounded-[8px] text-[12px] font-medium border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                                   >
-                                    {saving[r.id] ? "..." : isPresent ? "Mark Absent" : "Mark Present"}
+                                    {saving[r.id] ? "Saving" : isPresent ? "Mark absent" : "Mark present"}
                                   </button>
                                 </td>
                               </tr>
@@ -2323,63 +2146,42 @@ export default function Attendance({
                     </div>
 
                     {/* Mobile Card View */}
-                    <div className="sm:hidden flex flex-col gap-2.5">
+                    <div className="sm:hidden flex flex-col gap-3">
                       {csvRegistrations.map(r => {
                         const isPresent = r.attend === "YES";
                         return (
                           <div
                             key={r.id}
-                            className={`${
-                              isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"
-                            } border rounded-[10px] p-3.5 flex flex-col gap-2.5`}
+                            className={`${cardSurface} border rounded-[12px] p-4 flex flex-col gap-3`}
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className={`text-[13.5px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className={`text-[14px] font-medium ${textPrimary} truncate`}>
                                   <StudentNameLink stId={r.st_id} name={r.name} />
                                 </div>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <span className={`font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>{r.st_id}</span>
-                                  {r.is_member && (
-                                    <span className={`px-1.5 py-0.2 rounded-[3px] ${
-                                      isDark ? "bg-[#27a644]/10 border-[#27a644]/20 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    } border font-berkeley-mono text-[9px]`}>
-                                      Member
-                                    </span>
-                                  )}
+                                <div className={`flex items-center gap-2 mt-1 font-mono tabular-nums text-[12px] ${textMuted}`}>
+                                  <span>{r.st_id}</span>
+                                  {r.is_member && <span className={accentText}>· Member</span>}
                                 </div>
                               </div>
 
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border ${
-                                  isPresent
-                                    ? isDark
-                                      ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    : isDark
-                                      ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                      : "bg-red-50 border-red-200 text-red-700"
-                                }`}
-                              >
-                                {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                                {isPresent ? "Present" : "Absent"}
+                              <span className={`inline-flex items-center gap-2 text-[12px] font-medium flex-shrink-0 ${isPresent ? positiveText : negativeText}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                                <span>{isPresent ? "Present" : "Absent"}</span>
                               </span>
                             </div>
 
-                            {/* Additional metadata row */}
                             {(r.degree_program || r.level || r.phone) && (
-                              <div className={`pt-2 border-t ${
-                                isDark ? "border-[#1a1b1e] text-[#8a8f98]" : "border-gray-100 text-gray-600"
-                              } text-[11px] flex items-center justify-between gap-2`}>
-                                <span className="truncate">{r.degree_program || r.level || "-"}</span>
+                              <div className={`pt-3 border-t ${hairline} ${textSecondary} text-[12px] flex items-center justify-between gap-2`}>
+                                <span className="truncate">{r.degree_program || r.level || "—"}</span>
                                 {r.phone && (
                                   <a
                                     href={`https://wa.me/${r.phone.replace(/[^0-9]/g, "")}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="font-berkeley-mono text-[#27a644] flex items-center gap-1"
+                                    className={`font-mono ${positiveText} flex items-center gap-1.5 flex-shrink-0`}
                                   >
-                                    <Phone className="w-3 h-3" />
+                                    <Phone className="w-3.5 h-3.5" strokeWidth={1.5} />
                                     <span>WhatsApp</span>
                                   </a>
                                 )}
@@ -2389,27 +2191,19 @@ export default function Attendance({
                             <button
                               onClick={() => handleToggleCSVAttend(r)}
                               disabled={saving[r.id]}
-                              className={`w-full min-h-[44px] px-3 rounded-[6px] font-berkeley-mono text-[12px] font-[510] flex items-center justify-center gap-2 transition-all border ${
-                                isPresent
-                                  ? isDark
-                                    ? "bg-[#eb5757]/10 active:bg-[#eb5757]/20 border-[#eb5757]/30 text-[#eb5757]"
-                                    : "bg-red-50 active:bg-red-100 border-red-200 text-red-700"
-                                  : isDark
-                                    ? "bg-[#27a644]/10 active:bg-[#27a644]/20 border-[#27a644]/30 text-[#27a644]"
-                                    : "bg-emerald-50 active:bg-emerald-100 border-emerald-200 text-emerald-700"
-                              }`}
+                              className={`w-full min-h-[44px] px-4 rounded-[8px] text-[13px] font-medium flex items-center justify-center gap-2 border ${secondaryBtn} ${motionBtn} ${focusRing} disabled:opacity-40`}
                             >
                               {saving[r.id] ? (
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                               ) : isPresent ? (
                                 <>
-                                  <XCircle className="w-4 h-4" />
-                                  <span>Mark Absent</span>
+                                  <XCircle className={`w-4 h-4 ${negativeText}`} strokeWidth={1.5} />
+                                  <span>Mark absent</span>
                                 </>
                               ) : (
                                 <>
-                                  <CheckCircle2 className="w-4 h-4" />
-                                  <span>Mark Present</span>
+                                  <CheckCircle2 className={`w-4 h-4 ${positiveText}`} strokeWidth={1.5} />
+                                  <span>Mark present</span>
                                 </>
                               )}
                             </button>
@@ -2419,33 +2213,29 @@ export default function Attendance({
                     </div>
 
                     {/* Pagination */}
-                    <div className={`flex items-center justify-between px-2 py-2 font-berkeley-mono text-[11px] ${
-                      isDark ? "text-[#8a8f98]" : "text-gray-500"
-                    }`}>
+                    <div className={`flex items-center justify-between px-1 py-2 font-mono tabular-nums text-[12px] ${textMuted}`}>
                       <span>
                         Showing {csvPage * PAGE_SIZE + 1}–{Math.min((csvPage + 1) * PAGE_SIZE, csvTotal)} of {csvTotal}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         <button
                           disabled={csvPage <= 0}
                           onClick={() => setCsvPage(p => Math.max(0, p - 1))}
-                          className={`p-1.5 rounded-[4px] ${
-                            isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                          } border disabled:opacity-30`}
+                          className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                          title="Previous page"
                         >
-                          <ChevronLeft className="w-3.5 h-3.5" />
+                          <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                         </button>
-                        <span className={`px-2 font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                          Page {csvPage + 1} of {Math.max(1, Math.ceil(csvTotal / PAGE_SIZE))}
+                        <span className={`px-2 font-medium ${textPrimary}`}>
+                          {csvPage + 1} / {Math.max(1, Math.ceil(csvTotal / PAGE_SIZE))}
                         </span>
                         <button
                           disabled={csvPage + 1 >= Math.ceil(csvTotal / PAGE_SIZE)}
                           onClick={() => setCsvPage(p => p + 1)}
-                          className={`p-1.5 rounded-[4px] ${
-                            isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                          } border disabled:opacity-30`}
+                          className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                          title="Next page"
                         >
-                          <ChevronRight className="w-3.5 h-3.5" />
+                          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
@@ -2462,154 +2252,135 @@ export default function Attendance({
         {(activeTab === "my" || activeTab === "live") && (
           <div className="space-y-4">
             {/* Student ID Banner & Performance Metrics */}
-            <div className={`${
-              isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-            } border rounded-[12px] p-5`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <span className={`text-[10px] font-berkeley-mono uppercase tracking-wider ${
-                    isDark ? "text-[#8a8f98]" : "text-gray-500"
-                  }`}>
-                    Member Attendance Record
-                  </span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <h2 className={`text-[17px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>{session.name || "Member"}</h2>
-                    <span className={`font-berkeley-mono text-[11px] ${
-                      isDark ? "text-[#e4f222] bg-[#161718] border-[#23252a]" : "text-indigo-600 bg-indigo-50 border-indigo-200 font-medium"
-                    } border px-2 py-0.5 rounded-[4px]`}>
-                      {session.stId}
-                    </span>
+            <section className={`${cardSurface} border rounded-[12px] p-5`}>
+              <div className="att-row-end-sm">
+                <div className="min-w-0">
+                  <div className={`text-[12px] ${textMuted}`}>Member attendance record</div>
+                  <div className="flex items-baseline gap-3 mt-1 flex-wrap">
+                    <h2 className={`text-[18px] font-medium ${textPrimary}`}>{session.name || "Member"}</h2>
+                    {session.stId && (
+                      <span className={`font-mono tabular-nums text-[12px] ${accentText}`}>
+                        {session.stId}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* 3 Metric Pills */}
-                <div className="flex items-center gap-3">
-                  <div className={`px-3.5 py-2 rounded-[6px] ${
-                    isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200 shadow-xs"
-                  } border`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Attended</div>
-                    <div className={`text-[18px] font-berkeley-mono font-[590] ${isDark ? "text-[#27a644]" : "text-emerald-600"} mt-0.5`}>{myCounts.yes}</div>
+                {/* 3 Tabular Metrics */}
+                <div className="flex items-center gap-6 flex-shrink-0">
+                  <div>
+                    <div className={`text-[12px] ${textMuted}`}>Present</div>
+                    <div className={`text-[24px] leading-none font-mono tabular-nums font-medium ${positiveText} mt-1`}>
+                      {myCounts.yes}
+                    </div>
                   </div>
 
-                  <div className={`px-3.5 py-2 rounded-[6px] ${
-                    isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200 shadow-xs"
-                  } border`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Missed</div>
-                    <div className={`text-[18px] font-berkeley-mono font-[590] ${isDark ? "text-[#eb5757]" : "text-red-600"} mt-0.5`}>{myCounts.no}</div>
+                  <div>
+                    <div className={`text-[12px] ${textMuted}`}>Absent</div>
+                    <div className={`text-[24px] leading-none font-mono tabular-nums font-medium ${negativeText} mt-1`}>
+                      {myCounts.no}
+                    </div>
                   </div>
 
-                  <div className={`px-3.5 py-2 rounded-[6px] ${
-                    isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200 shadow-xs"
-                  } border`}>
-                    <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} uppercase`}>Rate</div>
-                    <div className={`text-[18px] font-berkeley-mono font-[590] ${isDark ? "text-white" : "text-gray-900"} mt-0.5`}>{myPct}%</div>
+                  <div>
+                    <div className={`text-[12px] ${textMuted}`}>Rate</div>
+                    <div className={`text-[24px] leading-none font-mono tabular-nums font-medium ${textPrimary} mt-1`}>
+                      {myPct}%
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Attendance Progress Track */}
-              <div className="w-full mt-4">
-                <div className={`w-full h-1.5 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} rounded-full overflow-hidden border`}>
+              <div className="w-full mt-5">
+                <div className={`w-full h-1.5 ${isDark ? "bg-[#232325]" : "bg-[#f4f4f5]"} rounded-full overflow-hidden`}>
                   <div
-                    className={`h-full transition-all duration-300 ${
-                      myPct >= 75 ? "bg-[#27a644]" : myPct >= 50 ? "bg-[#eab308]" : "bg-[#eb5757]"
+                    className={`h-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      myPct >= 75 ? positiveBg : myPct >= 50 ? warningBg : negativeBg
                     }`}
                     style={{ width: `${Math.min(myPct, 100)}%` }}
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Search Filter Strip */}
-            <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-3 flex items-center justify-between`}>
+            <section className={`${cardSurface} border rounded-[12px] p-4 att-row-sm`}>
               <div className="relative flex-1 max-w-sm">
+                <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${textMuted}`} strokeWidth={1.5} />
                 <input
                   type="text"
                   value={mySearch}
                   onChange={e => setMySearch(e.target.value)}
-                  placeholder="Filter by event name or status..."
-                  className={`w-full ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#d0d6e0]"
-                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  } border rounded-[6px] pl-3 pr-7 py-1.5 text-[12px] focus:outline-none transition-colors`}
+                  placeholder="Search events"
+                  className={`att-search-input w-full h-9 ${inputSurface} border rounded-[8px] pl-9 pr-8 text-[13px] focus:outline-none transition-colors duration-150`}
                 />
                 {mySearch && (
                   <button
                     onClick={() => setMySearch("")}
-                    className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"}`}
+                    className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-[4px] ${textMuted} hover:${textPrimary} transition-colors duration-150`}
+                    aria-label="Clear search"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 )}
               </div>
 
-              <span className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                {myTotal} Total Events Recorded
+              <span className={`text-[12px] font-mono tabular-nums ${textMuted}`}>
+                {myTotal} {myTotal === 1 ? "event" : "events"} recorded
               </span>
-            </div>
+            </section>
 
             {/* Attendance History Table & Cards */}
             {myLoading ? (
-              <div className={`flex flex-col items-center justify-center py-20 gap-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-                <RefreshCw className={`w-5 h-5 animate-spin ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <span className="text-[12px] font-berkeley-mono">Loading history...</span>
+              <div className={`flex flex-col items-center justify-center py-20 gap-3 ${textMuted}`}>
+                <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                <span className="text-[13px]">Loading history</span>
               </div>
             ) : filteredMyAttendance.length === 0 ? (
-              <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-12 text-center space-y-3`}>
-                <CheckCircle2 className={`w-8 h-8 ${isDark ? "text-[#62666d]" : "text-gray-400"} mx-auto`} />
-                <h3 className={`text-[14px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>No attendance history found</h3>
-                <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} max-w-sm mx-auto`}>
+              <div className={`${cardSurface} border rounded-[12px] p-12 text-center flex flex-col items-center gap-2`}>
+                <CheckCircle2 className={`w-5 h-5 ${textMuted}`} strokeWidth={1.5} />
+                <h3 className={`text-[15px] font-medium ${textPrimary} mt-1`}>No attendance history</h3>
+                <p className={`text-[13px] ${textSecondary} max-w-sm`}>
                   {mySearch
                     ? `No events matching "${mySearch}".`
-                    : "No attendance entries found for your Student ID yet."}
+                    : "No attendance entries are recorded for your Student ID yet."}
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 {/* Desktop View */}
-                <div className={`hidden sm:block ${
-                  isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"
-                } border rounded-[12px] overflow-hidden`}>
-                  <table className="w-full text-left text-[12.5px]">
+                <div className={`hidden sm:block ${cardSurface} border rounded-[12px] overflow-hidden`}>
+                  <table className="w-full text-left text-[13px]">
                     <thead>
-                      <tr className={`border-b ${
-                        isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98]" : "border-gray-200 bg-gray-50/80 text-gray-500"
-                      } font-berkeley-mono text-[11px]`}>
-                        <th className="py-2.5 px-4 font-normal">EVENT</th>
-                        <th className="py-2.5 px-4 font-normal">EVENT DATE</th>
-                        <th className="py-2.5 px-4 font-normal">SCHEDULED TIME</th>
-                        <th className="py-2.5 px-4 font-normal text-right">MY STATUS</th>
+                      <tr className={`border-b ${hairline} ${textMuted} text-[12px]`}>
+                        <th className="py-3 px-4 font-medium">Event</th>
+                        <th className="py-3 px-4 font-medium">Date</th>
+                        <th className="py-3 px-4 font-medium">Time</th>
+                        <th className="py-3 px-4 font-medium text-right">Status</th>
                       </tr>
                     </thead>
-                    <tbody className={`divide-y ${isDark ? "divide-[#23252a]/40" : "divide-gray-100"}`}>
+                    <tbody className={`divide-y ${divideHairline}`}>
                       {filteredMyAttendance.map(a => {
                         const isPresent = a.attend === "YES";
                         return (
-                          <tr key={a.event_id} className={`hover:${isDark ? "bg-[#161718]/40" : "bg-gray-50/80"} transition-colors`}>
-                            <td className={`py-2.5 px-4 font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
+                          <tr
+                            key={a.event_id}
+                            className={`transition-colors duration-150 ${isDark ? "hover:bg-[#232325]/60" : "hover:bg-[#f4f4f5]/70"}`}
+                          >
+                            <td className={`py-3 px-4 font-medium ${textPrimary}`}>
                               {a.events?.name || a.event_id}
                             </td>
-                            <td className={`py-2.5 px-4 font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
-                              {a.events?.date || "-"}
+                            <td className={`py-3 px-4 font-mono tabular-nums ${textSecondary}`}>
+                              {a.events?.date || "—"}
                             </td>
-                            <td className={`py-2.5 px-4 font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"}`}>
+                            <td className={`py-3 px-4 font-mono tabular-nums ${textSecondary}`}>
                               {a.events?.time || "Standard"}
                             </td>
-                            <td className="py-2.5 px-4 text-right">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border ${
-                                  isPresent
-                                    ? isDark
-                                      ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    : isDark
-                                      ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                      : "bg-red-50 border-red-200 text-red-700"
-                                }`}
-                              >
-                                {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                                {isPresent ? "Attended" : "Absent"}
+                            <td className="py-3 px-4 text-right">
+                              <span className={`inline-flex items-center gap-2 text-[13px] font-medium ${isPresent ? positiveText : negativeText}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                                <span>{isPresent ? "Present" : "Absent"}</span>
                               </span>
                             </td>
                           </tr>
@@ -2620,38 +2391,26 @@ export default function Attendance({
                 </div>
 
                 {/* Mobile View */}
-                <div className="sm:hidden flex flex-col gap-2.5">
+                <div className="sm:hidden flex flex-col gap-3">
                   {filteredMyAttendance.map(a => {
                     const isPresent = a.attend === "YES";
                     return (
                       <div
                         key={a.event_id}
-                        className={`${
-                          isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"
-                        } border rounded-[10px] p-3.5 flex items-center justify-between gap-3`}
+                        className={`${cardSurface} border rounded-[12px] p-4 flex items-center justify-between gap-3`}
                       >
                         <div className="min-w-0">
-                          <h4 className={`text-[13.5px] font-[510] ${isDark ? "text-white" : "text-gray-900"} truncate`}>
+                          <h4 className={`text-[14px] font-medium ${textPrimary} truncate`}>
                             {a.events?.name || a.event_id}
                           </h4>
-                          <div className={`font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mt-0.5`}>
-                            {a.events?.date || "-"} {a.events?.time ? `· ${a.events.time}` : ""}
+                          <div className={`font-mono tabular-nums text-[12px] ${textMuted} mt-1`}>
+                            {a.events?.date || "—"}{a.events?.time ? ` · ${a.events.time}` : ""}
                           </div>
                         </div>
 
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10.5px] font-[510] border flex-shrink-0 ${
-                            isPresent
-                              ? isDark
-                                ? "bg-[#27a644]/10 border-[#27a644]/25 text-[#27a644]"
-                                : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                              : isDark
-                                ? "bg-[#eb5757]/10 border-[#eb5757]/25 text-[#eb5757]"
-                                : "bg-red-50 border-red-200 text-red-700"
-                          }`}
-                        >
-                          {isPresent ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                          {isPresent ? "Present" : "Absent"}
+                        <span className={`inline-flex items-center gap-2 text-[12px] font-medium flex-shrink-0 ${isPresent ? positiveText : negativeText}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? positiveBg : negativeBg}`} />
+                          <span>{isPresent ? "Present" : "Absent"}</span>
                         </span>
                       </div>
                     );
@@ -2659,33 +2418,29 @@ export default function Attendance({
                 </div>
 
                 {/* Pagination */}
-                <div className={`flex items-center justify-between px-2 py-2 font-berkeley-mono text-[11px] ${
-                  isDark ? "text-[#8a8f98]" : "text-gray-500"
-                }`}>
+                <div className={`flex items-center justify-between px-1 py-2 font-mono tabular-nums text-[12px] ${textMuted}`}>
                   <span>
                     Showing {myPage * PAGE_SIZE + 1}–{Math.min((myPage + 1) * PAGE_SIZE, myTotal)} of {myTotal}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-2">
                     <button
                       disabled={myPage <= 0}
                       onClick={() => setMyPage(p => Math.max(0, p - 1))}
-                      className={`p-1.5 rounded-[4px] ${
-                        isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                      } border disabled:opacity-30`}
+                      className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                      title="Previous page"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                     </button>
-                    <span className={`px-2 font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>
-                      Page {myPage + 1} of {Math.max(1, Math.ceil(myTotal / PAGE_SIZE))}
+                    <span className={`px-2 font-medium ${textPrimary}`}>
+                      {myPage + 1} / {Math.max(1, Math.ceil(myTotal / PAGE_SIZE))}
                     </span>
                     <button
                       disabled={myPage + 1 >= Math.ceil(myTotal / PAGE_SIZE)}
                       onClick={() => setMyPage(p => p + 1)}
-                      className={`p-1.5 rounded-[4px] ${
-                        isDark ? "hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "hover:bg-gray-100 border-gray-200 text-gray-700"
-                      } border disabled:opacity-30`}
+                      className={`w-8 h-8 flex items-center justify-center rounded-[8px] border ${ghostBtn} ${motionBtn} ${focusRing} disabled:opacity-30`}
+                      title="Next page"
                     >
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
@@ -2699,62 +2454,52 @@ export default function Attendance({
       {/* MODAL 1: ADD MEMBER TO EVENT ATTENDANCE       */}
       {/* ────────────────────────────────────────────── */}
       {showAddModal && (
-        <div className={`fixed inset-0 z-50 ${isDark ? "bg-black/75" : "bg-black/40"} backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-100`}>
+        <div className={`fixed inset-0 z-50 ${isDark ? "bg-black/70" : "bg-black/35"} flex items-center justify-center p-4`}>
           <div className={`${
-            isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-2xl"
-          } border rounded-[12px] p-6 max-w-md w-full space-y-4`}>
-            <div className={`flex items-center justify-between border-b ${isDark ? "border-[#23252a]" : "border-gray-100"} pb-3`}>
-              <div className="flex items-center gap-2">
-                <div className={`w-7 h-7 rounded-[4px] ${
-                  isDark ? "bg-[#161718] border-[#23252a]" : "bg-indigo-50 border-indigo-200"
-                } border flex items-center justify-center`}>
-                  <Plus className={`w-3.5 h-3.5 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                </div>
-                <div>
-                  <h3 className={`text-[14px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>Enroll Member</h3>
-                  <div className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Event: {selectedEventInfo?.name}
-                  </div>
+            isDark
+              ? "bg-[#19191b] border-[#ededed]/[0.10]"
+              : "bg-[#ffffff] border-[#171717]/[0.10] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+          } border rounded-[16px] p-6 max-w-md w-full space-y-4`}>
+            <div className={`flex items-start justify-between border-b ${hairline} pb-4`}>
+              <div className="min-w-0">
+                <h3 className={`text-[16px] font-medium ${textPrimary}`}>Enroll member</h3>
+                <div className={`text-[12px] ${textMuted} mt-1 truncate`}>
+                  {selectedEventInfo?.name}
                 </div>
               </div>
               <button
                 onClick={() => { setShowAddModal(false); setAddModalMsg(null); }}
-                className={`${isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-600"} transition-colors`}
+                className={`p-1 rounded-[6px] ${textMuted} hover:${textPrimary} transition-colors duration-150 ${focusRing}`}
+                aria-label="Close modal"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {addModalMsg && (
-              <div className="p-2.5 bg-[#eb5757]/10 border border-[#eb5757]/20 rounded-[6px] text-[#eb5757] text-[12px]">
+              <div className={`p-3 rounded-[8px] border ${hairline} ${raisedSurface} ${negativeText} text-[13px]`}>
                 {addModalMsg.text}
               </div>
             )}
 
-            <form onSubmit={handleAddMember} className="space-y-3.5">
+            <form onSubmit={handleAddMember} className="space-y-4">
               <div>
-                <label className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-600"} uppercase`}>
-                  Student ID (ST ID)
+                <label className={`block text-[12px] font-medium ${textSecondary}`}>
+                  Student ID
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. SC/2022/12345"
+                  placeholder="SC/2022/12345"
                   value={addStIdInput}
                   onChange={e => setAddStIdInput(e.target.value)}
                   autoFocus
-                  className={`w-full mt-1.5 px-3 py-2 ${
-                    isDark
-                      ? "bg-[#161718] border-[#23252a] focus:border-[#d0d6e0] text-white placeholder-[#62666d]"
-                      : "bg-white border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-900 placeholder-gray-400"
-                  } border rounded-[6px] text-[13px] outline-none font-berkeley-mono`}
+                  className={`w-full h-9 mt-2 px-3 ${inputSurface} border rounded-[8px] text-[13px] outline-none font-mono`}
                 />
               </div>
 
               {/* Member Quick Match Dropdown */}
               {addStIdInput.trim().length >= 2 && (
-                <div className={`max-h-36 overflow-y-auto ${
-                  isDark ? "bg-[#161718] border-[#23252a] divide-[#23252a]/40" : "bg-gray-50 border-gray-200 divide-gray-100"
-                } border rounded-[6px] divide-y`}>
+                <div className={`max-h-40 overflow-y-auto ${raisedSurface} border rounded-[8px] divide-y ${divideHairline}`}>
                   {allSocietyMembers
                     .filter(m =>
                       m.st_id.toLowerCase().includes(addStIdInput.toLowerCase()) ||
@@ -2766,12 +2511,12 @@ export default function Attendance({
                         key={m.st_id}
                         type="button"
                         onClick={() => setAddStIdInput(m.st_id)}
-                        className={`w-full px-3 py-2 text-left ${
-                          isDark ? "hover:bg-[#23252a] text-white" : "hover:bg-gray-100 text-gray-900"
-                        } transition-colors flex items-center justify-between text-[12px]`}
+                        className={`w-full px-3 py-2 text-left transition-colors duration-150 flex items-center justify-between gap-2 text-[13px] ${
+                          isDark ? "hover:bg-[#2c2c2f] text-[#ededed]" : "hover:bg-[#e8e8ea] text-[#171717]"
+                        }`}
                       >
                         <span className="truncate">{m.name}</span>
-                        <span className={`font-berkeley-mono text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>{m.st_id}</span>
+                        <span className={`font-mono tabular-nums text-[12px] ${textMuted} flex-shrink-0`}>{m.st_id}</span>
                       </button>
                     ))}
                 </div>
@@ -2781,21 +2526,17 @@ export default function Attendance({
                 <button
                   type="button"
                   onClick={() => { setShowAddModal(false); setAddModalMsg(null); }}
-                  className={`px-3.5 py-1.5 ${
-                    isDark ? "bg-transparent hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                  } border font-[510] text-[12px] rounded-[6px]`}
+                  className={`h-9 px-4 border rounded-[8px] text-[13px] font-medium ${secondaryBtn} ${motionBtn} ${focusRing}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addLoading}
-                  className={`px-4 py-1.5 ${
-                    isDark ? "bg-[#e4f222] text-[#08090a]" : "bg-gray-900 text-white hover:bg-black"
-                  } hover:brightness-105 disabled:opacity-50 font-[510] text-[12px] rounded-[6px] flex items-center gap-1.5 shadow-sm`}
+                  className={`h-9 px-4 ${primaryBtn} ${motionBtn} ${focusRing} disabled:opacity-50 font-medium text-[13px] rounded-[8px] flex items-center gap-2`}
                 >
-                  {addLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                  <span>Enroll Member</span>
+                  {addLoading ? <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} /> : <Plus className="w-4 h-4" strokeWidth={1.5} />}
+                  <span>Enroll member</span>
                 </button>
               </div>
             </form>
@@ -2807,31 +2548,31 @@ export default function Attendance({
       {/* MODAL 2: CONFIRMATION ACTION DIALOG           */}
       {/* ────────────────────────────────────────────── */}
       {confirmDialog && (
-        <div className={`fixed inset-0 z-50 ${isDark ? "bg-black/75" : "bg-black/40"} backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-100`}>
+        <div className={`fixed inset-0 z-50 ${isDark ? "bg-black/70" : "bg-black/35"} flex items-center justify-center p-4`}>
           <div className={`${
-            isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-2xl"
-          } border rounded-[12px] p-6 max-w-sm w-full space-y-3`}>
-            <div className="w-9 h-9 rounded-[8px] bg-[#eb5757]/10 border border-[#eb5757]/20 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4 text-[#eb5757]" />
+            isDark
+              ? "bg-[#19191b] border-[#ededed]/[0.10]"
+              : "bg-[#ffffff] border-[#171717]/[0.10] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+          } border rounded-[16px] p-6 max-w-sm w-full space-y-4`}>
+            <div className="flex items-center gap-3">
+              <AlertTriangle className={`w-5 h-5 flex-shrink-0 ${negativeText}`} strokeWidth={1.5} />
+              <h3 className={`text-[16px] font-medium ${textPrimary}`}>{confirmDialog.title}</h3>
             </div>
-            <h3 className={`text-[14.5px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>{confirmDialog.title}</h3>
-            <p className={`text-[12.5px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} leading-relaxed`}>
+            <p className={`text-[13px] ${textSecondary} leading-relaxed`}>
               {confirmDialog.message}
             </p>
-            <div className="flex items-center justify-end gap-2 pt-3">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className={`px-3 py-1.5 ${
-                  isDark ? "bg-transparent hover:bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700 shadow-xs"
-                } border font-[510] text-[12px] rounded-[6px]`}
+                className={`h-9 px-4 border rounded-[8px] text-[13px] font-medium ${secondaryBtn} ${motionBtn} ${focusRing}`}
               >
                 Cancel
               </button>
               <button
                 onClick={confirmDialog.onConfirm}
-                className="px-3.5 py-1.5 bg-[#eb5757] hover:bg-[#eb5757]/90 text-white font-[510] text-[12px] rounded-[6px] shadow-sm"
+                className={`h-9 px-4 ${negativeBg} hover:opacity-90 text-[#ffffff] font-medium text-[13px] rounded-[8px] ${motionBtn} ${focusRing}`}
               >
-                Proceed
+                Confirm
               </button>
             </div>
           </div>
@@ -2842,16 +2583,17 @@ export default function Attendance({
       {/* MODAL 3: AUDITORIUM PROJECTOR KIOSK MODE     */}
       {/* ────────────────────────────────────────────── */}
       {isProjectorMode && (
-        <div className="fixed inset-0 z-50 bg-[#08090a] text-white flex flex-col items-center justify-between p-8 selection:bg-[#e4f222]/30">
+        <div className="fixed inset-0 z-50 bg-[#141415] text-[#ededed] flex flex-col items-center justify-between p-8">
           {/* Top Kiosk Bar */}
-          <div className="w-full flex items-center justify-between max-w-5xl">
-            <div className="flex items-center gap-3">
-              <img src="/logo_trans_light.png" alt="Logo" className="h-9 w-auto" />
-              <div>
-                <span className="text-[11px] font-berkeley-mono uppercase tracking-widest text-[#27a644]">
-                  Live Attendance Check-in
-                </span>
-                <h2 className="text-[20px] font-[590] text-white leading-tight">
+          <div className="w-full flex items-center justify-between max-w-5xl gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <img src="/logo_trans_light.png" alt="ADSS" className="h-9 w-auto flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[12px] font-medium text-[#4cc38a]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                  <span>Live attendance check-in</span>
+                </div>
+                <h2 className="text-[20px] font-medium text-[#ededed] leading-tight truncate mt-0.5">
                   {selectedEventInfo?.name}
                 </h2>
               </div>
@@ -2859,62 +2601,71 @@ export default function Attendance({
 
             <button
               onClick={() => setIsProjectorMode(false)}
-              className="px-3 py-1.5 bg-[#161718] hover:bg-[#23252a] border border-[#23252a] text-white font-berkeley-mono text-[12px] rounded-[6px] flex items-center gap-1.5"
+              className="h-9 px-4 bg-[#232325] hover:bg-[#2c2c2f] border border-[#ededed]/[0.08] text-[#ededed] text-[13px] font-medium rounded-[8px] flex items-center gap-2 flex-shrink-0 transition-colors duration-150"
             >
-              <Minimize2 className="w-4 h-4" />
-              <span>Exit Projector View</span>
+              <Minimize2 className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+              <span>Exit projector</span>
             </button>
           </div>
 
           {/* Main Giant QR & Instructions */}
-          <div className="flex flex-col items-center justify-center space-y-6 my-auto">
-            <div className="p-6 bg-white rounded-[16px] shadow-2xl flex flex-col items-center">
+          <div className="flex flex-col items-center justify-center gap-6 my-auto">
+            <div className="p-6 bg-[#ffffff] rounded-[16px] flex flex-col items-center">
               {qrToken && (
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(
                     `${window.location.origin}${window.location.pathname}#/scan-attendance?event_id=${selectedEvent}&token=${qrToken}`
                   )}`}
-                  alt="Scan QR"
+                  alt="Scan QR to check in"
                   className="w-72 h-72"
                 />
               )}
-              <div className="mt-3 flex items-center gap-2 text-[#08090a] font-berkeley-mono text-[12px] font-[590]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0062ff] animate-ping" />
-                <span>Next token rotation in: {qrCountdown}s</span>
+              <div className="w-full mt-4 space-y-2">
+                <div className="flex items-center justify-between text-[#171717] font-mono tabular-nums text-[13px]">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+                    <span>Next token rotation</span>
+                  </span>
+                  <span className="font-medium">{qrCountdown}s</span>
+                </div>
+                <div className="w-full h-1.5 bg-[#f4f4f5] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#2557c7] transition-[width] duration-1000 ease-linear"
+                    style={{ width: `${qrProgressPct}%` }}
+                  />
+                </div>
               </div>
             </div>
 
             {/* Instruction Steps */}
-            <div className="flex items-center gap-6 text-[13px] text-[#8a8f98] font-berkeley-mono">
+            <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] text-[#a1a1a6]">
               <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#161718] border border-[#23252a] flex items-center justify-center text-white text-[11px]">1</span>
+                <span className="w-6 h-6 rounded-[6px] bg-[#232325] border border-[#ededed]/[0.08] flex items-center justify-center font-mono text-[#ededed] text-[12px]">1</span>
                 <span>Open phone camera</span>
               </div>
-              <span className="text-[#383b3f]">→</span>
               <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#161718] border border-[#23252a] flex items-center justify-center text-white text-[11px]">2</span>
-                <span>Scan dynamic QR</span>
+                <span className="w-6 h-6 rounded-[6px] bg-[#232325] border border-[#ededed]/[0.08] flex items-center justify-center font-mono text-[#ededed] text-[12px]">2</span>
+                <span>Scan rotating QR</span>
               </div>
-              <span className="text-[#383b3f]">→</span>
               <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#161718] border border-[#23252a] flex items-center justify-center text-[#27a644] text-[11px]">3</span>
-                <span>Enter ID & Check In</span>
+                <span className="w-6 h-6 rounded-[6px] bg-[#232325] border border-[#ededed]/[0.08] flex items-center justify-center font-mono text-[#4cc38a] text-[12px]">3</span>
+                <span>Enter ID and check in</span>
               </div>
             </div>
 
-            {/* Live Count Big Badge */}
-            <div className="px-6 py-3 rounded-[12px] bg-[#161718] border border-[#23252a] flex items-center gap-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#27a644] animate-pulse" />
-              <span className="text-[13px] text-[#8a8f98]">Live Attendees Verified:</span>
-              <span className="text-[22px] font-berkeley-mono font-[590] text-[#27a644]">
-                {liveScans} / {csvStats.total}
+            {/* Live Count Strip */}
+            <div className="px-6 py-3 rounded-[12px] bg-[#19191b] border border-[#ededed]/[0.08] flex items-center gap-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+              <span className="text-[13px] text-[#a1a1a6]">Verified attendees</span>
+              <span className="text-[22px] font-mono tabular-nums font-medium text-[#4cc38a]">
+                {liveScans} <span className="text-[14px] text-[#85858b]">/ {csvStats.total}</span>
               </span>
             </div>
           </div>
 
           {/* Bottom Security Footer */}
-          <div className="text-[11px] font-berkeley-mono text-[#62666d]">
-            Actuarial & Data Science Society · Dynamic Time-Block Verification Active
+          <div className="text-[12px] font-mono text-[#85858b]">
+            Actuarial &amp; Data Science Society · Time-signed attendance verification
           </div>
         </div>
       )}

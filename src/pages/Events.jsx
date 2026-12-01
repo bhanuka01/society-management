@@ -19,18 +19,10 @@ import {
   Search,
   X,
   Copy,
-  AlertCircle,
-  UserCheck,
-  Radio,
-  Sparkles,
-  ChevronRight,
-  Eye,
-  ShieldAlert
 } from "lucide-react";
 import { StudentNameLink } from "../components/StudentProfileContext";
 import { useCycle } from "../context/CycleContext";
 import CycleSelector from "../components/CycleSelector";
-
 
 const STANDARD_OC_POSITIONS = [
   "OC President",
@@ -40,7 +32,7 @@ const STANDARD_OC_POSITIONS = [
   "Session Moderating",
   "Public Relations",
   "Technical & Platform Management",
-  "Event & Logistics"
+  "Event & Logistics",
 ];
 
 const parsePositionsList = (val) => {
@@ -51,34 +43,55 @@ const parsePositionsList = (val) => {
       const parsed = JSON.parse(val);
       if (Array.isArray(parsed)) return parsed;
     } catch (e) {}
-    return val.split(",").map(p => p.trim()).filter(Boolean);
+    return val
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
   }
   return STANDARD_OC_POSITIONS;
 };
 
-const EMPTY = { 
-  event_id: "", 
-  name: "", 
-  date: "", 
-  oc_st_id: "", 
-  apply_start_date: "", 
-  apply_end_date: "", 
-  description: "", 
-  time: "", 
-  tally_link: "", 
-  flyer_url: "", 
-  is_public: true, 
-  self_attendance_enabled: false,
-  available_oc_positions: STANDARD_OC_POSITIONS
+const parseDateTile = (dateStr) => {
+  if (!dateStr) return { month: "TBD", day: "—", year: "" };
+  const d = new Date(dateStr + "T00:00:00");
+  if (isNaN(d)) return { month: "TBD", day: "—", year: "" };
+  return {
+    month: d.toLocaleDateString("en-US", { month: "short" }),
+    day: String(d.getDate()).padStart(2, "0"),
+    year: String(d.getFullYear()),
+  };
 };
-const APPLY_EMPTY = { function_id: "", selected_positions: [], member_function_name: "" };
+
+const EMPTY = {
+  event_id: "",
+  name: "",
+  date: "",
+  oc_st_id: "",
+  apply_start_date: "",
+  apply_end_date: "",
+  description: "",
+  time: "",
+  tally_link: "",
+  flyer_url: "",
+  is_public: true,
+  self_attendance_enabled: false,
+  available_oc_positions: STANDARD_OC_POSITIONS,
+};
+
+const APPLY_EMPTY = {
+  function_id: "",
+  selected_positions: [],
+  member_function_name: "",
+};
 
 export default function Events({ isAdmin = false, session, theme }) {
   const [currentTheme, setCurrentTheme] = useState(() => {
     if (theme) return theme;
     if (typeof document !== "undefined") {
-      return document.documentElement.getAttribute("data-theme") || 
-             (document.documentElement.classList.contains("dark") ? "dark" : "light");
+      return (
+        document.documentElement.getAttribute("data-theme") ||
+        (document.documentElement.classList.contains("dark") ? "dark" : "light")
+      );
     }
     return "dark";
   });
@@ -92,16 +105,20 @@ export default function Events({ isAdmin = false, session, theme }) {
   useEffect(() => {
     if (typeof document === "undefined") return;
     const observer = new MutationObserver(() => {
-      const isDocDark = document.documentElement.classList.contains("dark") || 
-                        document.documentElement.getAttribute("data-theme") === "dark";
+      const isDocDark =
+        document.documentElement.classList.contains("dark") ||
+        document.documentElement.getAttribute("data-theme") === "dark";
       setCurrentTheme(isDocDark ? "dark" : "light");
     });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"],
+    });
     return () => observer.disconnect();
   }, []);
 
   const isDark = currentTheme === "dark";
-  const { selectedCycle, activeCycle, isWithinCycle } = useCycle();
+  const { selectedCycle, activeCycle } = useCycle();
   const [events, setEvents] = useState([]);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +154,10 @@ export default function Events({ isAdmin = false, session, theme }) {
     const to = from + PAGE_SIZE - 1;
     let eventQuery = supabase
       .from("events")
-      .select("event_id, name, date, time, oc_st_id, apply_start_date, apply_end_date, description, tally_link, flyer_url, is_public, self_attendance_enabled, available_oc_positions", { count: "exact" })
+      .select(
+        "event_id, name, date, time, oc_st_id, apply_start_date, apply_end_date, description, tally_link, flyer_url, is_public, self_attendance_enabled, available_oc_positions",
+        { count: "exact" }
+      )
       .order("date", { ascending: false })
       .range(from, to);
 
@@ -152,12 +172,18 @@ export default function Events({ isAdmin = false, session, theme }) {
 
     const q = searchText.trim();
     if (q) {
-      eventQuery = eventQuery.or(`event_id.ilike.%${q}%,name.ilike.%${q}%,oc_st_id.ilike.%${q}%`);
+      eventQuery = eventQuery.or(
+        `event_id.ilike.%${q}%,name.ilike.%${q}%,oc_st_id.ilike.%${q}%`
+      );
     }
 
     const [eventRes, memberRes] = await Promise.all([
       eventQuery,
-      supabase.from("members").select("st_id, name").lte("level", 4).order("name"),
+      supabase
+        .from("members")
+        .select("st_id, name")
+        .lte("level", 4)
+        .order("name"),
     ]);
     const eventsData = eventRes.data || [];
     setEvents(eventsData);
@@ -165,11 +191,10 @@ export default function Events({ isAdmin = false, session, theme }) {
     setMembers(memberRes.data || []);
 
     if (eventsData.length > 0) {
-      const eventIds = eventsData.map(e => e.event_id);
-      
+      const eventIds = eventsData.map((e) => e.event_id);
+
       const promises = [];
-      
-      // User attendance
+
       if (session?.stId) {
         promises.push(
           supabase
@@ -182,7 +207,6 @@ export default function Events({ isAdmin = false, session, theme }) {
         promises.push(Promise.resolve({ data: [] }));
       }
 
-      // Accepted OC Counts
       promises.push(
         supabase
           .from("oc")
@@ -190,7 +214,6 @@ export default function Events({ isAdmin = false, session, theme }) {
           .in("event_id", eventIds)
       );
 
-      // Attendance Counts
       promises.push(
         supabase
           .from("attendance")
@@ -201,25 +224,22 @@ export default function Events({ isAdmin = false, session, theme }) {
 
       const [attRes, ocRes, attCountsRes] = await Promise.all(promises);
 
-      // Map user attendance
       const attMap = {};
-      attRes.data?.forEach(a => {
+      attRes.data?.forEach((a) => {
         attMap[a.event_id] = a.attend;
       });
       setMyAttendanceMap(attMap);
 
-      // Map OC Counts & user applications
       const ocMap = {};
-      ocRes.data?.forEach(o => {
+      ocRes.data?.forEach((o) => {
         if (o.apply_status === "Accept") {
           ocMap[o.event_id] = (ocMap[o.event_id] || 0) + 1;
         }
       });
       setOcCountsMap(ocMap);
 
-      // Map Total Attendance Counts
       const attCountMap = {};
-      attCountsRes.data?.forEach(a => {
+      attCountsRes.data?.forEach((a) => {
         attCountMap[a.event_id] = (attCountMap[a.event_id] || 0) + 1;
       });
       setAttendanceCountMap(attCountMap);
@@ -231,24 +251,26 @@ export default function Events({ isAdmin = false, session, theme }) {
     setLoading(false);
   };
 
-  useEffect(() => { load(page, search); }, [page, search, selectedCycle]);
+  useEffect(() => {
+    load(page, search);
+  }, [page, search, selectedCycle]);
 
-  const openAdd = () => { 
-    setForm(EMPTY); 
-    setEditTarget(null); 
-    setEventOcMembers([]); 
-    setModal(true); 
-    setMsg(null); 
-    setCustomPosInput(""); 
+  const openAdd = () => {
+    setForm(EMPTY);
+    setEditTarget(null);
+    setEventOcMembers([]);
+    setModal(true);
+    setMsg(null);
+    setCustomPosInput("");
   };
-  
+
   const openEdit = async (e) => {
-    setForm({ 
-      event_id: e.event_id, 
-      name: e.name, 
-      date: e.date, 
-      oc_st_id: e.oc_st_id || "", 
-      apply_start_date: e.apply_start_date || "", 
+    setForm({
+      event_id: e.event_id,
+      name: e.name,
+      date: e.date,
+      oc_st_id: e.oc_st_id || "",
+      apply_start_date: e.apply_start_date || "",
       apply_end_date: e.apply_end_date || "",
       description: e.description || "",
       time: e.time || "",
@@ -256,7 +278,7 @@ export default function Events({ isAdmin = false, session, theme }) {
       flyer_url: e.flyer_url || "",
       is_public: e.is_public !== false,
       self_attendance_enabled: e.self_attendance_enabled === true,
-      available_oc_positions: parsePositionsList(e.available_oc_positions)
+      available_oc_positions: parsePositionsList(e.available_oc_positions),
     });
     setEditTarget(e.event_id);
     setModal(true);
@@ -273,19 +295,21 @@ export default function Events({ isAdmin = false, session, theme }) {
         .eq("apply_status", "Accept");
       if (error) throw error;
       if (data) {
-        setEventOcMembers(data.map(d => ({
-          st_id: d.st_id,
-          name: d.members?.name || d.st_id
-        })));
+        setEventOcMembers(
+          data.map((d) => ({
+            st_id: d.st_id,
+            name: d.members?.name || d.st_id,
+          }))
+        );
       }
     } catch (err) {
       console.error("Error loading event OC members:", err);
     }
   };
 
-  const closeModal = () => { 
-    setModal(false); 
-    setMsg(null); 
+  const closeModal = () => {
+    setModal(false);
+    setMsg(null);
     setFlyerFile(null);
     if (flyerPreview) {
       URL.revokeObjectURL(flyerPreview);
@@ -297,7 +321,7 @@ export default function Events({ isAdmin = false, session, theme }) {
     const file = e.target.files[0];
     if (file) {
       if (!file.type.startsWith("image/")) {
-        setMsg({ type: "error", text: "Please select a valid image file." });
+        setMsg({ type: "error", text: "Select a valid image file" });
         return;
       }
       setFlyerFile(file);
@@ -326,14 +350,19 @@ export default function Events({ isAdmin = false, session, theme }) {
 
         let allFuncs = functions;
         if (allFuncs.length === 0) {
-          const { data, error: funcErr } = await supabase.from("functions").select("*").order("function_name");
+          const { data, error: funcErr } = await supabase
+            .from("functions")
+            .select("*")
+            .order("function_name");
           if (funcErr) throw funcErr;
           allFuncs = data || [];
           setFunctions(allFuncs);
         }
 
         let matchedFunc = allFuncs.find(
-          f => f.function_name.trim().toLowerCase() === memberFunc.trim().toLowerCase()
+          (f) =>
+            f.function_name.trim().toLowerCase() ===
+            memberFunc.trim().toLowerCase()
         );
 
         if (!matchedFunc && memberFunc.trim()) {
@@ -346,7 +375,11 @@ export default function Events({ isAdmin = false, session, theme }) {
           if (insertErr) throw insertErr;
           if (newFunc) {
             matchedFunc = newFunc;
-            setFunctions(prev => [...prev, newFunc].sort((a, b) => a.function_name.localeCompare(b.function_name)));
+            setFunctions((prev) =>
+              [...prev, newFunc].sort((a, b) =>
+                a.function_name.localeCompare(b.function_name)
+              )
+            );
           }
         }
 
@@ -361,35 +394,49 @@ export default function Events({ isAdmin = false, session, theme }) {
         if (existingData) {
           setExistingApp(existingData);
           if (existingData.oc_position) {
-            selectedPos = existingData.oc_position.split(",").map(p => p.trim()).filter(Boolean);
+            selectedPos = existingData.oc_position
+              .split(",")
+              .map((p) => p.trim())
+              .filter(Boolean);
           }
         }
 
-        setApplyForm(prev => ({
+        setApplyForm((prev) => ({
           ...prev,
-          function_id: matchedFunc ? matchedFunc.id.toString() : (existingData?.function_id?.toString() || prev.function_id),
-          member_function_name: matchedFunc ? matchedFunc.function_name : (existingData?.functions?.function_name || memberFunc),
-          selected_positions: selectedPos
+          function_id: matchedFunc
+            ? matchedFunc.id.toString()
+            : existingData?.function_id?.toString() || prev.function_id,
+          member_function_name: matchedFunc
+            ? matchedFunc.function_name
+            : existingData?.functions?.function_name || memberFunc,
+          selected_positions: selectedPos,
         }));
-
       } catch (err) {
         console.error("Error in openApply:", err);
-        setMsg({ type: "error", text: "Failed to load member profile: " + err.message });
+        setMsg({
+          type: "error",
+          text: "Failed to load member profile: " + err.message,
+        });
       }
     }
   };
 
-  const closeApplyModal = () => { setApplyModal(false); setMsg(null); setExistingApp(null); };
+  const closeApplyModal = () => {
+    setApplyModal(false);
+    setMsg(null);
+    setExistingApp(null);
+  };
 
-  const getMemberName = (stId) => members.find(m => m.st_id === stId)?.name || stId;
+  const getMemberName = (stId) =>
+    members.find((m) => m.st_id === stId)?.name || stId;
 
   const handleSave = async () => {
     if (!form.event_id.trim() || !form.name.trim() || !form.date) {
-      setMsg({ type: "error", text: "Event ID, Name, and Date are required." });
+      setMsg({ type: "error", text: "Event ID, name, and date are required" });
       return;
     }
     setSaving(true);
-    
+
     let flyerUrl = form.flyer_url || null;
     if (flyerFile) {
       try {
@@ -401,7 +448,7 @@ export default function Events({ isAdmin = false, session, theme }) {
           .from("event_flyers")
           .upload(fileName, optimizedFile, {
             cacheControl: "3600",
-            upsert: true
+            upsert: true,
           });
 
         if (uploadError) {
@@ -435,12 +482,15 @@ export default function Events({ isAdmin = false, session, theme }) {
       self_attendance_enabled: form.self_attendance_enabled === true,
       available_oc_positions: Array.isArray(form.available_oc_positions)
         ? JSON.stringify(form.available_oc_positions)
-        : form.available_oc_positions || null
+        : form.available_oc_positions || null,
     };
 
     let error;
     if (editTarget) {
-      ({ error } = await supabase.from("events").update(payload).eq("event_id", editTarget));
+      ({ error } = await supabase
+        .from("events")
+        .update(payload)
+        .eq("event_id", editTarget));
     } else {
       ({ error } = await supabase.from("events").insert([payload]));
     }
@@ -449,7 +499,10 @@ export default function Events({ isAdmin = false, session, theme }) {
       const fallbackPayload = { ...payload };
       delete fallbackPayload.available_oc_positions;
       if (editTarget) {
-        ({ error } = await supabase.from("events").update(fallbackPayload).eq("event_id", editTarget));
+        ({ error } = await supabase
+          .from("events")
+          .update(fallbackPayload)
+          .eq("event_id", editTarget));
       } else {
         ({ error } = await supabase.from("events").insert([fallbackPayload]));
       }
@@ -457,7 +510,9 @@ export default function Events({ isAdmin = false, session, theme }) {
         setSaving(false);
         setMsg({
           type: "success",
-          text: (editTarget ? "Event updated." : "Event created.") + " (Note: Please run 'available-oc-positions-setup.sql' in Supabase SQL Editor)."
+          text:
+            (editTarget ? "Event updated" : "Event created") +
+            " — run available-oc-positions-setup.sql to save role presets",
         });
         load(page, search);
         setTimeout(closeModal, 1500);
@@ -466,24 +521,33 @@ export default function Events({ isAdmin = false, session, theme }) {
     }
 
     setSaving(false);
-    if (error) { setMsg({ type: "error", text: error.message }); return; }
-    setMsg({ type: "success", text: editTarget ? "Event updated." : "Event created." });
+    if (error) {
+      setMsg({ type: "error", text: error.message });
+      return;
+    }
+    setMsg({
+      type: "success",
+      text: editTarget ? "Event updated" : "Event created",
+    });
     load(page, search);
     setTimeout(closeModal, 800);
   };
 
   const handleApplySave = async () => {
     if (!applyForm.function_id) {
-      setMsg({ type: "error", text: "Function is required." });
+      setMsg({ type: "error", text: "Function is required" });
       return;
     }
-    if (!applyForm.selected_positions || applyForm.selected_positions.length === 0) {
-      setMsg({ type: "error", text: "Please select at least one preferred position." });
+    if (
+      !applyForm.selected_positions ||
+      applyForm.selected_positions.length === 0
+    ) {
+      setMsg({ type: "error", text: "Select at least one preferred role" });
       return;
     }
     setSaving(true);
     const positionStr = applyForm.selected_positions.join(", ");
-    
+
     let error;
     if (existingApp) {
       ({ error } = await supabase
@@ -503,26 +567,46 @@ export default function Events({ isAdmin = false, session, theme }) {
     }
 
     setSaving(false);
-    if (error) { setMsg({ type: "error", text: error.message }); return; }
-    setMsg({ 
-      type: "success", 
-      text: existingApp ? "Application choices updated successfully." : "Application submitted successfully." 
+    if (error) {
+      setMsg({ type: "error", text: error.message });
+      return;
+    }
+    setMsg({
+      type: "success",
+      text: existingApp ? "Application updated" : "Application submitted",
     });
     setTimeout(closeApplyModal, 1200);
   };
 
   const handleDelete = async (id) => {
-    if (!confirm(`Delete event "${id}"? This will remove all associated records.`)) return;
+    if (
+      !confirm(
+        `Delete event "${id}"? This will remove all associated records.`
+      )
+    )
+      return;
     const { error } = await supabase.from("events").delete().eq("event_id", id);
     if (error) alert(error.message);
     else load(page, search);
   };
 
   const seedAttendance = async (eventId) => {
-    const { data: membersData } = await supabase.from("members").select("st_id").lte("level", 4);
-    if (!membersData?.length) { alert("No members found to seed attendance for."); return; }
-    const rows = membersData.map(m => ({ st_id: m.st_id, event_id: eventId, attend: "NO" }));
-    const { error } = await supabase.from("attendance").upsert(rows, { onConflict: "st_id,event_id" });
+    const { data: membersData } = await supabase
+      .from("members")
+      .select("st_id")
+      .lte("level", 4);
+    if (!membersData?.length) {
+      alert("No members found to seed attendance for.");
+      return;
+    }
+    const rows = membersData.map((m) => ({
+      st_id: m.st_id,
+      event_id: eventId,
+      attend: "NO",
+    }));
+    const { error } = await supabase
+      .from("attendance")
+      .upsert(rows, { onConflict: "st_id,event_id" });
     if (error) alert(error.message);
     else alert(`Seeded attendance for ${membersData.length} members.`);
   };
@@ -530,18 +614,18 @@ export default function Events({ isAdmin = false, session, theme }) {
   const isTimeWithinRange = (timeStr) => {
     if (!timeStr) return true;
     try {
-      const cleanStr = timeStr.toLowerCase().replace(/\s+/g, ' ');
+      const cleanStr = timeStr.toLowerCase().replace(/\s+/g, " ");
       const parts = cleanStr.split(/[-–—]| to /);
       if (parts.length !== 2) return true;
-      
+
       const parseTime = (str) => {
         const match = str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/);
         if (!match) return null;
         let hours = parseInt(match[1], 10);
         const minutes = match[2] ? parseInt(match[2], 10) : 0;
         const ampm = match[3];
-        if (ampm === 'pm' && hours < 12) hours += 12;
-        if (ampm === 'am' && hours === 12) hours = 0;
+        if (ampm === "pm" && hours < 12) hours += 12;
+        if (ampm === "am" && hours === 12) hours = 0;
         return hours * 60 + minutes;
       };
 
@@ -553,12 +637,12 @@ export default function Events({ isAdmin = false, session, theme }) {
       const now = new Date();
       const currentMin = now.getHours() * 60 + now.getMinutes();
 
-      if (startMin > endMin) { // overnight
+      if (startMin > endMin) {
         return currentMin >= startMin || currentMin <= endMin;
       }
       return currentMin >= startMin && currentMin <= endMin;
     } catch (e) {
-      return true; 
+      return true;
     }
   };
 
@@ -577,11 +661,14 @@ export default function Events({ isAdmin = false, session, theme }) {
 
   const handleSelfMarkAttendance = async (eventId) => {
     if (!session?.stId) return;
-    setMarkingMap(prev => ({ ...prev, [eventId]: true }));
+    setMarkingMap((prev) => ({ ...prev, [eventId]: true }));
     const { error } = await supabase
       .from("attendance")
-      .upsert({ st_id: session.stId, event_id: eventId, attend: "YES" }, { onConflict: "st_id,event_id" });
-    setMarkingMap(prev => ({ ...prev, [eventId]: false }));
+      .upsert(
+        { st_id: session.stId, event_id: eventId, attend: "YES" },
+        { onConflict: "st_id,event_id" }
+      );
+    setMarkingMap((prev) => ({ ...prev, [eventId]: false }));
     if (error) {
       alert("Failed to mark attendance: " + error.message);
     } else {
@@ -590,7 +677,9 @@ export default function Events({ isAdmin = false, session, theme }) {
   };
 
   const handleCopyEventLink = (eventId) => {
-    const url = `${window.location.origin}/event?id=${encodeURIComponent(eventId)}`;
+    const url = `${window.location.origin}/event?id=${encodeURIComponent(
+      eventId
+    )}`;
     navigator.clipboard.writeText(url);
     setCopiedEventId(eventId);
     setTimeout(() => setCopiedEventId(null), 1800);
@@ -598,30 +687,26 @@ export default function Events({ isAdmin = false, session, theme }) {
 
   const getStatusInfo = (date) => {
     if (date > today) {
-      return { 
-        type: "upcoming", 
-        label: "Upcoming", 
-        color: isDark ? "#818cf8" : "#4f46e5",
-        bg: isDark ? "rgba(99, 102, 241, 0.08)" : "rgba(99, 102, 241, 0.1)", 
-        border: isDark ? "rgba(99, 102, 241, 0.25)" : "rgba(99, 102, 241, 0.3)" 
+      return {
+        type: "upcoming",
+        label: "Upcoming",
+        dotClass: isDark ? "bg-[#5b8def]" : "bg-[#2557c7]",
+        textClass: isDark ? "text-[#5b8def]" : "text-[#2557c7]",
       };
     }
     if (date === today) {
-      return { 
-        type: "ongoing", 
-        label: "Ongoing", 
-        color: isDark ? "#27a644" : "#16a34a",
-        bg: isDark ? "rgba(39, 166, 68, 0.08)" : "rgba(22, 163, 74, 0.1)", 
-        border: isDark ? "rgba(39, 166, 68, 0.3)" : "rgba(22, 163, 74, 0.3)", 
-        pulse: true 
+      return {
+        type: "ongoing",
+        label: "Ongoing",
+        dotClass: isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]",
+        textClass: isDark ? "text-[#4cc38a]" : "text-[#16a34a]",
       };
     }
-    return { 
-      type: "past", 
-      label: "Completed", 
-      color: isDark ? "#8a8f98" : "#6b7280",
-      bg: isDark ? "#161718" : "#f3f4f6", 
-      border: isDark ? "#23252a" : "#e5e7eb" 
+    return {
+      type: "past",
+      label: "Completed",
+      dotClass: isDark ? "bg-[#85858b]" : "bg-[#737373]",
+      textClass: isDark ? "text-[#85858b]" : "text-[#737373]",
     };
   };
 
@@ -630,9 +715,8 @@ export default function Events({ isAdmin = false, session, theme }) {
     return today >= e.apply_start_date && today <= e.apply_end_date;
   };
 
-  // Filter events according to status tab
   const filteredEvents = useMemo(() => {
-    return events.filter(e => {
+    return events.filter((e) => {
       const status = getStatusInfo(e.date).type;
       if (statusFilter === "upcoming") return status === "upcoming";
       if (statusFilter === "ongoing") return status === "ongoing";
@@ -641,12 +725,11 @@ export default function Events({ isAdmin = false, session, theme }) {
     });
   }, [events, statusFilter, today, isDark]);
 
-  // Telemetry summary counts
   const telemetry = useMemo(() => {
     let upcoming = 0;
     let ongoing = 0;
     let past = 0;
-    events.forEach(e => {
+    events.forEach((e) => {
       if (e.date > today) upcoming++;
       else if (e.date === today) ongoing++;
       else past++;
@@ -654,651 +737,839 @@ export default function Events({ isAdmin = false, session, theme }) {
     return { upcoming, ongoing, past };
   }, [events, today]);
 
+  // ── Graphite + Cobalt tokens (matching Dashboard, Sidebar & Messages) ──
+  const cardSurface = isDark
+    ? "bg-[#19191b] border-[rgba(237,237,237,0.08)]"
+    : "bg-white border-[rgba(23,23,23,0.08)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]";
+  const raisedSurface = isDark
+    ? "bg-[#232325] border-[rgba(237,237,237,0.08)]"
+    : "bg-[#f4f4f5] border-[rgba(23,23,23,0.08)]";
+  const insetSurface = isDark
+    ? "bg-[#141415] border-[rgba(237,237,237,0.08)]"
+    : "bg-[#fafafa] border-[rgba(23,23,23,0.08)]";
+  const hairline = isDark
+    ? "border-[rgba(237,237,237,0.08)]"
+    : "border-[rgba(23,23,23,0.08)]";
+  const primaryText = isDark ? "text-[#ededed]" : "text-[#171717]";
+  const secondaryText = isDark ? "text-[#a1a1a6]" : "text-[#525252]";
+  const mutedText = isDark ? "text-[#85858b]" : "text-[#737373]";
+  const accentText = isDark ? "text-[#5b8def]" : "text-[#2557c7]";
+  const positiveText = isDark ? "text-[#4cc38a]" : "text-[#16a34a]";
+  const negativeText = isDark ? "text-[#e5484d]" : "text-[#dc2626]";
+
+  const focusRing =
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b8def]/70 focus-visible:ring-offset-2 " +
+    (isDark
+      ? "focus-visible:ring-offset-[#141415]"
+      : "focus-visible:ring-offset-[#fafafa]");
+
+  const primaryBtn = isDark
+    ? `bg-[#ededed] text-[#141415] hover:bg-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`
+    : `bg-[#171717] text-white hover:bg-[#262626] shadow-[0_1px_2px_rgba(0,0,0,0.06)] active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`;
+
+  const secondaryBtn = isDark
+    ? `bg-[#232325] text-[#ededed] border border-[rgba(237,237,237,0.1)] hover:border-[rgba(237,237,237,0.2)] hover:bg-[#2a2a2d] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`
+    : `bg-white text-[#171717] border border-[rgba(23,23,23,0.12)] hover:border-[rgba(23,23,23,0.24)] hover:bg-[#f4f4f5] shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`;
+
+  const ghostIconBtn = isDark
+    ? `text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] active:scale-[0.98] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`
+    : `text-[#737373] hover:text-[#171717] hover:bg-[#f4f4f5] active:scale-[0.98] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing}`;
+
+  const inputBase = isDark
+    ? `bg-[#141415] border-[rgba(237,237,237,0.12)] text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def] focus:outline-none focus:ring-2 focus:ring-[#5b8def]/25 transition-[border-color,box-shadow] duration-150`
+    : `bg-white border-[rgba(23,23,23,0.14)] text-[#171717] placeholder-[#737373] focus:border-[#2557c7] focus:outline-none focus:ring-2 focus:ring-[#2557c7]/20 transition-[border-color,box-shadow] duration-150`;
+
+  const cycleLabel = selectedCycle?.name || activeCycle?.name || "All cycles";
+
+  const summaryItems = [
+    {
+      label: "Total events",
+      value: total,
+      meta: cycleLabel,
+      tone: primaryText,
+    },
+    {
+      label: "Upcoming",
+      value: telemetry.upcoming,
+      meta: "On this page",
+      tone: telemetry.upcoming > 0 ? accentText : primaryText,
+    },
+    {
+      label: "Ongoing today",
+      value: telemetry.ongoing,
+      meta: today,
+      tone: telemetry.ongoing > 0 ? positiveText : primaryText,
+    },
+    {
+      label: "Completed",
+      value: telemetry.past,
+      meta: "Past schedule",
+      tone: primaryText,
+    },
+  ];
+
   return (
-    <div className={`min-h-screen ${isDark ? "bg-[#08090a] text-[#d0d6e0]" : "bg-white text-gray-800"} font-inter-variable pb-20 selection:bg-[#e4f222]/20 selection:text-white`}>
-      {/* ── HIGH-DENSITY LINEAR STICKY CONTROL BAR ── */}
-      <div className={`border-b ${isDark ? "border-[#23252a] bg-[#0c0c0e]/95" : "border-gray-200 bg-white/95"} backdrop-blur-md sticky top-0 z-20`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5">
-          {/* Row 1: Title, Telemetry & Create Action */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className={`w-7 h-7 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} border flex items-center justify-center flex-shrink-0`}>
-                <Calendar className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-              </div>
-              <h1 className={`text-[15px] sm:text-[16px] font-[590] tracking-[-0.018em] ${isDark ? "text-[#ffffff]" : "text-gray-900"} truncate`}>
-                Events & Initiatives
-              </h1>
-              <div className={`hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] ${
-                isDark ? "bg-[#161718] border border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border border-gray-200 text-gray-600"
-              }`}>
-                <span>{total} total</span>
-                <span className={isDark ? "text-[#383b42]" : "text-gray-300"}>·</span>
-                <span className={isDark ? "text-[#818cf8]" : "text-indigo-600 font-medium"}>{telemetry.upcoming} upcoming</span>
-                {telemetry.ongoing > 0 && (
-                  <>
-                    <span className={isDark ? "text-[#383b42]" : "text-gray-300"}>·</span>
-                    <span className={`${isDark ? "text-emerald-400" : "text-emerald-600"} font-[590]`}>{telemetry.ongoing} ongoing</span>
-                  </>
-                )}
-                <span className={isDark ? "text-[#383b42]" : "text-gray-300"}>·</span>
-                <span className={isDark ? "text-[#62666d]" : "text-gray-400"}>{telemetry.past} completed</span>
-              </div>
+    <div
+      className={`ev-page adss-landing adss-enter w-full max-w-[1440px] mx-auto px-6 py-5 space-y-5 pb-16 ${primaryText}`}
+    >
+      {/* ── Page Header ─────────────────────────────────────────────────────── */}
+      <div className={`ev-header pb-4 border-b ${hairline}`}>
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-medium leading-[1.2] tracking-[-0.02em]">
+            Events & Initiatives
+          </h1>
+          <p className={`text-[13px] mt-1 ${secondaryText}`}>
+            Society schedule, organizing committees, and event check-ins
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <CycleSelector variant="toolbar" theme={currentTheme} />
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={openAdd}
+              className={`h-9 px-3.5 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${primaryBtn}`}
+            >
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>Create event</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Schedule Summary Strip ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {summaryItems.map((item) => (
+          <div
+            key={item.label}
+            className={`rounded-[10px] border px-4 py-3 flex flex-col justify-between gap-1.5 ${cardSurface}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[12px] ${secondaryText}`}>{item.label}</span>
+              <span className={`text-[12px] adss-mono truncate ${mutedText}`}>
+                {item.meta}
+              </span>
             </div>
-
-            {isAdmin && (
-              <button
-                onClick={openAdd}
-                className={`h-7 px-3 ${
-                  isDark ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]" : "bg-gray-900 hover:bg-black text-white"
-                } font-[510] tracking-[-0.011em] text-[12px] rounded-[6px] flex items-center gap-1.5 flex-shrink-0 shadow-sm transition-all`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create Event</span>
-              </button>
-            )}
+            <span
+              className={`text-[22px] font-medium leading-none adss-mono ${item.tone}`}
+            >
+              {item.value}
+            </span>
           </div>
+        ))}
+      </div>
 
-          {/* Row 2: Status Filter Tabs & Search Bar */}
-          <div className={`flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t ${isDark ? "border-[#1a1b1e]" : "border-gray-100"}`}>
-            {/* Filter controls: Cycle Selector & Status Segment Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <CycleSelector variant="toolbar" theme={currentTheme} />
+      {/* ── Filter Toolbar ──────────────────────────────────────────────────── */}
+      <div className="ev-toolbar">
+        <div
+          className={`inline-flex items-center p-1 h-9 rounded-[8px] border ${raisedSurface}`}
+          role="tablist"
+          aria-label="Filter events by status"
+        >
+          {[
+            { id: "all", label: "All" },
+            { id: "upcoming", label: "Upcoming" },
+            { id: "ongoing", label: "Ongoing", live: telemetry.ongoing > 0 },
+            { id: "past", label: "Past" },
+          ].map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab.id)}
+                className={`h-7 px-3 rounded-[6px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${focusRing} ${
+                  active
+                    ? isDark
+                      ? "bg-[#19191b] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "bg-white text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : `${mutedText} ${
+                        isDark ? "hover:text-[#ededed]" : "hover:text-[#171717]"
+                      }`
+                }`}
+              >
+                {tab.live && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]"
+                    }`}
+                  />
+                )}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-              <div className={`flex items-center p-0.5 rounded-[6px] ${isDark ? "bg-[#161718] border border-[#23252a]" : "bg-gray-100 border border-gray-200"}`}>
-                {[
-                  { id: "all", label: "All Events" },
-                  { id: "upcoming", label: "Upcoming" },
-                  { id: "ongoing", label: "Ongoing", pulse: telemetry.ongoing > 0 },
-                  { id: "past", label: "Past" },
-                ].map(tab => {
-                  const active = statusFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setStatusFilter(tab.id)}
-                      className={`px-2.5 py-1 rounded-[4px] font-berkeley-mono text-[11px] font-[510] transition-colors flex items-center gap-1.5 ${
-                        active 
-                          ? (isDark ? "bg-[#23252a] text-white" : "bg-white text-gray-900 shadow-sm font-semibold") 
-                          : (isDark ? "text-[#8a8f98] hover:text-white" : "text-gray-500 hover:text-gray-900")
+        <div className="relative w-full sm:w-64">
+          <Search
+            className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10 ${mutedText}`}
+            strokeWidth={1.5}
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setPage(0);
+              setSearch(e.target.value);
+            }}
+            placeholder="Search"
+            aria-label="Search events"
+            className={`ev-search-input w-full h-9 border rounded-[8px] text-[13px] ${inputBase}`}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setPage(0);
+                setSearch("");
+              }}
+              aria-label="Clear search"
+              className={`w-6 h-6 rounded-[4px] absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center cursor-pointer ${ghostIconBtn}`}
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Events Grid ─────────────────────────────────────────────────────── */}
+      {loading ? (
+        <div
+          className={`flex flex-col items-center justify-center py-16 gap-3 ${mutedText}`}
+        >
+          <div
+            className={`w-5 h-5 border-2 rounded-full animate-spin ${
+              isDark
+                ? "border-[rgba(237,237,237,0.12)] border-t-[#5b8def]"
+                : "border-[rgba(23,23,23,0.12)] border-t-[#2557c7]"
+            }`}
+          />
+          <span className="text-[13px] adss-mono">Loading events</span>
+        </div>
+      ) : filteredEvents.length === 0 ? (
+        <div
+          className={`border rounded-[12px] py-8 px-6 text-center flex flex-col items-center justify-center max-w-sm mx-auto my-4 gap-2 ${cardSurface}`}
+        >
+          <div
+            className={`w-9 h-9 rounded-[8px] border flex items-center justify-center ${raisedSurface} ${mutedText}`}
+          >
+            <Calendar className="w-4 h-4" strokeWidth={1.5} />
+          </div>
+          <h3 className={`text-[14px] font-medium mt-1 ${primaryText}`}>
+            No events found
+          </h3>
+          <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+            {search
+              ? `No events match "${search}"`
+              : `No ${
+                  statusFilter !== "all" ? statusFilter : ""
+                } events in this cycle`.trim()}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {filteredEvents.map((e) => {
+            const statusInfo = getStatusInfo(e.date);
+            const dateTile = parseDateTile(e.date);
+            const isPast = statusInfo.type === "past";
+            const userAttended = myAttendanceMap[e.event_id] === "YES";
+            const acceptingApps = isAccepting(e);
+            const ocCount = ocCountsMap[e.event_id];
+            const attCount = attendanceCountMap[e.event_id];
+
+            return (
+              <article
+                key={e.event_id}
+                className={`border rounded-[12px] p-4 flex flex-col gap-3 transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${cardSurface} ${
+                  isDark
+                    ? "hover:border-[rgba(237,237,237,0.16)]"
+                    : "hover:border-[rgba(23,23,23,0.16)]"
+                }`}
+              >
+                {/* Signature Header Row: Event code + live status dot + quiet visibility */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0 flex-wrap">
+                    <span
+                      className={`inline-flex items-center gap-2 text-[12px] adss-mono font-medium ${statusInfo.textClass}`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusInfo.dotClass}`}
+                      />
+                      <span>{statusInfo.label}</span>
+                    </span>
+
+                    <span className={`text-[12px] adss-mono ${mutedText}`}>
+                      #{e.event_id}
+                    </span>
+
+                    <span
+                      className={`inline-flex items-center gap-1 text-[12px] ${mutedText}`}
+                    >
+                      {e.is_public !== false ? (
+                        <>
+                          <Globe className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                          <span>Public</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                          <span>Internal</span>
+                        </>
+                      )}
+                    </span>
+
+                    {acceptingApps && (
+                      <span
+                        className={`text-[12px] font-medium ${accentText}`}
+                      >
+                        Applications open
+                      </span>
+                    )}
+                  </div>
+
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(e)}
+                        className={`w-8 h-8 rounded-[6px] inline-flex items-center justify-center cursor-pointer ${ghostIconBtn}`}
+                        title="Edit event"
+                        aria-label={`Edit ${e.name}`}
+                      >
+                        <Edit3 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(e.event_id)}
+                        className={`w-8 h-8 rounded-[6px] inline-flex items-center justify-center cursor-pointer ${
+                          isDark
+                            ? "text-[#85858b] hover:text-[#e5484d] hover:bg-[#e5484d]/10"
+                            : "text-[#737373] hover:text-[#dc2626] hover:bg-[#dc2626]/10"
+                        } active:scale-[0.98] transition-[background-color,color,transform] duration-150 ${focusRing}`}
+                        title="Delete event"
+                        aria-label={`Delete ${e.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Main Moment: Calendar Date Tile + Title/Description + Flyer Poster */}
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`w-12 shrink-0 rounded-[8px] border py-1.5 px-1 text-center flex flex-col items-center justify-center ${
+                      statusInfo.type === "ongoing"
+                        ? isDark
+                          ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                          : "bg-[#16a34a]/8 border-[#16a34a]/25 text-[#16a34a]"
+                        : statusInfo.type === "upcoming"
+                        ? isDark
+                          ? "bg-[#5b8def]/10 border-[#5b8def]/25 text-[#5b8def]"
+                          : "bg-[#2557c7]/8 border-[#2557c7]/25 text-[#2557c7]"
+                        : `${insetSurface} ${mutedText}`
+                    }`}
+                  >
+                    <span className="text-[12px] adss-mono leading-4">
+                      {dateTile.month}
+                    </span>
+                    <span
+                      className={`text-[18px] font-medium adss-mono leading-tight ${
+                        statusInfo.type === "past" ? secondaryText : ""
                       }`}
                     >
-                      {tab.pulse && <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-500"} animate-pulse`} />}
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                      {dateTile.day}
+                    </span>
+                  </div>
 
-            {/* Search Input */}
-            <div className="relative w-full sm:w-64">
-              <input
-                type="text"
-                value={search}
-                onChange={e => { setPage(0); setSearch(e.target.value); }}
-                placeholder="Search events or OC lead..."
-                className={`w-full ${
-                  isDark 
-                    ? "bg-[#161718] border-[#23252a] text-white placeholder-[#62666d] focus:border-[#d0d6e0]" 
-                    : "bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                } border rounded-[6px] pl-3 pr-7 py-1 text-[12px] transition-colors font-sans focus:outline-none`}
-              />
-              {search && (
-                <button
-                  onClick={() => { setPage(0); setSearch(""); }}
-                  className={`absolute right-2 top-1.5 ${isDark ? "text-[#62666d] hover:text-white" : "text-gray-400 hover:text-gray-700"}`}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main Content Grid ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {loading ? (
-          <div className={`flex flex-col items-center justify-center py-24 gap-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
-            <div className={`w-6 h-6 border-2 ${isDark ? "border-[#23252a] border-t-[#e4f222]" : "border-gray-200 border-t-indigo-600"} rounded-full animate-spin`} />
-            <span className="text-[12px] font-berkeley-mono">Loading events & telemetry...</span>
-          </div>
-        ) : filteredEvents.length === 0 ? (
-          <div className={`${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-sm"} border rounded-[12px] p-12 text-center flex flex-col items-center justify-center max-w-md mx-auto my-12 space-y-3`}>
-            <div className={`w-10 h-10 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-100 border-gray-200 text-gray-500"} border flex items-center justify-center`}>
-              <Calendar className={`w-5 h-5 ${isDark ? "text-[#62666d]" : "text-gray-400"}`} />
-            </div>
-            <h3 className={`text-[14px] font-[510] ${isDark ? "text-white" : "text-gray-900"}`}>No events found</h3>
-            <p className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} leading-relaxed`}>
-              {search 
-                ? `No event matching "${search}". Try clearing search filters.` 
-                : `There are currently no ${statusFilter !== 'all' ? statusFilter : ''} events registered in the system.`}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {filteredEvents.map(e => {
-              const statusInfo = getStatusInfo(e.date);
-              const isPast = statusInfo.type === "past";
-              const userAttended = myAttendanceMap[e.event_id] === "YES";
-              const acceptingApps = isAccepting(e);
-
-              return (
-                <div 
-                  key={e.event_id} 
-                  className={`${
-                    isDark 
-                      ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" 
-                      : "bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow"
-                  } border rounded-[12px] p-5 flex flex-col transition-all group`}
-                >
-                  {/* Card Header: Badges & Actions */}
-                  <div className="flex justify-between items-start gap-2 mb-3">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {/* Status Tag */}
-                      <span
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] uppercase font-[510] tracking-wider border"
-                        style={{
-                          color: statusInfo.color,
-                          backgroundColor: statusInfo.bg,
-                          borderColor: statusInfo.border
-                        }}
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div>
+                      <h2
+                        className={`text-[15px] font-medium leading-snug ${primaryText}`}
                       >
-                        {statusInfo.pulse && <span className={`w-1.5 h-1.5 rounded-full ${isDark ? "bg-[#27a644]" : "bg-emerald-500"} animate-pulse`} />}
-                        {statusInfo.label}
-                      </span>
-
-                      {/* Public / Private Tag */}
-                      {e.is_public !== false ? (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] border ${
-                          isDark 
-                            ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30" 
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        }`}>
-                          <Globe className="w-2.5 h-2.5" /> PUBLIC
-                        </span>
-                      ) : (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] border ${
-                          isDark 
-                            ? "bg-[#161718] text-[#8a8f98] border-[#23252a]" 
-                            : "bg-gray-100 text-gray-600 border-gray-200"
-                        }`}>
-                          <Lock className="w-2.5 h-2.5" /> INTERNAL
-                        </span>
-                      )}
-
-                      {/* Event ID Tag */}
-                      <span className={`font-berkeley-mono text-[10px] ${
-                        isDark 
-                          ? "text-[#62666d] bg-[#161718] border-[#23252a]" 
-                          : "text-gray-500 bg-gray-50 border-gray-200"
-                      } border px-1.5 py-0.5 rounded-[4px]`}>
-                        #{e.event_id}
-                      </span>
-
-                      {/* Admin Self-Attendance Toggle */}
-                      {isAdmin && (
-                        <button
-                          onClick={() => toggleSelfAttendance(e.event_id, e.self_attendance_enabled)}
-                          className={`font-berkeley-mono text-[10px] px-2 py-0.5 rounded-[4px] border transition-colors flex items-center gap-1 ${
-                            e.self_attendance_enabled 
-                              ? (isDark ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")
-                              : (isDark ? "bg-[#161718] text-[#8a8f98] border-[#23252a] hover:text-white" : "bg-gray-100 text-gray-500 border-gray-200 hover:text-gray-900")
-                          }`}
-                          title="Toggle member self-attendance"
-                        >
-                          <span>Self-Att:</span>
-                          <span className="font-[590]">{e.self_attendance_enabled ? "ON" : "OFF"}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Admin Action Buttons */}
-                    {isAdmin && (
-                      <div className="flex items-center gap-1">
-                        <button 
-                          onClick={() => openEdit(e)} 
-                          className={`p-1 rounded-[4px] border transition-all ${
-                            isDark 
-                              ? "text-[#8a8f98] hover:text-white hover:bg-[#161718] border-transparent hover:border-[#23252a]" 
-                              : "text-gray-500 hover:text-gray-900 hover:bg-gray-100 border-transparent hover:border-gray-200"
-                          }`}
-                          title="Edit Event"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(e.event_id)} 
-                          className={`p-1 rounded-[4px] border transition-all ${
-                            isDark 
-                              ? "text-[#8a8f98] hover:text-[#eb5757] hover:bg-[#eb5757]/10 border-transparent hover:border-[#eb5757]/30" 
-                              : "text-gray-500 hover:text-red-600 hover:bg-red-50 border-transparent hover:border-red-200"
-                          }`}
-                          title="Delete Event"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Event Title & Date Row */}
-                  <div className="mb-3">
-                    <h3 className={`text-[16px] font-[590] tracking-[-0.015em] ${isDark ? "text-[#ffffff]" : "text-gray-900"} mb-1 leading-snug`}>
-                      {e.name}
-                    </h3>
-                    <div className={`flex items-center gap-3 font-berkeley-mono text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} flex-wrap`}>
-                      <span className={`flex items-center gap-1 ${isDark ? "text-[#d0d6e0]" : "text-gray-800"}`}>
-                        <Calendar className={`w-3 h-3 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                        {e.date}
-                      </span>
-                      {e.time && (
-                        <span className="flex items-center gap-1">
-                          <Clock className={`w-3 h-3 ${isDark ? "text-[#62666d]" : "text-gray-400"}`} />
-                          {e.time}
-                        </span>
-                      )}
-                      {acceptingApps && (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-[3px] text-[10px] border ${
-                          isDark 
-                            ? "bg-[#6366f1]/10 border-[#6366f1]/30 text-[#818cf8]" 
-                            : "bg-indigo-50 border-indigo-200 text-indigo-700"
-                        }`}>
-                          Applications Open
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Flyer & Description Preview */}
-                  <div className="flex gap-3 mb-4 items-start">
-                    {e.flyer_url && (
-                      <div className={`w-16 h-20 rounded-[6px] overflow-hidden ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-100 border-gray-200"} border flex-shrink-0`}>
-                        <img src={e.flyer_url} alt="" className="w-full h-full object-cover" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      {e.description ? (
-                        <p className={`text-[12.5px] ${isDark ? "text-[#8a8f98]" : "text-gray-600"} line-clamp-3 leading-relaxed`}>
-                          {e.description}
-                        </p>
-                      ) : (
-                        <p className={`text-[12px] ${isDark ? "text-[#62666d]" : "text-gray-400"} italic`}>
-                          No detailed description provided for this event.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* ── Precision Event Intel Box ── */}
-                  <div className={`${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50/80 border-gray-200"} rounded-[6px] border p-3 mb-4 space-y-2`}>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {/* OC Lead */}
-                      <div>
-                        <span className={`font-berkeley-mono text-[9px] uppercase tracking-wider ${isDark ? "text-[#62666d]" : "text-gray-400"} block`}>
-                          OC Lead
-                        </span>
-                        <div className="truncate block">
-                          {e.oc_st_id ? (
-                            <StudentNameLink
-                              stId={e.oc_st_id}
-                              name={getMemberName(e.oc_st_id)}
-                              size="sm"
-                              className="!text-[12px]"
+                        {e.name}
+                      </h2>
+                      <div
+                        className={`flex items-center gap-3 mt-0.5 text-[12px] adss-mono ${mutedText} flex-wrap`}
+                      >
+                        <span>{e.date}</span>
+                        {e.time && (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock
+                              className="w-4 h-4 shrink-0"
+                              strokeWidth={1.5}
                             />
-                          ) : (
-                            <span className={`text-[12px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>Unassigned</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Committee */}
-                      <div>
-                        <span className={`font-berkeley-mono text-[9px] uppercase tracking-wider ${isDark ? "text-[#62666d]" : "text-gray-400"} block`}>
-                          Committee (OC)
-                        </span>
-                        <span className={`text-[12px] font-berkeley-mono ${isDark ? "text-[#d0d6e0]" : "text-gray-800"} block`}>
-                          {ocCountsMap[e.event_id] !== undefined ? `${ocCountsMap[e.event_id]} Members` : "Pending Setup"}
-                        </span>
-                      </div>
-
-                      {/* Attendance Telemetry */}
-                      <div>
-                        <span className={`font-berkeley-mono text-[9px] uppercase tracking-wider ${isDark ? "text-[#62666d]" : "text-gray-400"} block`}>
-                          Attendance
-                        </span>
-                        <span className={`text-[12px] font-berkeley-mono ${isDark ? "text-[#d0d6e0]" : "text-gray-800"} block`}>
-                          {attendanceCountMap[e.event_id] !== undefined 
-                            ? `${attendanceCountMap[e.event_id]} Checked-in` 
-                            : isPast ? "Completed" : "Scheduled"}
-                        </span>
+                            <span>{e.time}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Member Attendance / Application Status Flag */}
-                    {session?.stId && userAttended && (
-                      <div className={`pt-1.5 border-t ${isDark ? "border-[#23252a] text-[#27a644]" : "border-gray-200 text-emerald-600"} flex items-center justify-between text-[11px] font-berkeley-mono`}>
-                        <span className="flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Attendance: Present</span>
-                        </span>
-                        <span className={`text-[10px] ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>Recorded in Registry</span>
-                      </div>
-                    )}
+                    <p
+                      className={`text-[13px] leading-5 line-clamp-2 ${
+                        e.description ? secondaryText : mutedText
+                      }`}
+                    >
+                      {e.description || "No description added"}
+                    </p>
                   </div>
 
-                  {/* ── Action Toolbar Footer ── */}
-                  <div className={`mt-auto pt-3 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"} flex items-center justify-between gap-2 flex-wrap`}>
-                    <div className="flex items-center gap-1.5 flex-1 min-w-[140px]">
-                      {/* Primary Application / OC Management Action */}
-                      {acceptingApps && session?.stId ? (
-                        <button 
-                          onClick={() => openApply(e)}
-                          className={`h-8 px-3 rounded-[6px] ${
-                            isDark ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]" : "bg-gray-900 hover:bg-black text-white"
-                          } font-berkeley-mono text-[11px] font-[510] transition-all flex items-center gap-1.5 flex-shrink-0 shadow-sm`}
-                        >
-                          <Users className="w-3 h-3" />
-                          <span>Apply for OC</span>
-                        </button>
-                      ) : isAdmin ? (
-                        <button 
-                          onClick={() => openEdit(e)}
-                          className={`h-8 px-3 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] transition-all flex items-center gap-1.5 flex-shrink-0 ${
-                            isDark 
-                              ? "bg-[#161718] hover:bg-[#23252a] text-[#d0d6e0] hover:text-white border-[#23252a]" 
-                              : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                          }`}
-                        >
-                          <Users className="w-3 h-3" />
-                          <span>{ocCountsMap[e.event_id] ? "Manage OC" : "Form OC"}</span>
-                        </button>
-                      ) : null}
+                  {e.flyer_url && (
+                    <div
+                      className={`w-16 h-20 rounded-[8px] overflow-hidden border shrink-0 ${insetSurface}`}
+                    >
+                      <img
+                        src={e.flyer_url}
+                        alt={`${e.name} flyer`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
 
-                      {/* Admin Seed Attendance */}
-                      {isAdmin && (
-                        <button 
-                          onClick={() => seedAttendance(e.event_id)}
-                          className={`h-8 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] transition-all flex items-center gap-1 ${
-                            isDark 
-                              ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]" 
-                              : "bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 border-gray-200 shadow-xs"
-                          }`}
-                          title="Seed attendance ledger"
-                        >
-                          <QrCode className="w-3 h-3" />
-                          <span className="hidden sm:inline">Seed Ledger</span>
-                        </button>
-                      )}
-
-                      {/* Member Self Attendance Trigger */}
-                      {session?.role && session.role !== "guest" && e.date === today && e.self_attendance_enabled && (
-                        userAttended ? (
-                          <span className={`h-8 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] font-[510] flex items-center gap-1 ${
-                            isDark ? "bg-[#27a644]/10 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                          }`}>
-                            <Check className="w-3 h-3" />
-                            <span>Present</span>
-                          </span>
-                        ) : isTimeWithinRange(e.time) ? (
-                          <button
-                            onClick={() => handleSelfMarkAttendance(e.event_id)}
-                            disabled={markingMap[e.event_id]}
-                            className={`h-8 px-3 rounded-[6px] ${
-                              isDark ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]" : "bg-gray-900 hover:bg-black text-white"
-                            } font-berkeley-mono text-[11px] font-[510] transition-all flex items-center gap-1 shadow-sm`}
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>{markingMap[e.event_id] ? "Marking..." : "Mark Present"}</span>
-                          </button>
-                        ) : (
-                          <span className={`h-8 px-2 rounded-[6px] border font-berkeley-mono text-[10px] flex items-center ${
-                            isDark ? "bg-[#161718] border-[#23252a] text-[#62666d]" : "bg-gray-100 border-gray-200 text-gray-500"
-                          }`}>
-                            Outside Window
-                          </span>
-                        )
+                {/* Quiet Metadata Strip */}
+                <div
+                  className={`grid grid-cols-3 gap-4 pt-3 border-t ${hairline}`}
+                >
+                  <div className="min-w-0">
+                    <span className={`block text-[12px] ${mutedText}`}>
+                      OC lead
+                    </span>
+                    <div className="truncate mt-0.5 text-[13px]">
+                      {e.oc_st_id ? (
+                        <StudentNameLink
+                          stId={e.oc_st_id}
+                          name={getMemberName(e.oc_st_id)}
+                          size="sm"
+                          className="!text-[13px]"
+                        />
+                      ) : (
+                        <span className={mutedText}>Unassigned</span>
                       )}
                     </div>
+                  </div>
 
-                    {/* Secondary Actions: Public Link & Copy Link */}
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleCopyEventLink(e.event_id)}
-                        className={`h-8 px-2 rounded-[6px] border font-berkeley-mono text-[11px] transition-all flex items-center gap-1 ${
-                          isDark 
-                            ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]" 
-                            : "bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 border-gray-200 shadow-xs"
-                        }`}
-                        title="Copy event public link"
-                      >
-                        {copiedEventId === e.event_id ? (
-                          <Check className={`w-3 h-3 ${isDark ? "text-[#27a644]" : "text-emerald-600"}`} />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                        <span className="hidden sm:inline">
-                          {copiedEventId === e.event_id ? "Copied" : "Link"}
-                        </span>
-                      </button>
+                  <div className="min-w-0">
+                    <span className={`block text-[12px] ${mutedText}`}>
+                      Committee
+                    </span>
+                    <span
+                      className={`block mt-0.5 text-[13px] adss-mono truncate ${primaryText}`}
+                    >
+                      {ocCount !== undefined
+                        ? `${ocCount} ${ocCount === 1 ? "member" : "members"}`
+                        : "Not formed"}
+                    </span>
+                  </div>
 
-                      <a 
-                        href={`/event?id=${encodeURIComponent(e.event_id)}`} 
-                        target="_blank" 
-                        rel="noreferrer"
-                        className={`h-8 px-2.5 rounded-[6px] border font-berkeley-mono text-[11px] transition-all flex items-center gap-1 ${
-                          isDark 
-                            ? "bg-[#161718] hover:bg-[#23252a] text-[#d0d6e0] hover:text-white border-[#23252a]" 
-                            : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-200 shadow-xs"
-                        }`}
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>{e.is_public !== false ? "Public View" : "Preview"}</span>
-                      </a>
-                    </div>
+                  <div className="min-w-0">
+                    <span className={`block text-[12px] ${mutedText}`}>
+                      Attendance
+                    </span>
+                    <span
+                      className={`block mt-0.5 text-[13px] adss-mono truncate ${primaryText}`}
+                    >
+                      {attCount !== undefined
+                        ? `${attCount} checked in`
+                        : isPast
+                        ? "Completed"
+                        : "Scheduled"}
+                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
 
-        {/* ── Pagination ── */}
-        <div className={`mt-8 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"} pt-4`}>
-          <Pagination page={page} total={total} loading={loading} onPageChange={setPage} />
+                {session?.stId && userAttended && (
+                  <div
+                    className={`flex items-center justify-between gap-2 text-[12px] adss-mono ${positiveText}`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span>Attendance recorded</span>
+                    </span>
+                  </div>
+                )}
+
+                {/* Card Footer Actions */}
+                <div
+                  className={`mt-auto pt-3 border-t ${hairline} flex items-center justify-between gap-2 flex-wrap`}
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {acceptingApps && session?.stId ? (
+                      <button
+                        type="button"
+                        onClick={() => openApply(e)}
+                        className={`h-8 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${primaryBtn}`}
+                      >
+                        <Users className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        <span>Apply for OC</span>
+                      </button>
+                    ) : isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => openEdit(e)}
+                        className={`h-8 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                      >
+                        <Users className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        <span>{ocCount ? "Manage OC" : "Form OC"}</span>
+                      </button>
+                    ) : null}
+
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => seedAttendance(e.event_id)}
+                        className={`h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                        title="Seed attendance records for members"
+                      >
+                        <QrCode className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        <span className="hidden sm:inline">Seed attendance</span>
+                      </button>
+                    )}
+
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleSelfAttendance(
+                            e.event_id,
+                            e.self_attendance_enabled
+                          )
+                        }
+                        className={`h-8 px-3 rounded-[8px] border text-[12px] adss-mono inline-flex items-center gap-2 cursor-pointer transition-[background-color,border-color,color] duration-150 ${focusRing} ${
+                          e.self_attendance_enabled
+                            ? isDark
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/30 text-[#4cc38a]"
+                              : "bg-[#16a34a]/8 border-[#16a34a]/30 text-[#16a34a]"
+                            : `${insetSurface} ${mutedText} ${
+                                isDark
+                                  ? "hover:text-[#ededed]"
+                                  : "hover:text-[#171717]"
+                              }`
+                        }`}
+                        title="Toggle member self check-in"
+                      >
+                        <span>
+                          Self check-in:{" "}
+                          {e.self_attendance_enabled ? "On" : "Off"}
+                        </span>
+                      </button>
+                    )}
+
+                    {session?.role &&
+                      session.role !== "guest" &&
+                      e.date === today &&
+                      e.self_attendance_enabled &&
+                      (userAttended ? (
+                        <span
+                          className={`h-8 px-3 rounded-[8px] border text-[12px] adss-mono inline-flex items-center gap-2 ${
+                            isDark
+                              ? "bg-[#4cc38a]/10 border-[#4cc38a]/30 text-[#4cc38a]"
+                              : "bg-[#16a34a]/8 border-[#16a34a]/30 text-[#16a34a]"
+                          }`}
+                        >
+                          <Check className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                          <span>Present</span>
+                        </span>
+                      ) : isTimeWithinRange(e.time) ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSelfMarkAttendance(e.event_id)}
+                          disabled={markingMap[e.event_id]}
+                          className={`h-8 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 ${primaryBtn}`}
+                        >
+                          <CheckCircle2
+                            className="w-4 h-4 shrink-0"
+                            strokeWidth={1.5}
+                          />
+                          <span>
+                            {markingMap[e.event_id]
+                              ? "Marking..."
+                              : "Mark present"}
+                          </span>
+                        </button>
+                      ) : (
+                        <span
+                          className={`h-8 px-3 rounded-[8px] border text-[12px] adss-mono inline-flex items-center ${insetSurface} ${mutedText}`}
+                        >
+                          Outside window
+                        </span>
+                      ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyEventLink(e.event_id)}
+                      className={`h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                      title="Copy public event link"
+                    >
+                      {copiedEventId === e.event_id ? (
+                        <Check
+                          className={`w-4 h-4 shrink-0 ${positiveText}`}
+                          strokeWidth={1.5}
+                        />
+                      ) : (
+                        <Copy
+                          className={`w-4 h-4 shrink-0 ${mutedText}`}
+                          strokeWidth={1.5}
+                        />
+                      )}
+                      <span className="hidden sm:inline">
+                        {copiedEventId === e.event_id ? "Copied" : "Copy link"}
+                      </span>
+                    </button>
+
+                    <a
+                      href={`/event?id=${encodeURIComponent(e.event_id)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center gap-2 ${secondaryBtn}`}
+                    >
+                      <ExternalLink
+                        className={`w-4 h-4 shrink-0 ${mutedText}`}
+                        strokeWidth={1.5}
+                      />
+                      <span>
+                        {e.is_public !== false ? "Public page" : "Preview"}
+                      </span>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
+      )}
+
+      {/* ── Pagination ──────────────────────────────────────────────────────── */}
+      <div className={`pt-4 border-t ${hairline}`}>
+        <Pagination
+          page={page}
+          total={total}
+          loading={loading}
+          onPageChange={setPage}
+        />
       </div>
 
-      {/* ═══════════════════════════════════════════════
-          MODAL 1: Create / Edit Event (Linear Midnight)
-         ═══════════════════════════════════════════════ */}
+      {/* ── Modal 1: Create / Edit Event ────────────────────────────────────── */}
       {modal && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
-          onClick={e => e.target === e.currentTarget && closeModal()}
+        <div
+          className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={(e) => e.target === e.currentTarget && closeModal()}
         >
-          <div className={`${
-            isDark ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]" : "bg-white border-gray-200 text-gray-800"
-          } border rounded-[12px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto`}>
-            {/* Modal Header */}
-            <div className={`flex justify-between items-center pb-3 border-b ${isDark ? "border-[#23252a]" : "border-gray-200"}`}>
-              <div className="flex items-center gap-2">
-                <Calendar className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                <h2 className={`text-[15px] font-[590] ${isDark ? "text-white" : "text-gray-900"}`}>
-                  {editTarget ? `Edit Event: #${editTarget}` : "Create New Event"}
+          <div
+            className={`border rounded-[16px] w-full max-w-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto ${cardSurface} ${
+              isDark
+                ? "shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+                : "shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+            }`}
+          >
+            <div
+              className={`flex justify-between items-center pb-4 border-b ${hairline}`}
+            >
+              <div>
+                <h2 className={`text-[16px] font-medium ${primaryText}`}>
+                  {editTarget ? `Edit event #${editTarget}` : "Create event"}
                 </h2>
+                <p className={`text-[13px] mt-0.5 ${mutedText}`}>
+                  Configure schedule details, visibility, and OC positions
+                </p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={closeModal}
-                className={`w-7 h-7 rounded-[4px] ${isDark ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white" : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"} flex items-center justify-center transition-colors`}
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[6px] inline-flex items-center justify-center cursor-pointer ${ghostIconBtn}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {msg && (
-              <div className={`p-3 rounded-[6px] text-[12px] border font-berkeley-mono ${
-                msg.type === "error" 
-                  ? (isDark ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30" : "bg-red-50 text-red-700 border-red-200") 
-                  : (isDark ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")
-              }`}>
+              <div
+                className={`p-3 rounded-[8px] text-[13px] border ${
+                  msg.type === "error"
+                    ? isDark
+                      ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/30"
+                      : "bg-[#dc2626]/8 text-[#dc2626] border-[#dc2626]/25"
+                    : isDark
+                    ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/30"
+                    : "bg-[#16a34a]/8 text-[#16a34a] border-[#16a34a]/25"
+                }`}
+              >
                 {msg.text}
               </div>
             )}
 
-            {/* Event ID & Date */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  Event ID *
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  Event ID <span className={negativeText}>*</span>
                 </label>
-                <input 
-                  placeholder="e.g. 20261" 
-                  value={form.event_id} 
-                  onChange={e => setForm({ ...form, event_id: e.target.value })} 
+                <input
+                  placeholder="e.g. 20261"
+                  value={form.event_id}
+                  onChange={(e) =>
+                    setForm({ ...form, event_id: e.target.value })
+                  }
                   disabled={!!editTarget}
-                  className={`w-full ${
-                    isDark 
-                      ? "bg-[#161718] border-[#23252a] text-white focus:border-[#d0d6e0]" 
-                      : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  } border rounded-[6px] px-3 py-1.5 text-[13px] focus:outline-none disabled:opacity-40 font-berkeley-mono`}
+                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono disabled:opacity-45 ${inputBase}`}
                 />
               </div>
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  Date *
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  Date <span className={negativeText}>*</span>
                 </label>
                 <DatePicker
                   value={form.date}
-                  onChange={v => setForm({ ...form, date: v })}
+                  onChange={(v) => setForm({ ...form, date: v })}
                   placeholder="Select date"
                 />
               </div>
             </div>
 
-            {/* Event Name */}
             <div>
-              <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                Event Name *
+              <label
+                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+              >
+                Event name <span className={negativeText}>*</span>
               </label>
-              <input 
-                placeholder="Title of the event" 
-                value={form.name} 
-                onChange={e => setForm({ ...form, name: e.target.value })}
-                className={`w-full ${
-                  isDark 
-                    ? "bg-[#161718] border-[#23252a] text-white focus:border-[#d0d6e0]" 
-                    : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                } border rounded-[6px] px-3 py-1.5 text-[13px] focus:outline-none`}
+              <input
+                placeholder="Event title"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={`w-full h-9 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
               />
             </div>
 
-            {/* Toggles: Public & Self-Attendance */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className={`flex items-center gap-2.5 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} p-3 rounded-[6px] border cursor-pointer select-none`}>
-                <input 
-                  type="checkbox" 
-                  checked={form.is_public !== false} 
-                  onChange={e => setForm({ ...form, is_public: e.target.checked })} 
-                  className={`w-4 h-4 rounded ${isDark ? "accent-[#e4f222]" : "accent-indigo-600"}`}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label
+                className={`flex items-start gap-3 p-3 rounded-[8px] border cursor-pointer select-none ${insetSurface}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.is_public !== false}
+                  onChange={(e) =>
+                    setForm({ ...form, is_public: e.target.checked })
+                  }
+                  className="w-4 h-4 mt-0.5 rounded accent-[#2557c7]"
                 />
                 <div>
-                  <span className={`text-[12px] font-[510] ${isDark ? "text-white" : "text-gray-900"} block`}>
-                    Public Visibility
+                  <span className={`text-[13px] font-medium block ${primaryText}`}>
+                    Public visibility
                   </span>
-                  <span className={`text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} block`}>
-                    Display on the public website showcase
+                  <span className={`text-[12px] block mt-0.5 ${mutedText}`}>
+                    Show on the public society website
                   </span>
                 </div>
               </label>
 
-              <label className={`flex items-center gap-2.5 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} p-3 rounded-[6px] border cursor-pointer select-none`}>
-                <input 
-                  type="checkbox" 
-                  checked={form.self_attendance_enabled === true} 
-                  onChange={e => setForm({ ...form, self_attendance_enabled: e.target.checked })} 
-                  className={`w-4 h-4 rounded ${isDark ? "accent-[#e4f222]" : "accent-indigo-600"}`}
+              <label
+                className={`flex items-start gap-3 p-3 rounded-[8px] border cursor-pointer select-none ${insetSurface}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.self_attendance_enabled === true}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      self_attendance_enabled: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 mt-0.5 rounded accent-[#2557c7]"
                 />
                 <div>
-                  <span className={`text-[12px] font-[510] ${isDark ? "text-white" : "text-gray-900"} block`}>
-                    Self-Attendance
+                  <span className={`text-[13px] font-medium block ${primaryText}`}>
+                    Self check-in
                   </span>
-                  <span className={`text-[10px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"} block`}>
-                    Allow members to check in themselves
+                  <span className={`text-[12px] block mt-0.5 ${mutedText}`}>
+                    Allow members to mark their own attendance
                   </span>
                 </div>
               </label>
             </div>
 
-            {/* Time & Tally Link */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  Event Time Window
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  Time window
                 </label>
-                <input 
-                  placeholder="e.g. 10:00 AM - 1:00 PM" 
-                  value={form.time || ""} 
-                  onChange={e => setForm({ ...form, time: e.target.value })}
-                  className={`w-full ${
-                    isDark 
-                      ? "bg-[#161718] border-[#23252a] text-white focus:border-[#d0d6e0]" 
-                      : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  } border rounded-[6px] px-3 py-1.5 text-[13px] focus:outline-none font-berkeley-mono`}
+                <input
+                  placeholder="10:00 AM - 1:00 PM"
+                  value={form.time || ""}
+                  onChange={(e) => setForm({ ...form, time: e.target.value })}
+                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono ${inputBase}`}
                 />
               </div>
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  Tally.so Form ID / URL
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  Tally form ID or URL
                 </label>
-                <input 
-                  placeholder="e.g. mBQKkN" 
-                  value={form.tally_link || ""} 
-                  onChange={e => setForm({ ...form, tally_link: e.target.value })}
-                  className={`w-full ${
-                    isDark 
-                      ? "bg-[#161718] border-[#23252a] text-white focus:border-[#d0d6e0]" 
-                      : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                  } border rounded-[6px] px-3 py-1.5 text-[13px] focus:outline-none font-berkeley-mono`}
+                <input
+                  placeholder="mBQKkN"
+                  value={form.tally_link || ""}
+                  onChange={(e) =>
+                    setForm({ ...form, tally_link: e.target.value })
+                  }
+                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono ${inputBase}`}
                 />
               </div>
             </div>
 
-            {/* Description */}
             <div>
-              <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                Event Description
+              <label
+                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+              >
+                Description
               </label>
-              <textarea 
-                placeholder="Describe agenda, keynote speakers, venue..." 
-                value={form.description || ""} 
-                onChange={e => setForm({ ...form, description: e.target.value })}
-                className={`w-full h-20 ${
-                  isDark 
-                    ? "bg-[#161718] border-[#23252a] text-white focus:border-[#d0d6e0]" 
-                    : "bg-white border-gray-300 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                } border rounded-[6px] p-2.5 text-[13px] focus:outline-none resize-none`}
+              <textarea
+                placeholder="Agenda, speakers, venue"
+                value={form.description || ""}
+                onChange={(e) =>
+                  setForm({ ...form, description: e.target.value })
+                }
+                className={`w-full h-24 border rounded-[8px] p-3 text-[13px] resize-none ${inputBase}`}
               />
             </div>
 
-            {/* Flyer Upload */}
             <div>
-              <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                Flyer Image
+              <label
+                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+              >
+                Event flyer
               </label>
-              <div className={`flex items-center gap-3 ${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} p-3 rounded-[6px] border`}>
+              <div
+                className={`flex items-center gap-4 p-3 rounded-[8px] border ${insetSurface}`}
+              >
                 {flyerPreview || form.flyer_url ? (
                   <img
                     src={flyerPreview || form.flyer_url}
-                    alt="Flyer Preview"
-                    className={`w-14 h-16 object-cover rounded-[4px] border ${isDark ? "border-[#23252a]" : "border-gray-200"} flex-shrink-0`}
+                    alt="Flyer preview"
+                    className={`w-14 h-16 object-cover rounded-[6px] border shrink-0 ${hairline}`}
                   />
                 ) : (
-                  <div className={`w-14 h-16 rounded-[4px] ${isDark ? "bg-[#0f1011] border-[#23252a] text-[#62666d]" : "bg-gray-100 border-gray-300 text-gray-400"} border border-dashed flex items-center justify-center text-xs flex-shrink-0 font-berkeley-mono`}>
-                    NO FLYER
+                  <div
+                    className={`w-14 h-16 rounded-[6px] border border-dashed flex items-center justify-center text-[12px] shrink-0 ${hairline} ${mutedText}`}
+                  >
+                    None
                   </div>
                 )}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1.5 min-w-0">
                   <input
                     type="file"
                     accept="image/*"
@@ -1308,53 +1579,59 @@ export default function Events({ isAdmin = false, session, theme }) {
                   />
                   <label
                     htmlFor="event-flyer-upload"
-                    className={`cursor-pointer ${
-                      isDark 
-                        ? "bg-[#23252a] hover:bg-[#383b3f] text-white border-[#383b3f]" 
-                        : "bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300"
-                    } px-2.5 py-1 rounded-[4px] text-[11px] font-berkeley-mono self-start transition-colors border`}
+                    className={`h-8 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center self-start cursor-pointer ${secondaryBtn}`}
                   >
-                    Select Image File
+                    Choose image
                   </label>
-                  <span className={`${isDark ? "text-[#62666d]" : "text-gray-500"} text-[11px] truncate max-w-[240px] font-berkeley-mono`}>
-                    {flyerFile ? flyerFile.name : form.flyer_url ? "Existing flyer retained" : "JPEG/PNG format supported"}
+                  <span
+                    className={`text-[12px] adss-mono truncate max-w-[260px] ${mutedText}`}
+                  >
+                    {flyerFile
+                      ? flyerFile.name
+                      : form.flyer_url
+                      ? "Existing flyer retained"
+                      : "JPEG or PNG"}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* OC Dates */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  OC Application Start Date
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  OC application start
                 </label>
                 <DatePicker
                   value={form.apply_start_date}
-                  onChange={v => setForm({ ...form, apply_start_date: v })}
-                  placeholder="Application start"
+                  onChange={(v) => setForm({ ...form, apply_start_date: v })}
+                  placeholder="Start date"
                 />
               </div>
               <div>
-                <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                  OC Application End Date
+                <label
+                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+                >
+                  OC application end
                 </label>
                 <DatePicker
                   value={form.apply_end_date}
-                  onChange={v => setForm({ ...form, apply_end_date: v })}
-                  placeholder="Application deadline"
+                  onChange={(v) => setForm({ ...form, apply_end_date: v })}
+                  placeholder="Deadline"
                 />
               </div>
             </div>
 
-            {/* Available OC Positions */}
-            <div className={`${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} p-3.5 rounded-[6px] border space-y-2.5`}>
-              <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                Available Positions for Member Applications
+            <div className={`p-4 rounded-[8px] border space-y-3 ${insetSurface}`}>
+              <label className={`block text-[13px] font-medium ${secondaryText}`}>
+                Available OC positions
               </label>
-              <div className="flex flex-wrap gap-1">
-                {STANDARD_OC_POSITIONS.map(pos => {
-                  const currentArr = Array.isArray(form.available_oc_positions) ? form.available_oc_positions : STANDARD_OC_POSITIONS;
+              <div className="flex flex-wrap gap-2">
+                {STANDARD_OC_POSITIONS.map((pos) => {
+                  const currentArr = Array.isArray(form.available_oc_positions)
+                    ? form.available_oc_positions
+                    : STANDARD_OC_POSITIONS;
                   const isSelected = currentArr.includes(pos);
                   return (
                     <button
@@ -1362,243 +1639,317 @@ export default function Events({ isAdmin = false, session, theme }) {
                       type="button"
                       onClick={() => {
                         const nextArr = isSelected
-                          ? currentArr.filter(p => p !== pos)
+                          ? currentArr.filter((p) => p !== pos)
                           : [...currentArr, pos];
                         setForm({ ...form, available_oc_positions: nextArr });
                       }}
-                      className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] transition-colors border ${
-                        isSelected 
-                          ? (isDark ? "bg-[#23252a] text-white border-[#383b3f]" : "bg-indigo-50 text-indigo-700 border-indigo-200 font-medium") 
-                          : (isDark ? "bg-[#0f1011] text-[#8a8f98] border-[#23252a] hover:text-white" : "bg-white text-gray-600 border-gray-200 hover:text-gray-900")
+                      className={`h-7 px-2.5 rounded-[6px] text-[12px] inline-flex items-center gap-1.5 border cursor-pointer transition-[background-color,border-color,color] duration-150 ${focusRing} ${
+                        isSelected
+                          ? isDark
+                            ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.2)]"
+                            : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30 font-medium"
+                          : `${cardSurface} ${mutedText} ${
+                              isDark
+                                ? "hover:text-[#ededed]"
+                                : "hover:text-[#171717]"
+                            }`
                       }`}
                     >
-                      {isSelected ? "✓ " : "+ "}{pos}
+                      {isSelected ? (
+                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      ) : (
+                        <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      )}
+                      <span>{pos}</span>
                     </button>
                   );
                 })}
-                {Array.isArray(form.available_oc_positions) && form.available_oc_positions.filter(p => !STANDARD_OC_POSITIONS.includes(p)).map(customPos => (
-                  <button
-                    key={customPos}
-                    type="button"
-                    onClick={() => {
-                      const nextArr = form.available_oc_positions.filter(p => p !== customPos);
-                      setForm({ ...form, available_oc_positions: nextArr });
-                    }}
-                    className={`px-2 py-0.5 rounded-[4px] font-berkeley-mono text-[10px] border ${
-                      isDark ? "bg-[#23252a] text-white border-[#383b3f]" : "bg-indigo-50 text-indigo-700 border-indigo-200 font-medium"
-                    }`}
-                  >
-                    ✓ {customPos} ✕
-                  </button>
-                ))}
+                {Array.isArray(form.available_oc_positions) &&
+                  form.available_oc_positions
+                    .filter((p) => !STANDARD_OC_POSITIONS.includes(p))
+                    .map((customPos) => (
+                      <button
+                        key={customPos}
+                        type="button"
+                        onClick={() => {
+                          const nextArr = form.available_oc_positions.filter(
+                            (p) => p !== customPos
+                          );
+                          setForm({ ...form, available_oc_positions: nextArr });
+                        }}
+                        className={`h-7 px-2.5 rounded-[6px] text-[12px] inline-flex items-center gap-1.5 border cursor-pointer ${
+                          isDark
+                            ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.2)]"
+                            : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30 font-medium"
+                        }`}
+                      >
+                        <span>{customPos}</span>
+                        <X className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                      </button>
+                    ))}
               </div>
               <div className="flex gap-2">
                 <input
-                  placeholder="Add custom position tag..."
+                  placeholder="Add custom position"
                   value={customPosInput}
-                  onChange={e => setCustomPosInput(e.target.value)}
-                  onKeyDown={e => {
+                  onChange={(e) => setCustomPosInput(e.target.value)}
+                  onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       if (customPosInput.trim()) {
-                        const currentArr = Array.isArray(form.available_oc_positions) ? form.available_oc_positions : STANDARD_OC_POSITIONS;
+                        const currentArr = Array.isArray(
+                          form.available_oc_positions
+                        )
+                          ? form.available_oc_positions
+                          : STANDARD_OC_POSITIONS;
                         if (!currentArr.includes(customPosInput.trim())) {
-                          setForm({ ...form, available_oc_positions: [...currentArr, customPosInput.trim()] });
+                          setForm({
+                            ...form,
+                            available_oc_positions: [
+                              ...currentArr,
+                              customPosInput.trim(),
+                            ],
+                          });
                         }
                         setCustomPosInput("");
                       }
                     }
                   }}
-                  className={`flex-1 ${
-                    isDark ? "bg-[#0f1011] border-[#23252a] text-white" : "bg-white border-gray-300 text-gray-900"
-                  } border rounded-[4px] px-2.5 py-1 text-[11px] focus:outline-none font-berkeley-mono`}
+                  className={`flex-1 h-8 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
                 />
                 <button
                   type="button"
                   onClick={() => {
                     if (customPosInput.trim()) {
-                      const currentArr = Array.isArray(form.available_oc_positions) ? form.available_oc_positions : STANDARD_OC_POSITIONS;
+                      const currentArr = Array.isArray(
+                        form.available_oc_positions
+                      )
+                        ? form.available_oc_positions
+                        : STANDARD_OC_POSITIONS;
                       if (!currentArr.includes(customPosInput.trim())) {
-                        setForm({ ...form, available_oc_positions: [...currentArr, customPosInput.trim()] });
+                        setForm({
+                          ...form,
+                          available_oc_positions: [
+                            ...currentArr,
+                            customPosInput.trim(),
+                          ],
+                        });
                       }
                       setCustomPosInput("");
                     }
                   }}
-                  className={`px-3 py-1 ${
-                    isDark ? "bg-[#23252a] hover:bg-[#383b3f] text-white border-[#383b3f]" : "bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300"
-                  } font-berkeley-mono text-[11px] rounded-[4px] border transition-colors`}
+                  className={`h-8 px-3 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
                 >
-                  + Add
+                  Add
                 </button>
               </div>
             </div>
 
-            {/* OC Lead Selector */}
             <div>
-              <label className={`block text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-1`}>
-                Assigned OC President / Lead
+              <label
+                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
+              >
+                Assigned OC lead
               </label>
-              <select 
-                value={form.oc_st_id} 
-                onChange={e => setForm({ ...form, oc_st_id: e.target.value })}
-                className={`w-full ${
-                  isDark ? "bg-[#161718] border-[#23252a] text-white" : "bg-white border-gray-300 text-gray-900"
-                } border rounded-[6px] px-3 py-1.5 text-[13px] focus:outline-none font-berkeley-mono`}
+              <select
+                value={form.oc_st_id}
+                onChange={(e) => setForm({ ...form, oc_st_id: e.target.value })}
+                className={`w-full h-9 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
               >
                 <option value="">No OC assigned</option>
                 {(() => {
                   const options = [...eventOcMembers];
-                  if (form.oc_st_id && !options.some(o => o.st_id === form.oc_st_id)) {
+                  if (
+                    form.oc_st_id &&
+                    !options.some((o) => o.st_id === form.oc_st_id)
+                  ) {
                     options.push({
                       st_id: form.oc_st_id,
-                      name: getMemberName(form.oc_st_id)
+                      name: getMemberName(form.oc_st_id),
                     });
                   }
-                  return options.map(m => (
-                    <option key={m.st_id} value={m.st_id}>{m.st_id} — {m.name}</option>
+                  return options.map((m) => (
+                    <option key={m.st_id} value={m.st_id}>
+                      {m.st_id} — {m.name}
+                    </option>
                   ));
                 })()}
               </select>
             </div>
 
-            {/* Modal Actions Footer */}
-            <div className={`flex justify-end gap-2 pt-3 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"}`}>
-              <button 
+            <div className={`flex justify-end gap-2 pt-4 border-t ${hairline}`}>
+              <button
+                type="button"
                 onClick={closeModal}
-                className={`px-3.5 py-1.5 rounded-[6px] text-[12px] font-[510] border transition-colors ${
-                  isDark 
-                    ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]" 
-                    : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-300"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
               >
                 Cancel
               </button>
-              <button 
-                onClick={handleSave} 
+              <button
+                type="button"
+                onClick={handleSave}
                 disabled={saving}
-                className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] transition-all disabled:opacity-40 shadow-sm ${
-                  isDark ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]" : "bg-gray-900 hover:bg-black text-white"
-                }`}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer disabled:opacity-40 ${primaryBtn}`}
               >
-                {saving ? "Saving..." : editTarget ? "Update Event" : "Create Event"}
+                {saving
+                  ? "Saving..."
+                  : editTarget
+                  ? "Save changes"
+                  : "Create event"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          MODAL 2: Apply for Organizing Committee (OC)
-         ═══════════════════════════════════════════════ */}
+      {/* ── Modal 2: Apply for Organizing Committee ─────────────────────────── */}
       {applyModal && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
-          onClick={e => e.target === e.currentTarget && closeApplyModal()}
+        <div
+          className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={(e) => e.target === e.currentTarget && closeApplyModal()}
         >
-          <div className={`${
-            isDark ? "bg-[#0f1011] border-[#23252a] text-[#d0d6e0]" : "bg-white border-gray-200 text-gray-800"
-          } border rounded-[12px] w-full max-w-lg shadow-2xl flex flex-col max-h-[88vh] overflow-hidden my-auto`}>
-            {/* Modal Header */}
-            <div className={`flex justify-between items-center px-5 py-3.5 border-b flex-shrink-0 ${
-              isDark ? "border-[#23252a] bg-[#0f1011]" : "border-gray-200 bg-white"
-            }`}>
+          <div
+            className={`border rounded-[16px] w-full max-w-lg flex flex-col max-h-[88vh] overflow-hidden my-auto ${cardSurface} ${
+              isDark
+                ? "shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+                : "shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+            }`}
+          >
+            <div
+              className={`flex justify-between items-center px-6 py-4 border-b shrink-0 ${hairline}`}
+            >
               <div className="min-w-0 pr-2">
-                <div className="flex items-center gap-2">
-                  <Users className={`w-4 h-4 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                  <h2 className={`text-[15px] font-[590] ${isDark ? "text-white" : "text-gray-900"} truncate`}>
-                    Apply for Organizing Committee
-                  </h2>
-                </div>
-                <p className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#8a8f98]" : "text-gray-500"} truncate mt-0.5`}>
-                  Event: {applyTarget?.name} (#{applyTarget?.event_id})
+                <h2 className={`text-[16px] font-medium truncate ${primaryText}`}>
+                  Apply for organizing committee
+                </h2>
+                <p className={`text-[12px] adss-mono truncate mt-0.5 ${mutedText}`}>
+                  {applyTarget?.name} · #{applyTarget?.event_id}
                 </p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={closeApplyModal}
-                className={`w-7 h-7 rounded-[4px] ${
-                  isDark ? "hover:bg-[#161718] text-[#8a8f98] hover:text-white" : "hover:bg-gray-100 text-gray-400 hover:text-gray-700"
-                } flex items-center justify-center transition-colors flex-shrink-0`}
+                aria-label="Close modal"
+                className={`w-8 h-8 rounded-[6px] inline-flex items-center justify-center shrink-0 cursor-pointer ${ghostIconBtn}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Scrollable Content */}
-            <div className="p-5 overflow-y-auto space-y-4 flex-1">
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
               {msg && (
-                <div className={`p-3 rounded-[6px] text-[12px] font-berkeley-mono border ${
-                  msg.type === "error" 
-                    ? (isDark ? "bg-[#eb5757]/10 text-[#eb5757] border-[#eb5757]/30" : "bg-red-50 text-red-700 border-red-200") 
-                    : (isDark ? "bg-[#27a644]/10 text-[#27a644] border-[#27a644]/30" : "bg-emerald-50 text-emerald-700 border-emerald-200")
-                }`}>
+                <div
+                  className={`p-3 rounded-[8px] text-[13px] border ${
+                    msg.type === "error"
+                      ? isDark
+                        ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/30"
+                        : "bg-[#dc2626]/8 text-[#dc2626] border-[#dc2626]/25"
+                      : isDark
+                      ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/30"
+                      : "bg-[#16a34a]/8 text-[#16a34a] border-[#16a34a]/25"
+                  }`}
+                >
                   {msg.text}
                 </div>
               )}
 
               {existingApp && (
-                <div className={`p-3 rounded-[6px] border text-[12px] font-berkeley-mono ${
-                  existingApp.apply_status === "Accept" 
-                    ? (isDark ? "bg-[#27a644]/10 border-[#27a644]/30 text-[#27a644]" : "bg-emerald-50 border-emerald-200 text-emerald-700") 
-                    : existingApp.apply_status === "Reject" 
-                    ? (isDark ? "bg-[#eb5757]/10 border-[#eb5757]/30 text-[#eb5757]" : "bg-red-50 border-red-200 text-red-700") 
-                    : (isDark ? "bg-[#f59e0b]/10 border-[#f59e0b]/30 text-[#f59e0b]" : "bg-amber-50 border-amber-200 text-amber-700")
-                }`}>
-                  <div className="font-[590] mb-0.5">
-                    {existingApp.apply_status === "Accept" ? "✓ Application Accepted" : existingApp.apply_status === "Reject" ? "✕ Application Rejected" : "⏳ Application Under Review"}
+                <div
+                  className={`p-3 rounded-[8px] border text-[13px] ${
+                    existingApp.apply_status === "Accept"
+                      ? isDark
+                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/30 text-[#4cc38a]"
+                        : "bg-[#16a34a]/8 border-[#16a34a]/25 text-[#16a34a]"
+                      : existingApp.apply_status === "Reject"
+                      ? isDark
+                        ? "bg-[#e5484d]/10 border-[#e5484d]/30 text-[#e5484d]"
+                        : "bg-[#dc2626]/8 border-[#dc2626]/25 text-[#dc2626]"
+                      : isDark
+                      ? "bg-[#d9a036]/10 border-[#d9a036]/30 text-[#d9a036]"
+                      : "bg-[#b45309]/8 border-[#b45309]/25 text-[#b45309]"
+                  }`}
+                >
+                  <div className="font-medium inline-flex items-center gap-2">
+                    {existingApp.apply_status === "Accept" ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    ) : existingApp.apply_status === "Reject" ? (
+                      <X className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    ) : (
+                      <Clock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {existingApp.apply_status === "Accept"
+                        ? "Application accepted"
+                        : existingApp.apply_status === "Reject"
+                        ? "Application rejected"
+                        : "Application under review"}
+                    </span>
                   </div>
-                  <div className={`text-[11px] ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    {existingApp.apply_status === "Pending" 
-                      ? "You may modify your position preferences before review." 
-                      : `Status recorded as: ${existingApp.apply_status}`}
+                  <div className={`text-[12px] mt-1 ${secondaryText}`}>
+                    {existingApp.apply_status === "Pending"
+                      ? "You can update your preferred roles before review"
+                      : `Recorded status: ${existingApp.apply_status}`}
                   </div>
                 </div>
               )}
 
               {applyForm.member_function_name && (
-                <div className={`${isDark ? "bg-[#161718] border-[#23252a]" : "bg-gray-50 border-gray-200"} px-3.5 py-2 rounded-[6px] border flex items-center justify-between`}>
-                  <span className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Assigned Function
+                <div
+                  className={`px-4 py-3 rounded-[8px] border flex items-center justify-between ${insetSurface}`}
+                >
+                  <span className={`text-[13px] ${secondaryText}`}>
+                    Assigned function
                   </span>
-                  <span className={`text-[12px] font-berkeley-mono ${isDark ? "text-white" : "text-gray-900"} font-[510]`}>
+                  <span className={`text-[13px] font-medium ${primaryText}`}>
                     {applyForm.member_function_name}
                   </span>
                 </div>
               )}
 
-              {/* Positions Selection */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className={`text-[11px] font-berkeley-mono uppercase tracking-wider ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
-                    Preferred Roles <span className={isDark ? "text-[#eb5757]" : "text-red-600"}>*</span>
+                  <label className={`text-[13px] font-medium ${secondaryText}`}>
+                    Preferred roles <span className={negativeText}>*</span>
                   </label>
-                  <span className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"}`}>
+                  <span className={`text-[12px] adss-mono ${mutedText}`}>
                     {(applyForm.selected_positions || []).length} selected
                   </span>
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[260px] overflow-y-auto pr-1">
                   {(() => {
-                    const available = parsePositionsList(applyTarget?.available_oc_positions);
+                    const available = parsePositionsList(
+                      applyTarget?.available_oc_positions
+                    );
                     const selected = applyForm.selected_positions || [];
-                    const isLocked = existingApp && existingApp.apply_status !== "Pending";
+                    const isLocked =
+                      existingApp && existingApp.apply_status !== "Pending";
 
                     if (available.length === 0) {
                       return (
-                        <div className={`col-span-2 text-center py-6 text-[12px] ${isDark ? "text-[#62666d] bg-[#161718] border-[#23252a]" : "text-gray-500 bg-gray-50 border-gray-200"} rounded-[6px] border font-berkeley-mono`}>
-                          No specific roles listed for this event.
+                        <div
+                          className={`col-span-2 text-center py-6 text-[13px] rounded-[8px] border ${insetSurface} ${mutedText}`}
+                        >
+                          No specific roles listed for this event
                         </div>
                       );
                     }
 
-                    return available.map(pos => {
+                    return available.map((pos) => {
                       const checked = selected.includes(pos);
                       return (
                         <label
                           key={pos}
-                          className={`flex items-center gap-2 p-2.5 rounded-[6px] border cursor-pointer transition-all select-none ${
-                            checked 
-                              ? (isDark ? "bg-[#23252a] border-[#383b3f] text-white" : "bg-indigo-50 border-indigo-200 text-indigo-900") 
-                              : (isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98] hover:border-[#383b3f] hover:text-[#d0d6e0]" : "bg-white border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50")
+                          className={`flex items-center gap-2.5 p-3 rounded-[8px] border cursor-pointer select-none transition-[background-color,border-color,color] duration-150 ${
+                            checked
+                              ? isDark
+                                ? "bg-[#232325] border-[#5b8def]/50 text-[#ededed]"
+                                : "bg-[#2557c7]/8 border-[#2557c7]/35 text-[#171717]"
+                              : `${insetSurface} ${secondaryText} ${
+                                  isDark
+                                    ? "hover:border-[rgba(237,237,237,0.18)] hover:text-[#ededed]"
+                                    : "hover:border-[rgba(23,23,23,0.18)] hover:text-[#171717]"
+                                }`
                           } ${isLocked ? "opacity-50 cursor-not-allowed" : ""}`}
                         >
                           <input
@@ -1608,13 +1959,19 @@ export default function Events({ isAdmin = false, session, theme }) {
                             onChange={() => {
                               if (isLocked) return;
                               const nextSelected = checked
-                                ? selected.filter(p => p !== pos)
+                                ? selected.filter((p) => p !== pos)
                                 : [...selected, pos];
-                              setApplyForm({ ...applyForm, selected_positions: nextSelected });
+                              setApplyForm({
+                                ...applyForm,
+                                selected_positions: nextSelected,
+                              });
                             }}
-                            className={`w-3.5 h-3.5 rounded ${isDark ? "accent-[#e4f222]" : "accent-indigo-600"} flex-shrink-0`}
+                            className="w-4 h-4 rounded accent-[#2557c7] shrink-0"
                           />
-                          <span className="text-[12px] font-berkeley-mono leading-tight truncate" title={pos}>
+                          <span
+                            className="text-[13px] leading-tight truncate"
+                            title={pos}
+                          >
                             {pos}
                           </span>
                         </label>
@@ -1625,37 +1982,40 @@ export default function Events({ isAdmin = false, session, theme }) {
               </div>
             </div>
 
-            {/* Modal Footer */}
-            <div className={`flex items-center justify-between gap-3 px-5 py-3 border-t flex-shrink-0 ${
-              isDark ? "border-[#23252a] bg-[#0f1011]" : "border-gray-200 bg-white"
-            }`}>
-              <div className={`text-[11px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-400"} hidden sm:block`}>
+            <div
+              className={`flex items-center justify-between gap-3 px-6 py-4 border-t shrink-0 ${hairline}`}
+            >
+              <div className={`text-[12px] adss-mono hidden sm:block ${mutedText}`}>
                 {existingApp && existingApp.apply_status !== "Pending"
-                  ? "Application locked" 
-                  : (applyForm.selected_positions || []).length > 0 
-                    ? `${(applyForm.selected_positions || []).length} role(s) selected` 
-                    : "Select at least 1 role"}
+                  ? "Application locked"
+                  : (applyForm.selected_positions || []).length > 0
+                  ? `${(applyForm.selected_positions || []).length} selected`
+                  : "Select at least 1 role"}
               </div>
               <div className="flex items-center gap-2 ml-auto">
-                <button 
+                <button
+                  type="button"
                   onClick={closeApplyModal}
-                  className={`px-3.5 py-1.5 rounded-[6px] text-[12px] font-[510] border transition-colors ${
-                    isDark 
-                      ? "bg-[#161718] hover:bg-[#23252a] text-[#8a8f98] hover:text-white border-[#23252a]" 
-                      : "bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border-gray-300"
-                  }`}
+                  className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
                 >
                   Cancel
                 </button>
                 {(!existingApp || existingApp.apply_status === "Pending") && (
-                  <button 
-                    onClick={handleApplySave} 
-                    disabled={saving || !applyForm.function_id || (applyForm.selected_positions || []).length === 0}
-                    className={`px-4 py-1.5 rounded-[6px] text-[12px] font-[510] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm ${
-                      isDark ? "bg-[#e4f222] hover:brightness-105 text-[#08090a]" : "bg-gray-900 hover:bg-black text-white"
-                    }`}
+                  <button
+                    type="button"
+                    onClick={handleApplySave}
+                    disabled={
+                      saving ||
+                      !applyForm.function_id ||
+                      (applyForm.selected_positions || []).length === 0
+                    }
+                    className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${primaryBtn}`}
                   >
-                    {saving ? "Submitting..." : existingApp ? "Update Choices" : "Submit Application"}
+                    {saving
+                      ? "Submitting..."
+                      : existingApp
+                      ? "Update choices"
+                      : "Submit application"}
                   </button>
                 )}
               </div>

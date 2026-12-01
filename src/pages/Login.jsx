@@ -8,21 +8,33 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  QrCode,
+  Calendar,
+  FileText,
+  Users,
 } from "lucide-react";
 
-// Deterministic 11x11 QR matrix for the member gate pass preview
-const QR_MATRIX = [
-  "11111010111",
-  "10001001101",
-  "10101010101",
-  "10001011001",
-  "11111000111",
-  "00000011000",
-  "10110101101",
-  "01001010010",
-  "11111010110",
-  "10001001011",
-  "11111011101",
+const PORTAL_CAPABILITIES = [
+  {
+    icon: QrCode,
+    title: "Digital gate pass",
+    description: "Your personal QR pass for society event check-in.",
+  },
+  {
+    icon: Calendar,
+    title: "Event attendance",
+    description: "Track attended sessions and upcoming workshops.",
+  },
+  {
+    icon: FileText,
+    title: "Documents & letters",
+    description: "Access shared resources and request official letters.",
+  },
+  {
+    icon: Users,
+    title: "Teams & notices",
+    description: "Stay updated on functional team schedules and announcements.",
+  },
 ];
 
 // Google "G" SVG icon (official colour logo)
@@ -37,13 +49,13 @@ function GoogleIcon({ className = "w-4 h-4" }) {
   );
 }
 
-function MemberCredentialPreview({ isDark }) {
+function PortalOverviewCard({ isDark }) {
   const cardSurface = isDark
     ? "bg-[#11141c] border-[rgba(238,240,245,0.08)]"
     : "bg-white border-[rgba(17,24,39,0.08)] shadow-[0_8px_24px_rgba(17,24,39,0.06)]";
-  const insetSurface = isDark
-    ? "bg-[#0b0d14] border-[rgba(238,240,245,0.08)]"
-    : "bg-[#f5f7fa] border-[rgba(17,24,39,0.08)]";
+  const iconSurface = isDark
+    ? "bg-[#1a1e28] border-[rgba(238,240,245,0.08)] text-[#a3a9b8]"
+    : "bg-[#eceff4] border-[rgba(17,24,39,0.08)] text-[#4b5565]";
   const divider = isDark
     ? "border-[rgba(238,240,245,0.08)]"
     : "border-[rgba(17,24,39,0.08)]";
@@ -54,86 +66,48 @@ function MemberCredentialPreview({ isDark }) {
   return (
     <div
       className={`rounded-[16px] border p-6 space-y-5 ${cardSurface}`}
-      aria-label="Preview of an ADSS Ruhuna digital member pass"
+      aria-label="Features available inside the ADSS Ruhuna member portal"
     >
-      {/* Card Header */}
       <div className="flex items-center justify-between gap-4">
         <span className={`text-[12px] adss-mono ${mutedText}`}>
-          Digital gate pass
+          Inside the portal
         </span>
-        <span
-          className={`inline-flex items-center gap-2 text-[12px] adss-mono ${
-            isDark ? "text-[#4cc38a]" : "text-[#16a34a]"
-          }`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isDark ? "bg-[#4cc38a]" : "bg-[#16a34a]"
-            }`}
-          />
-          Active member
+        <span className={`text-[12px] adss-mono ${isDark ? "text-[#60a5fa]" : "text-[#2563eb]"}`}>
+          Members &amp; Executive
         </span>
       </div>
 
-      {/* Credential Body */}
-      <div className={`rounded-[12px] border p-4 flex items-center gap-4 ${insetSurface}`}>
-        <div
-          className={`w-20 h-20 rounded-[8px] p-2 border shrink-0 flex items-center justify-center ${
-            isDark
-              ? "bg-[#eef0f5] border-[rgba(238,240,245,0.12)]"
-              : "bg-white border-[rgba(17,24,39,0.1)]"
-          }`}
-        >
-          <svg
-            viewBox="0 0 11 11"
-            className="w-full h-full"
-            shapeRendering="crispEdges"
-            aria-hidden="true"
-          >
-            {QR_MATRIX.map((row, y) =>
-              row.split("").map((cell, x) =>
-                cell === "1" ? (
-                  <rect
-                    key={`${x}-${y}`}
-                    x={x}
-                    y={y}
-                    width={1}
-                    height={1}
-                    fill="#111827"
-                  />
-                ) : null
-              )
-            )}
-          </svg>
-        </div>
-
-        <div className="min-w-0 space-y-1">
-          <p className={`text-[12px] adss-mono ${isDark ? "text-[#60a5fa]" : "text-[#2563eb]"}`}>
-            SC/2023/12841
-          </p>
-          <p className={`text-[15px] font-medium leading-snug truncate ${primaryText}`}>
-            Data Science &amp; Analytics
-          </p>
-          <p className={`text-[13px] ${secondaryText}`}>
-            Level III · Faculty of Science
-          </p>
-        </div>
+      <div className={`divide-y ${isDark ? "divide-[rgba(238,240,245,0.08)]" : "divide-[rgba(17,24,39,0.08)]"}`}>
+        {PORTAL_CAPABILITIES.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="py-3 first:pt-0 last:pb-0 flex items-start gap-3"
+            >
+              <div
+                className={`w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 mt-0.5 ${iconSurface}`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={1.5} />
+              </div>
+              <div className="min-w-0">
+                <p className={`text-[14px] font-medium leading-snug ${primaryText}`}>
+                  {item.title}
+                </p>
+                <p className={`text-[13px] leading-relaxed mt-0.5 ${secondaryText}`}>
+                  {item.description}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Metadata Row */}
-      <div className={`pt-4 border-t grid grid-cols-3 gap-4 ${divider}`}>
-        <div>
-          <p className={`text-[12px] ${mutedText}`}>Cycle</p>
-          <p className={`text-[13px] adss-mono mt-1 ${primaryText}`}>2026</p>
-        </div>
-        <div>
-          <p className={`text-[12px] ${mutedText}`}>Attendance</p>
-          <p className={`text-[13px] adss-mono mt-1 ${primaryText}`}>14 sessions</p>
-        </div>
-        <div>
-          <p className={`text-[12px] ${mutedText}`}>Pass ID</p>
-          <p className={`text-[13px] adss-mono mt-1 ${secondaryText}`}>ADSS-0418</p>
-        </div>
+      <div
+        className={`pt-4 border-t flex items-center justify-between gap-4 text-[12px] ${divider}`}
+      >
+        <span className={mutedText}>Society support</span>
+        <span className={`adss-mono ${secondaryText}`}>adss@sci.ruh.ac.lk</span>
       </div>
     </div>
   );
@@ -513,7 +487,7 @@ export default function Login({ onNavigate, onLoginSuccess, theme }) {
               </p>
             </div>
 
-            <MemberCredentialPreview isDark={isDark} />
+            <PortalOverviewCard isDark={isDark} />
           </div>
 
           {/* Right Column: Sign-in Card */}

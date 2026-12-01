@@ -918,14 +918,14 @@ export default function Documents({
           } disabled:cursor-not-allowed ${
             isDownloading
               ? isDark
-                ? "bg-[#5b8def]/12 text-[#5b8def] border-[#5b8def]/35"
+                ? "bg-[#5b8def]/[0.12] text-[#5b8def] border-[#5b8def]/[0.35]"
                 : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30"
               : isStarted
               ? isDark
-                ? "bg-[#4cc38a]/12 text-[#4cc38a] border-[#4cc38a]/35"
+                ? "bg-[#4cc38a]/[0.12] text-[#4cc38a] border-[#4cc38a]/[0.35]"
                 : "bg-[#16a34a]/10 text-[#16a34a] border-[#16a34a]/30"
               : isDark
-              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
               : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
           }`}
           title={isDownloading ? "Preparing download" : isStarted ? "Download started" : title}
@@ -1205,8 +1205,8 @@ export default function Documents({
     : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2557c7]";
   const btnMotion = "transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]";
   const secondaryBtn = isDark
-    ? `bg-[#19191b] border-[#ededed]/8 hover:bg-[#232325] hover:border-[#ededed]/14 text-[#ededed]`
-    : `bg-[#ffffff] border-[#171717]/10 hover:bg-[#f4f4f5] hover:border-[#171717]/16 text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]`;
+    ? `bg-[#19191b] border-[#ededed]/[0.08] hover:bg-[#232325] hover:border-[#ededed]/[0.14] text-[#ededed]`
+    : `bg-[#ffffff] border-[#171717]/10 hover:bg-[#f4f4f5] hover:border-[#171717]/[0.16] text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]`;
   const primaryBtn = isDark
     ? `bg-[#ededed] hover:bg-[#ffffff] text-[#141415]`
     : `bg-[#171717] hover:bg-[#2b2b2b] text-[#ffffff]`;
@@ -1215,7 +1215,7 @@ export default function Documents({
   if (accessSettingsLoaded && !isAuthorized) {
     return (
       <div className={`min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} px-6 py-8 md:px-8 ${uiFont} flex items-center justify-center`}>
-        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[16px] p-6 max-w-md w-full`}>
+        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[16px] p-6 max-w-md w-full`}>
           <div className="flex items-center gap-3 mb-4">
             <Lock className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} flex-shrink-0`} strokeWidth={1.5} />
             <h2 className={`text-[18px] font-medium leading-[1.2] ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
@@ -1225,7 +1225,7 @@ export default function Documents({
           <p className={`text-[14px] leading-[1.55] ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mb-5`}>
             The Document Repository is currently limited to selected members and officers. Your account {session?.stId ? `(${session.stId})` : ""} has not been granted access yet.
           </p>
-          <div className={`p-4 ${isDark ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/8 text-[#525252]"} border rounded-[8px] text-[12px] leading-[18px] ${monoFont} mb-6 space-y-1`}>
+          <div className={`p-4 ${isDark ? "bg-[#232325] border-[#ededed]/[0.08] text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/[0.08] text-[#525252]"} border rounded-[8px] text-[12px] leading-[18px] ${monoFont} mb-6 space-y-1`}>
             <div>Account: {session?.name || session?.email}</div>
             <div>Role: {role}</div>
             <div>Status: Not authorized</div>
@@ -1252,7 +1252,7 @@ export default function Documents({
     <div className={`doc-repo min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} ${uiFont}`}>
       <div className="max-w-[1440px] mx-auto px-6 py-5 md:px-8 md:py-6">
       {/* ── Page Header ────────────────────────────────────────────────────────── */}
-      <header className={`flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
+      <header className={`flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
         <div className="min-w-0">
           <div className="flex items-baseline gap-3 flex-wrap">
             <h1 className={`text-[24px] font-medium leading-[1.2] tracking-[-0.015em] ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
@@ -1325,10 +1325,10 @@ export default function Documents({
         <div
           className={`mb-4 px-4 py-3 rounded-[10px] flex items-center justify-between gap-3 text-[13px] border ${
             feedbackMsg.type === "error"
-              ? isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
+              ? isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/[0.08] border-[#dc2626]/20 text-[#dc2626]"
               : feedbackMsg.type === "success"
-              ? isDark ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]" : "bg-[#16a34a]/8 border-[#16a34a]/20 text-[#16a34a]"
-              : isDark ? "bg-[#5b8def]/10 border-[#5b8def]/25 text-[#5b8def]" : "bg-[#2557c7]/8 border-[#2557c7]/20 text-[#2557c7]"
+              ? isDark ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]" : "bg-[#16a34a]/[0.08] border-[#16a34a]/20 text-[#16a34a]"
+              : isDark ? "bg-[#5b8def]/10 border-[#5b8def]/25 text-[#5b8def]" : "bg-[#2557c7]/[0.08] border-[#2557c7]/20 text-[#2557c7]"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -1354,7 +1354,7 @@ export default function Documents({
       {/* ── Storage Limit Full Warning ────────────────────────────────────────── */}
       {isStorageFull && (
         <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
-          isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
+          isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/[0.08] border-[#dc2626]/20 text-[#dc2626]"
         }`}>
           <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
           <div>
@@ -1367,7 +1367,7 @@ export default function Documents({
       {/* ── Storage Near Capacity Warning ─────────────────────────────────────── */}
       {!isStorageFull && isStorageCritical && (
         <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
-          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/8 border-[#b45309]/20 text-[#b45309]"
+          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/[0.08] border-[#b45309]/20 text-[#b45309]"
         }`}>
           <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
           <div>
@@ -1380,7 +1380,7 @@ export default function Documents({
       {/* ── Storage Configuration Alert (if not yet configured) ───────────────── */}
       {r2ConfigStatus && !r2ConfigStatus.configured && (
         <div className={`mb-4 px-4 py-3 rounded-[10px] border text-[13px] flex items-center gap-3 ${
-          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/8 border-[#b45309]/20 text-[#b45309]"
+          isDark ? "bg-[#d9a036]/10 border-[#d9a036]/25 text-[#d9a036]" : "bg-[#b45309]/[0.08] border-[#b45309]/20 text-[#b45309]"
         }`}>
           <ShieldAlert className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
           <div>
@@ -1391,7 +1391,7 @@ export default function Documents({
       )}
 
       {/* ── Moment 1: Storage Capacity Strip ──────────────────────────────────── */}
-      <section className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] px-4 py-3 mb-4`}>
+      <section className={`${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] px-4 py-3 mb-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className={`text-[13px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
@@ -1464,14 +1464,14 @@ export default function Documents({
 
         {/* Expandable Breakdown Drawer */}
         {showStorageBreakdown && (
-          <div className={`mt-3 pt-3 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"} space-y-3`}>
+          <div className={`mt-3 pt-3 border-t ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"} space-y-3`}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {ALLOWED_CATEGORIES.map(cat => {
                 const catBytes = categorySizes[cat.id] || 0;
                 const catCount = categoryCounts[cat.id] || 0;
                 const pctOfUsed = totalStorageBytes > 0 ? ((catBytes / totalStorageBytes) * 100).toFixed(1) : "0.0";
                 return (
-                  <div key={cat.id} className={`${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"} border rounded-[8px] p-3`}>
+                  <div key={cat.id} className={`${isDark ? "bg-[#232325] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"} border rounded-[8px] p-3`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 text-[13px] font-medium">
                         <span className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(cat.id, isDark)}`} />
@@ -1516,8 +1516,8 @@ export default function Documents({
                 ? "bg-[#232325] border-[#5b8def]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                 : "bg-[#ffffff] border-[#2557c7]/50 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
               : isDark
-              ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14 hover:bg-[#232325]/60"
-              : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+              ? "bg-[#19191b] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.14] hover:bg-[#232325]/60"
+              : "bg-[#ffffff] border-[#171717]/[0.08] hover:border-[#171717]/[0.16] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -1565,8 +1565,8 @@ export default function Documents({
                       ? "bg-[#232325] border-[#5b8def]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       : "bg-[#ffffff] border-[#2557c7]/50 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                     : isDark
-                    ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14 hover:bg-[#232325]/60"
-                    : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    ? "bg-[#19191b] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.14] hover:bg-[#232325]/60"
+                    : "bg-[#ffffff] border-[#171717]/[0.08] hover:border-[#171717]/[0.16] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1599,9 +1599,9 @@ export default function Documents({
       </div>
 
       {/* ── Search, Filters, and Display Controls (Single Compact Row) ────────── */}
-      <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] p-2 mb-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2`}>
+      <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] p-2 mb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2`}>
         {/* Search input */}
-        <form onSubmit={handleSearchSubmit} className="relative w-full lg:w-56 xl:w-64 flex-shrink-0">
+        <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-52 xl:w-56 flex-shrink-0">
           <Search
             className={`w-4 h-4 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
             strokeWidth={1.5}
@@ -1613,8 +1613,8 @@ export default function Documents({
             placeholder="Search documents"
             className={`doc-repo-search w-full h-9 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#232325] border-[#ededed]/8 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
-                : "bg-[#f4f4f5] border-[#171717]/8 text-[#171717] placeholder-[#737373] focus:bg-[#ffffff] focus:border-[#2557c7]"
+                ? "bg-[#232325] border-[#ededed]/[0.08] text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
+                : "bg-[#f4f4f5] border-[#171717]/[0.08] text-[#171717] placeholder-[#737373] focus:bg-[#ffffff] focus:border-[#2557c7]"
             }`}
           />
           {search && (
@@ -1638,7 +1638,7 @@ export default function Documents({
           <CycleSelector variant="toolbar" theme={currentTheme} />
 
           {/* File Type Segmented Filter (nested radius: 10px - 4px = 6px) */}
-          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
+          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"}`}>
             {["ALL", "PDF", "Word", "Image", "Archive"].map((type) => (
               <button
                 key={type}
@@ -1671,7 +1671,7 @@ export default function Documents({
             aria-label="Filter by date"
             className={`h-9 px-3 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
+                ? "bg-[#232325] border-[#ededed]/[0.08] text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
                 : "bg-[#ffffff] border-[#171717]/10 text-[#525252] hover:text-[#171717] focus:border-[#2557c7]"
             }`}
           >
@@ -1691,7 +1691,7 @@ export default function Documents({
             aria-label="Sort documents"
             className={`h-9 px-3 text-[13px] rounded-[8px] border transition-colors duration-150 focus:outline-none ${
               isDark
-                ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
+                ? "bg-[#232325] border-[#ededed]/[0.08] text-[#a1a1a6] hover:text-[#ededed] focus:border-[#5b8def]"
                 : "bg-[#ffffff] border-[#171717]/10 text-[#525252] hover:text-[#171717] focus:border-[#2557c7]"
             }`}
           >
@@ -1702,7 +1702,7 @@ export default function Documents({
           </select>
 
           {/* View Mode Toggle */}
-          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
+          <div className={`flex items-center rounded-[10px] p-1 border ${isDark ? "bg-[#141415] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"}`}>
             <button
               onClick={() => setViewMode("grid")}
               className={`h-7 w-7 rounded-[6px] flex items-center justify-center transition-colors duration-150 ${focusRing} ${
@@ -1751,7 +1751,7 @@ export default function Documents({
           </p>
         </div>
       ) : documents.length === 0 ? (
-        <div className={`py-16 px-6 text-center border rounded-[12px] mb-6 ${isDark ? "border-[#ededed]/8 bg-[#19191b]" : "border-[#171717]/8 bg-[#ffffff] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"}`}>
+        <div className={`py-16 px-6 text-center border rounded-[12px] mb-6 ${isDark ? "border-[#ededed]/[0.08] bg-[#19191b]" : "border-[#171717]/[0.08] bg-[#ffffff] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"}`}>
           <FolderOpen className={`w-5 h-5 ${isDark ? "text-[#85858b]" : "text-[#737373]"} mx-auto mb-3`} strokeWidth={1.5} />
           <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-1`}>
             No documents found
@@ -1808,8 +1808,8 @@ export default function Documents({
                 key={doc.id}
                 className={`${
                   isDark
-                    ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/16"
-                    : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/16 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    ? "bg-[#19191b] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.16]"
+                    : "bg-[#ffffff] border-[#171717]/[0.08] hover:border-[#171717]/[0.16] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                 } border rounded-[12px] p-4 flex flex-col justify-between transition-colors duration-150 group`}
               >
                 <div>
@@ -1884,7 +1884,7 @@ export default function Documents({
                 </div>
 
                 {/* Card Bottom: Signature Catalog Metadata & Actions */}
-                <div className={`pt-4 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
+                <div className={`pt-4 border-t ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
                   <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mb-3 truncate`}>
                     {displayType} · {formatBytes(doc.file_size, 1)} · {formatCatalogDate(doc.created_at)}
                   </div>
@@ -1895,7 +1895,7 @@ export default function Documents({
                         onClick={() => handlePreviewDocument(doc)}
                         className={`h-8 px-3 rounded-[8px] border text-[12px] font-medium flex items-center gap-1.5 ${
                           isDark
-                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border-[#ededed]/8"
+                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border-[#ededed]/[0.08]"
                             : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#171717] border-[#171717]/10"
                         } ${btnMotion} ${focusRing}`}
                         title="Preview document"
@@ -1910,7 +1910,7 @@ export default function Documents({
                         onClick={() => handleCopyLink(doc)}
                         className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                           isDark
-                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                            ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
                             : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
                         } ${btnMotion} ${focusRing}`}
                         title="Copy temporary 1-hour link"
@@ -1930,7 +1930,7 @@ export default function Documents({
                           onClick={() => handleEditClick(doc)}
                           className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
                               : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
                           } ${btnMotion} ${focusRing}`}
                           title="Edit details"
@@ -1942,7 +1942,7 @@ export default function Documents({
                           onClick={() => handleDeleteClick(doc)}
                           className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/8"
+                              ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/[0.08]"
                               : "bg-[#ffffff] hover:bg-[#dc2626]/10 text-[#525252] hover:text-[#dc2626] border-[#171717]/10"
                           } ${btnMotion} ${focusRing}`}
                           title="Delete file"
@@ -1960,10 +1960,10 @@ export default function Documents({
         </div>
       ) : (
         /* ── Moment 2b: TABLE LEDGER VIEW ───────────────────────────────────── */
-        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] overflow-x-auto mb-6`}>
+        <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"} border rounded-[12px] overflow-x-auto mb-6`}>
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className={`border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]/60 text-[#85858b]" : "border-[#171717]/8 bg-[#fafafa] text-[#737373]"} text-[12px] font-medium`}>
+              <tr className={`border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]/60 text-[#85858b]" : "border-[#171717]/[0.08] bg-[#fafafa] text-[#737373]"} text-[12px] font-medium`}>
                 <th className="py-3 px-4 font-medium">Document</th>
                 <th className="py-3 px-4 font-medium">Category</th>
                 <th className="py-3 px-4 font-medium">Format &amp; size</th>
@@ -1973,7 +1973,7 @@ export default function Documents({
                 <th className="py-3 px-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? "divide-[#ededed]/8" : "divide-[#171717]/8"}`}>
+            <tbody className={`divide-y ${isDark ? "divide-[#ededed]/[0.08]" : "divide-[#171717]/[0.08]"}`}>
               {documents.map((doc) => {
                 const { type: displayType, config: typeConfig } = getDocTypeInfo(doc);
                 const TypeIcon = typeConfig.icon;
@@ -2058,7 +2058,7 @@ export default function Documents({
                           onClick={() => handlePreviewDocument(doc)}
                           className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
                               : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
                           } ${btnMotion} ${focusRing}`}
                           title="Preview"
@@ -2071,7 +2071,7 @@ export default function Documents({
                           onClick={() => handleCopyLink(doc)}
                           className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                             isDark
-                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                              ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
                               : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
                           } ${btnMotion} ${focusRing}`}
                           title="Copy link"
@@ -2089,7 +2089,7 @@ export default function Documents({
                               onClick={() => handleEditClick(doc)}
                               className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                                 isDark
-                                  ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/8"
+                                  ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#a1a1a6] hover:text-[#ededed] border-[#ededed]/[0.08]"
                                   : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#525252] hover:text-[#171717] border-[#171717]/10"
                               } ${btnMotion} ${focusRing}`}
                               title="Edit"
@@ -2101,7 +2101,7 @@ export default function Documents({
                               onClick={() => handleDeleteClick(doc)}
                               className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
                                 isDark
-                                  ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/8"
+                                  ? "bg-[#232325] hover:bg-[#e5484d]/15 text-[#a1a1a6] hover:text-[#e5484d] border-[#ededed]/[0.08]"
                                   : "bg-[#ffffff] hover:bg-[#dc2626]/10 text-[#525252] hover:text-[#dc2626] border-[#171717]/10"
                               } ${btnMotion} ${focusRing}`}
                               title="Delete"
@@ -2136,7 +2136,7 @@ export default function Documents({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
           <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden`}>
             {/* Modal Header */}
-            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
               <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
                 Upload document
               </h3>
@@ -2156,7 +2156,7 @@ export default function Documents({
               {/* Scrollable Form Body */}
               <div className="p-6 space-y-5 overflow-y-auto flex-1 overscroll-contain">
                 {/* Storage Quota Summary */}
-                <div className={`${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"} border rounded-[10px] p-4`}>
+                <div className={`${isDark ? "bg-[#232325] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"} border rounded-[10px] p-4`}>
                   <div className="flex items-center justify-between text-[13px] mb-2">
                     <span className={`font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
                       Storage quota
@@ -2218,7 +2218,7 @@ export default function Documents({
                 {/* Warning if repository is full */}
                 {isStorageFull && (
                   <div className={`p-3 rounded-[8px] border text-[13px] flex items-start gap-2 ${
-                    isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/8 border-[#dc2626]/20 text-[#dc2626]"
+                    isDark ? "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#e5484d]" : "bg-[#dc2626]/[0.08] border-[#dc2626]/20 text-[#dc2626]"
                   }`}>
                     <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
                     <div>
@@ -2263,7 +2263,7 @@ export default function Documents({
                         ? isDark ? "border-[#e5484d]/30 bg-[#e5484d]/5 cursor-not-allowed" : "border-[#dc2626]/30 bg-[#dc2626]/5 cursor-not-allowed"
                         : isDraggingFiles
                         ? isDark ? "border-[#5b8def] bg-[#5b8def]/10" : "border-[#2557c7] bg-[#2557c7]/5"
-                        : isDark ? "border-[#ededed]/16 hover:border-[#ededed]/28 bg-[#232325]/60" : "border-[#171717]/16 hover:border-[#171717]/28 bg-[#f4f4f5]/70"
+                        : isDark ? "border-[#ededed]/[0.16] hover:border-[#ededed]/[0.28] bg-[#232325]/60" : "border-[#171717]/[0.16] hover:border-[#171717]/[0.28] bg-[#f4f4f5]/70"
                     } rounded-[10px] p-6 text-center transition-colors duration-150`}
                   >
                     <input
@@ -2301,7 +2301,7 @@ export default function Documents({
                         <div
                           key={item.id}
                           className={`p-3 rounded-[8px] border flex items-center gap-3 ${
-                            isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"
+                            isDark ? "bg-[#232325] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -2316,7 +2316,7 @@ export default function Documents({
                                 className={`w-full h-8 px-2.5 text-[13px] rounded-[6px] border focus:outline-none mb-1.5 ${
                                   isDark
                                     ? "bg-[#19191b] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
-                                    : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
+                                    : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
                                 }`}
                               />
                             ) : null}
@@ -2369,7 +2369,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border transition-colors focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
                       }`}
                     />
                   </div>
@@ -2387,7 +2387,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       {ALLOWED_CATEGORIES.map(c => (
@@ -2406,7 +2406,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="public_to_members">Authorized members</option>
@@ -2427,7 +2427,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="">None</option>
@@ -2449,7 +2449,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="">None</option>
@@ -2475,14 +2475,14 @@ export default function Documents({
                     className={`w-full p-3 text-[13px] rounded-[8px] border resize-none focus:outline-none ${
                       isDark
                         ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] placeholder-[#85858b] focus:border-[#5b8def]"
-                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
+                        : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] placeholder-[#737373] focus:border-[#2557c7]"
                     }`}
                   />
                 </div>
 
                 {/* Upload progress */}
                 {isSubmitting && selectedFiles.length > 0 && (
-                  <div className={`p-4 rounded-[10px] border ${isDark ? "bg-[#232325] border-[#ededed]/8" : "bg-[#f4f4f5] border-[#171717]/8"}`}>
+                  <div className={`p-4 rounded-[10px] border ${isDark ? "bg-[#232325] border-[#ededed]/[0.08]" : "bg-[#f4f4f5] border-[#171717]/[0.08]"}`}>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Loader2 className={`w-4 h-4 flex-shrink-0 animate-spin ${isDark ? "text-[#5b8def]" : "text-[#2557c7]"}`} strokeWidth={1.5} />
@@ -2523,7 +2523,7 @@ export default function Documents({
               </div>
 
               {/* Modal Footer */}
-              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
+              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
                 <button
                   type="button"
                   disabled={isSubmitting}
@@ -2578,7 +2578,7 @@ export default function Documents({
       {editModalOpen && activeDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
           <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden`}>
-            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
               <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
                 Edit document details
               </h3>
@@ -2606,7 +2606,7 @@ export default function Documents({
                     className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                       isDark
                         ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                        : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                     }`}
                   />
                 </div>
@@ -2622,7 +2622,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       {ALLOWED_CATEGORIES.map(c => (
@@ -2641,7 +2641,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="public_to_members">Authorized members</option>
@@ -2661,7 +2661,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="">None</option>
@@ -2683,7 +2683,7 @@ export default function Documents({
                       className={`w-full h-9 px-3 text-[13px] rounded-[8px] border focus:outline-none ${
                         isDark
                           ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                          : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                          : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                       }`}
                     >
                       <option value="">None</option>
@@ -2707,13 +2707,13 @@ export default function Documents({
                     className={`w-full p-3 text-[13px] rounded-[8px] border resize-none focus:outline-none ${
                       isDark
                         ? "bg-[#232325] border-[#ededed]/10 text-[#ededed] focus:border-[#5b8def]"
-                        : "bg-[#ffffff] border-[#171717]/12 text-[#171717] focus:border-[#2557c7]"
+                        : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] focus:border-[#2557c7]"
                     }`}
                   />
                 </div>
               </div>
 
-              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
+              <div className={`px-6 py-4 border-t ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-end gap-2 flex-shrink-0`}>
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
@@ -2740,7 +2740,7 @@ export default function Documents({
       {deleteModalOpen && activeDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px] overflow-hidden">
           <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden`}>
-            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-between flex-shrink-0`}>
               <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
                 Delete document
               </h3>
@@ -2759,7 +2759,7 @@ export default function Documents({
                 Permanently delete <span className={`font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>"{activeDoc.name}"</span>?
               </p>
               <div className={`p-3 rounded-[8px] border text-[12px] ${monoFont} space-y-1 ${
-                isDark ? "bg-[#232325] border-[#ededed]/8 text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/8 text-[#525252]"
+                isDark ? "bg-[#232325] border-[#ededed]/[0.08] text-[#a1a1a6]" : "bg-[#f4f4f5] border-[#171717]/[0.08] text-[#525252]"
               }`}>
                 <div className="truncate">File: {activeDoc.file_name}</div>
                 <div>Size: {formatBytes(activeDoc.file_size, 1)}</div>
@@ -2769,7 +2769,7 @@ export default function Documents({
               </p>
             </div>
             <div className={`px-6 py-4 border-t flex items-center justify-end gap-2 flex-shrink-0 ${
-              isDark ? "bg-[#141415] border-[#ededed]/8" : "bg-[#fafafa] border-[#171717]/8"
+              isDark ? "bg-[#141415] border-[#ededed]/[0.08]" : "bg-[#fafafa] border-[#171717]/[0.08]"
             }`}>
               <button
                 type="button"
@@ -2801,7 +2801,7 @@ export default function Documents({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-black/75 backdrop-blur-[2px]">
           <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden`}>
             {/* Preview Header */}
-            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between gap-4`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-between gap-4`}>
               <div className="min-w-0">
                 <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} truncate`} title={activeDoc.name}>
                   {activeDoc.name}
@@ -2861,10 +2861,10 @@ export default function Documents({
                 <iframe
                   src={previewUrl}
                   title={activeDoc.name}
-                  className={`w-full h-full rounded-[8px] border ${isDark ? "border-[#ededed]/8" : "border-[#171717]/10"}`}
+                  className={`w-full h-full rounded-[8px] border ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/10"}`}
                 />
               ) : (activeDoc.file_type === "Archive" || activeDoc.file_name?.toLowerCase().endsWith(".zip") || activeDoc.file_name?.toLowerCase().endsWith(".7z")) ? (
-                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
+                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
                   <FileArchive className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mx-auto mb-3`} strokeWidth={1.5} />
                   <h4 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-2`}>
                     Archive preview unavailable
@@ -2878,7 +2878,7 @@ export default function Documents({
                   })}
                 </div>
               ) : (
-                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/8" : "bg-[#ffffff] border-[#171717]/8 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
+                <div className={`text-center max-w-md p-6 ${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[12px]`}>
                   <FileText className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} mx-auto mb-3`} strokeWidth={1.5} />
                   <h4 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"} mb-2`}>
                     Preview unavailable for {activeDoc.file_type} files
@@ -2904,7 +2904,7 @@ export default function Documents({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]">
           <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/10 shadow-[0_16px_48px_rgba(0,0,0,0.45)]" : "bg-[#ffffff] border-[#171717]/10 shadow-[0_16px_48px_rgba(0,0,0,0.12)]"} border rounded-[16px] w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden`}>
             {/* Modal Header */}
-            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"} flex items-center justify-between gap-4`}>
+            <div className={`px-6 py-4 border-b ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"} flex items-center justify-between gap-4`}>
               <div>
                 <h3 className={`text-[15px] font-medium ${isDark ? "text-[#ededed]" : "text-[#171717]"}`}>
                   Member document access
@@ -2923,7 +2923,7 @@ export default function Documents({
             </div>
 
             {/* Modal Controls */}
-            <div className={`px-6 py-4 border-b space-y-3 ${isDark ? "border-[#ededed]/8 bg-[#19191b]" : "border-[#171717]/8 bg-[#ffffff]"}`}>
+            <div className={`px-6 py-4 border-b space-y-3 ${isDark ? "border-[#ededed]/[0.08] bg-[#19191b]" : "border-[#171717]/[0.08] bg-[#ffffff]"}`}>
               <div className="relative">
                 <Search
                   className={`w-4 h-4 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}
@@ -3009,11 +3009,11 @@ export default function Documents({
                       className={`p-4 rounded-[12px] transition-colors duration-150 border ${
                         hasAny
                           ? isDark
-                            ? "bg-[#232325] border-[#5b8def]/35"
+                            ? "bg-[#232325] border-[#5b8def]/[0.35]"
                             : "bg-[#f4f4f5]/80 border-[#2557c7]/30"
                           : isDark
-                          ? "bg-[#19191b] border-[#ededed]/8 hover:border-[#ededed]/14"
-                          : "bg-[#ffffff] border-[#171717]/8 hover:border-[#171717]/14"
+                          ? "bg-[#19191b] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.14]"
+                          : "bg-[#ffffff] border-[#171717]/[0.08] hover:border-[#171717]/[0.14]"
                       }`}
                     >
                       {/* Top Row */}
@@ -3054,7 +3054,7 @@ export default function Documents({
                       </div>
 
                       {/* Category Toggles */}
-                      <div className={`flex items-center gap-2 flex-wrap pt-3 border-t ${isDark ? "border-[#ededed]/8" : "border-[#171717]/8"}`}>
+                      <div className={`flex items-center gap-2 flex-wrap pt-3 border-t ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
                         <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"} mr-1`}>
                           Categories
                         </span>
@@ -3072,7 +3072,7 @@ export default function Documents({
                                     ? "bg-[#19191b] text-[#ededed] border-[#5b8def]/60"
                                     : "bg-[#ffffff] text-[#171717] border-[#2557c7]/60 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                                   : isDark
-                                  ? "bg-[#141415] text-[#85858b] border-[#ededed]/8 hover:text-[#ededed] hover:border-[#ededed]/16"
+                                  ? "bg-[#141415] text-[#85858b] border-[#ededed]/[0.08] hover:text-[#ededed] hover:border-[#ededed]/[0.16]"
                                   : "bg-[#ffffff] text-[#737373] border-[#171717]/10 hover:text-[#171717] hover:border-[#171717]/20"
                               }`}
                               title={`${isActive ? "Remove" : "Grant"} access to ${cat.label}`}
@@ -3091,7 +3091,7 @@ export default function Documents({
             </div>
 
             {/* Modal Footer */}
-            <div className={`px-6 py-4 border-t flex items-center justify-between gap-4 ${isDark ? "border-[#ededed]/8 bg-[#141415]" : "border-[#171717]/8 bg-[#fafafa]"}`}>
+            <div className={`px-6 py-4 border-t flex items-center justify-between gap-4 ${isDark ? "border-[#ededed]/[0.08] bg-[#141415]" : "border-[#171717]/[0.08] bg-[#fafafa]"}`}>
               <span className={`text-[12px] ${isDark ? "text-[#85858b]" : "text-[#737373]"}`}>
                 Changes apply immediately after saving
               </span>
@@ -3135,15 +3135,15 @@ export default function Documents({
           className={`fixed bottom-6 right-6 z-[60] max-w-sm flex items-center gap-3 px-4 py-3 rounded-[12px] border text-[13px] ${
             downloadToast.type === "error"
               ? isDark
-                ? "bg-[#19191b] border-[#e5484d]/35 text-[#e5484d] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+                ? "bg-[#19191b] border-[#e5484d]/[0.35] text-[#e5484d] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
                 : "bg-[#ffffff] border-[#dc2626]/30 text-[#dc2626] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
               : downloadToast.type === "success"
               ? isDark
-                ? "bg-[#19191b] border-[#4cc38a]/35 text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+                ? "bg-[#19191b] border-[#4cc38a]/[0.35] text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
                 : "bg-[#ffffff] border-[#16a34a]/30 text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
               : isDark
-              ? "bg-[#19191b] border-[#ededed]/12 text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
-              : "bg-[#ffffff] border-[#171717]/12 text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+              ? "bg-[#19191b] border-[#ededed]/[0.12] text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+              : "bg-[#ffffff] border-[#171717]/[0.12] text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
           }`}
         >
           {downloadToast.type === "loading" ? (
