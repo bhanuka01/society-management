@@ -228,7 +228,7 @@ export default function CycleSelector({
 
       {open && (
         <div
-          className={`absolute right-0 mt-2 w-64 rounded-[12px] border z-50 p-1.5 text-[13px] ${
+          className={`cycle-selector-menu absolute right-0 mt-2 w-64 rounded-[12px] border z-50 p-1.5 text-[13px] ${
             isDark
               ? "bg-[#19191b] border-[rgba(237,237,237,0.12)] text-[#ededed] shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
               : "bg-white border-[rgba(23,23,23,0.12)] text-[#171717] shadow-[0_8px_24px_rgba(0,0,0,0.08)]"

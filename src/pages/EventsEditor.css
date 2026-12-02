@@ -1,0 +1,340 @@
+.event-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100% - 32px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--sb-text);
+  color-scheme: var(--color-scheme);
+  font: 14px/20px var(--sans);
+  letter-spacing: normal;
+}
+
+.event-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.event-dialog-form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 34px);
+  max-height: calc(100dvh - 34px);
+}
+
+.event-dialog-header,
+.event-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 24px;
+  flex-shrink: 0;
+}
+
+.event-dialog-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--sb-border);
+}
+
+.event-dialog-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.event-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+
+.event-dialog-body > * {
+  flex-shrink: 0;
+}
+
+.event-dialog-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.event-dialog-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.event-dialog label,
+.event-dialog-label,
+.event-dialog legend {
+  color: var(--sb-text);
+  font: 500 13px/16px var(--sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.event-dialog-field label > [aria-hidden] {
+  color: var(--sb-negative);
+}
+
+.event-dialog input:not([type]),
+.event-dialog select,
+.event-dialog textarea,
+.event-dialog .dp-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--sb-text);
+  font: 14px/20px var(--sans);
+}
+
+.event-dialog :is(input, textarea)::placeholder,
+.event-dialog .dp-placeholder {
+  color: var(--sb-text-muted);
+}
+
+.event-dialog :is(#event-id, #event-time, .dp-trigger-text) {
+  font-variant-numeric: tabular-nums;
+}
+
+.event-dialog textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.event-dialog .dp-trigger--open {
+  border-color: var(--sb-accent);
+  box-shadow: none;
+}
+
+.event-dialog :is(button, input, select, textarea):focus-visible,
+.event-dialog-flyer input:focus-visible + label {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 2px;
+}
+
+.event-dialog-options {
+  padding: 12px;
+  border: 1px solid var(--sb-border);
+  border-radius: 8px;
+  background: var(--bg2);
+}
+
+.event-dialog-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.event-dialog-option input {
+  appearance: auto;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--sb-accent);
+  cursor: pointer;
+}
+
+.event-dialog-option small,
+.event-dialog-flyer span {
+  display: block;
+  color: var(--sb-text-secondary);
+  font: 400 13px/20px var(--sans);
+}
+
+.event-dialog-option small {
+  margin-top: 4px;
+}
+
+.event-dialog-flyer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.event-dialog-flyer img {
+  flex: none;
+  width: 48px;
+  height: 56px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--bg2);
+}
+
+.event-dialog-flyer input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.event-dialog-flyer span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-dialog-committee {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sb-border);
+}
+
+.event-dialog-committee h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.event-dialog fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.event-dialog legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.event-dialog-positions,
+.event-dialog-custom-position,
+.event-dialog-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.event-dialog-positions {
+  flex-wrap: wrap;
+}
+
+.event-dialog-close,
+.event-dialog-button,
+.event-dialog-position {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--sb-text);
+  font: 500 13px/16px var(--sans);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.event-dialog-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  color: var(--sb-text-secondary);
+}
+
+.event-dialog-button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+.event-dialog-position {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.event-dialog-position svg {
+  flex-shrink: 0;
+}
+
+.event-dialog-position[aria-pressed='true'],
+.event-dialog-position[aria-label] {
+  background: var(--surface2);
+}
+
+.event-dialog :is(.event-dialog-close, .event-dialog-button, .event-dialog-position):hover:not(:disabled) {
+  background: var(--sb-active);
+}
+
+.event-dialog-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--sb-border);
+}
+
+.event-dialog-message {
+  flex: 1 1 180px;
+  margin: 0;
+  color: var(--sb-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.event-dialog-message[role='alert'] {
+  color: var(--sb-negative);
+}
+
+.event-dialog .event-dialog-save {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.event-dialog .event-dialog-save:hover:not(:disabled) {
+  background: var(--accent2);
+}
+
+.event-dialog :disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 540px) {
+  .event-dialog {
+    width: calc(100% - 16px);
+  }
+
+  .event-dialog-form {
+    max-height: calc(100vh - 18px);
+    max-height: calc(100dvh - 18px);
+  }
+
+  .event-dialog-header,
+  .event-dialog-body,
+  .event-dialog-footer {
+    padding-inline: 16px;
+  }
+
+  .event-dialog-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

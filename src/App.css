@@ -611,6 +611,11 @@ body {
   color: var(--sb-text);
 }
 
+.sidebar-action-row[aria-expanded='true'] {
+  background: var(--sb-active);
+  color: var(--sb-text);
+}
+
 .sidebar-action-row:active {
   transform: scale(0.98);
 }
@@ -2135,6 +2140,13 @@ select option {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.mobile-assistant-trigger {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
 }
 
 .mobile-telemetry-dot {
@@ -3896,7 +3908,26 @@ html:not(.dark) .markdown-body th {
   }
 }
 
-/* ── Document Repository Scoped Control Overrides ── */
+/* ── Document Repository Layout & Scoped Controls ── */
+@media (min-width: 769px) {
+  .page-wrapper:has(> .doc-repo) {
+    max-width: 1440px;
+    padding: 20px 24px 24px;
+  }
+}
+
+.doc-repo-grid {
+  display: grid;
+  /* Fit as many usable cards as possible, up to five per row. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(184px, calc((100% - 48px) / 5))), 1fr));
+  gap: 12px;
+}
+
+.doc-repo-card-actions button {
+  width: 28px;
+  flex: 0 0 28px;
+}
+
 .app-shell .doc-repo input:not([type='checkbox']):not([type='radio']):not([type='file']) {
   min-height: 36px !important;
   height: 36px;
@@ -3920,6 +3951,45 @@ html:not(.dark) .markdown-body th {
 }
 
 /* ── Attendance Page Responsive Layout & Scoped Input Overrides ── */
+.main-content:has(> .page-wrapper > .att-page) {
+  background: var(--bg2);
+}
+
+.page-wrapper:has(> .att-page) {
+  padding: 0;
+  max-width: none;
+}
+
+.att-content {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 20px 24px 24px;
+}
+
+.att-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.att-header-copy {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .att-content {
+    padding: 16px 16px calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .att-header-row .cycle-selector-menu {
+    left: 0;
+    right: auto;
+  }
+}
+
 .att-row-sm,
 .att-row-md,
 .att-row-lg,

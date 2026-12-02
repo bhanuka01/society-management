@@ -1103,7 +1103,6 @@ export default function Attendance({
   }, [myAttendance, mySearch]);
 
   // Shared Graphite + Cobalt design tokens
-  const pageBg = isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]";
   const cardSurface = isDark
     ? "bg-[#19191b] border-[#ededed]/[0.08]"
     : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.05)]";
@@ -1140,7 +1139,7 @@ export default function Attendance({
   const qrProgressPct = Math.max(0, Math.min(100, (qrCountdown / 60) * 100));
 
   return (
-    <div className={`att-page min-h-screen ${pageBg} pb-24`}>
+    <div className={`att-page ${textPrimary}`}>
       {/* ── TOAST NOTIFICATION ── */}
       {notification && (
         <div
@@ -1159,11 +1158,11 @@ export default function Attendance({
       )}
 
       {/* ── MAIN CONTENT CONTAINER ── */}
-      <div className="max-w-[1440px] mx-auto px-6 py-6 md:px-8 space-y-6">
+      <div className="att-content space-y-6">
         {/* ── PAGE HEADER ── */}
         <header className={`flex flex-col gap-4 pb-5 border-b ${hairline}`}>
-          <div className="att-row-lg">
-            <div className="min-w-0">
+          <div className="att-header-row">
+            <div className="att-header-copy">
               <div className="flex items-baseline gap-3 flex-wrap">
                 <h1 className={`text-[24px] font-medium leading-[1.2] tracking-[-0.015em] ${textPrimary}`}>
                   Attendance
@@ -1184,7 +1183,7 @@ export default function Attendance({
             </div>
 
             {/* Header Controls: Cycle, Event Selector, Single Primary Scan CTA */}
-            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <CycleSelector variant="toolbar" theme={currentTheme} />
               {(activeTab === "members" || activeTab === "csv") && (
                 <div className="w-56 sm:w-64">

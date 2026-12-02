@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../supabaseClient";
 import { resizeImage } from "../utils/imageOptimizer";
 import Pagination, { PAGE_SIZE } from "../components/Pagination";
@@ -23,6 +24,7 @@ import {
 import { StudentNameLink } from "../components/StudentProfileContext";
 import { useCycle } from "../context/CycleContext";
 import CycleSelector from "../components/CycleSelector";
+import "./EventsEditor.css";
 
 const STANDARD_OC_POSITIONS = [
   "OC President",
@@ -125,6 +127,7 @@ export default function Events({ isAdmin = false, session, theme }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all", "upcoming", "ongoing", "past"
   const [modal, setModal] = useState(false);
+  const eventDialogRef = useRef(null);
   const [editTarget, setEditTarget] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [flyerFile, setFlyerFile] = useState(null);
@@ -307,7 +310,7 @@ export default function Events({ isAdmin = false, session, theme }) {
     }
   };
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setModal(false);
     setMsg(null);
     setFlyerFile(null);
@@ -315,6 +318,36 @@ export default function Events({ isAdmin = false, session, theme }) {
       URL.revokeObjectURL(flyerPreview);
       setFlyerPreview(null);
     }
+  }, [flyerPreview]);
+
+  useLayoutEffect(() => {
+    if (!modal) return;
+    const dialog = eventDialogRef.current;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      opener?.focus({ preventScroll: true });
+    };
+  }, [modal]);
+
+  useEffect(() => {
+    if (!modal || msg?.type !== "success") return;
+    const timeout = setTimeout(closeModal, msg.closeDelay ?? 800);
+    return () => clearTimeout(timeout);
+  }, [modal, msg, closeModal]);
+
+  const addCustomPosition = () => {
+    const position = customPosInput.trim();
+    if (!position) return;
+
+    setForm((currentForm) => {
+      const positions = currentForm.available_oc_positions ?? STANDARD_OC_POSITIONS;
+      return positions.includes(position)
+        ? currentForm
+        : { ...currentForm, available_oc_positions: [...positions, position] };
+    });
+    setCustomPosInput("");
   };
 
   const handleFlyerChange = (e) => {
@@ -431,10 +464,12 @@ export default function Events({ isAdmin = false, session, theme }) {
     members.find((m) => m.st_id === stId)?.name || stId;
 
   const handleSave = async () => {
+    if (saving || msg?.type === "success") return;
     if (!form.event_id.trim() || !form.name.trim() || !form.date) {
       setMsg({ type: "error", text: "Event ID, name, and date are required" });
       return;
     }
+    setMsg(null);
     setSaving(true);
 
     let flyerUrl = form.flyer_url || null;
@@ -510,12 +545,12 @@ export default function Events({ isAdmin = false, session, theme }) {
         setSaving(false);
         setMsg({
           type: "success",
+          closeDelay: 1500,
           text:
             (editTarget ? "Event updated" : "Event created") +
             " — run available-oc-positions-setup.sql to save role presets",
         });
         load(page, search);
-        setTimeout(closeModal, 1500);
         return;
       }
     }
@@ -530,7 +565,6 @@ export default function Events({ isAdmin = false, session, theme }) {
       text: editTarget ? "Event updated" : "Event created",
     });
     load(page, search);
-    setTimeout(closeModal, 800);
   };
 
   const handleApplySave = async () => {
@@ -1359,447 +1393,296 @@ export default function Events({ isAdmin = false, session, theme }) {
       </div>
 
       {/* ── Modal 1: Create / Edit Event ────────────────────────────────────── */}
-      {modal && (
-        <div
-          className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 overflow-y-auto"
-          onClick={(e) => e.target === e.currentTarget && closeModal()}
+      {modal && createPortal(
+        <dialog
+          ref={eventDialogRef}
+          className="event-dialog"
+          aria-labelledby="event-dialog-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            if (!saving) closeModal();
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) closeModal();
+          }}
         >
-          <div
-            className={`border rounded-[16px] w-full max-w-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto ${cardSurface} ${
-              isDark
-                ? "shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
-                : "shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
-            }`}
+          <form
+            className="event-dialog-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSave();
+            }}
           >
-            <div
-              className={`flex justify-between items-center pb-4 border-b ${hairline}`}
-            >
-              <div>
-                <h2 className={`text-[16px] font-medium ${primaryText}`}>
-                  {editTarget ? `Edit event #${editTarget}` : "Create event"}
-                </h2>
-                <p className={`text-[13px] mt-0.5 ${mutedText}`}>
-                  Configure schedule details, visibility, and OC positions
-                </p>
-              </div>
+            <header className="event-dialog-header">
+              <h2 id="event-dialog-title">
+                {editTarget ? `Edit event #${editTarget}` : "Create event"}
+              </h2>
               <button
                 type="button"
                 onClick={closeModal}
-                aria-label="Close modal"
-                className={`w-8 h-8 rounded-[6px] inline-flex items-center justify-center cursor-pointer ${ghostIconBtn}`}
+                disabled={saving}
+                aria-label="Close event dialog"
+                className="event-dialog-close"
               >
-                <X className="w-4 h-4" strokeWidth={1.5} />
+                <X width={16} height={16} strokeWidth={1.5} />
               </button>
-            </div>
+            </header>
 
-            {msg && (
-              <div
-                className={`p-3 rounded-[8px] text-[13px] border ${
-                  msg.type === "error"
-                    ? isDark
-                      ? "bg-[#e5484d]/10 text-[#e5484d] border-[#e5484d]/30"
-                      : "bg-[#dc2626]/8 text-[#dc2626] border-[#dc2626]/25"
-                    : isDark
-                    ? "bg-[#4cc38a]/10 text-[#4cc38a] border-[#4cc38a]/30"
-                    : "bg-[#16a34a]/8 text-[#16a34a] border-[#16a34a]/25"
-                }`}
-              >
-                {msg.text}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  Event ID <span className={negativeText}>*</span>
-                </label>
-                <input
-                  placeholder="e.g. 20261"
-                  value={form.event_id}
-                  onChange={(e) =>
-                    setForm({ ...form, event_id: e.target.value })
-                  }
-                  disabled={!!editTarget}
-                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono disabled:opacity-45 ${inputBase}`}
-                />
-              </div>
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  Date <span className={negativeText}>*</span>
-                </label>
-                <DatePicker
-                  value={form.date}
-                  onChange={(v) => setForm({ ...form, date: v })}
-                  placeholder="Select date"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-              >
-                Event name <span className={negativeText}>*</span>
-              </label>
-              <input
-                placeholder="Event title"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={`w-full h-9 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label
-                className={`flex items-start gap-3 p-3 rounded-[8px] border cursor-pointer select-none ${insetSurface}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={form.is_public !== false}
-                  onChange={(e) =>
-                    setForm({ ...form, is_public: e.target.checked })
-                  }
-                  className="w-4 h-4 mt-0.5 rounded accent-[#2557c7]"
-                />
-                <div>
-                  <span className={`text-[13px] font-medium block ${primaryText}`}>
-                    Public visibility
-                  </span>
-                  <span className={`text-[12px] block mt-0.5 ${mutedText}`}>
-                    Show on the public society website
-                  </span>
+            <div className="event-dialog-body">
+              <div className="event-dialog-row">
+                <div className="event-dialog-field">
+                  <label htmlFor="event-id">
+                    Event ID <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="event-id"
+                    placeholder="e.g. 20261"
+                    value={form.event_id}
+                    onChange={(e) => setForm({ ...form, event_id: e.target.value })}
+                    disabled={!!editTarget}
+                    aria-required="true"
+                  />
                 </div>
-              </label>
+                <div className="event-dialog-field">
+                  <label id="event-date-label" htmlFor="event-date">
+                    Date <span aria-hidden="true">*</span>
+                  </label>
+                  <DatePicker
+                    triggerId="event-date"
+                    labelId="event-date-label"
+                    value={form.date}
+                    onChange={(date) => setForm({ ...form, date })}
+                  />
+                </div>
+              </div>
 
-              <label
-                className={`flex items-start gap-3 p-3 rounded-[8px] border cursor-pointer select-none ${insetSurface}`}
-              >
+              <div className="event-dialog-field">
+                <label htmlFor="event-name">
+                  Event name <span aria-hidden="true">*</span>
+                </label>
                 <input
-                  type="checkbox"
-                  checked={form.self_attendance_enabled === true}
-                  onChange={(e) =>
-                    setForm({
+                  id="event-name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  aria-required="true"
+                />
+              </div>
+
+              <div className="event-dialog-row event-dialog-options">
+                <label className="event-dialog-option">
+                  <input
+                    type="checkbox"
+                    checked={form.is_public !== false}
+                    onChange={(e) => setForm({ ...form, is_public: e.target.checked })}
+                  />
+                  Show on the public website
+                </label>
+                <label className="event-dialog-option">
+                  <input
+                    type="checkbox"
+                    checked={form.self_attendance_enabled === true}
+                    onChange={(e) => setForm({
                       ...form,
                       self_attendance_enabled: e.target.checked,
-                    })
-                  }
-                  className="w-4 h-4 mt-0.5 rounded accent-[#2557c7]"
-                />
-                <div>
-                  <span className={`text-[13px] font-medium block ${primaryText}`}>
-                    Self check-in
-                  </span>
-                  <span className={`text-[12px] block mt-0.5 ${mutedText}`}>
-                    Allow members to mark their own attendance
-                  </span>
-                </div>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  Time window
-                </label>
-                <input
-                  placeholder="10:00 AM - 1:00 PM"
-                  value={form.time || ""}
-                  onChange={(e) => setForm({ ...form, time: e.target.value })}
-                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono ${inputBase}`}
-                />
-              </div>
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  Tally form ID or URL
-                </label>
-                <input
-                  placeholder="mBQKkN"
-                  value={form.tally_link || ""}
-                  onChange={(e) =>
-                    setForm({ ...form, tally_link: e.target.value })
-                  }
-                  className={`w-full h-9 border rounded-[8px] px-3 text-[13px] adss-mono ${inputBase}`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-              >
-                Description
-              </label>
-              <textarea
-                placeholder="Agenda, speakers, venue"
-                value={form.description || ""}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-                className={`w-full h-24 border rounded-[8px] p-3 text-[13px] resize-none ${inputBase}`}
-              />
-            </div>
-
-            <div>
-              <label
-                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-              >
-                Event flyer
-              </label>
-              <div
-                className={`flex items-center gap-4 p-3 rounded-[8px] border ${insetSurface}`}
-              >
-                {flyerPreview || form.flyer_url ? (
-                  <img
-                    src={flyerPreview || form.flyer_url}
-                    alt="Flyer preview"
-                    className={`w-14 h-16 object-cover rounded-[6px] border shrink-0 ${hairline}`}
+                    })}
+                    aria-describedby="event-check-in-help"
                   />
-                ) : (
-                  <div
-                    className={`w-14 h-16 rounded-[6px] border border-dashed flex items-center justify-center text-[12px] shrink-0 ${hairline} ${mutedText}`}
-                  >
-                    None
-                  </div>
-                )}
-                <div className="flex flex-col gap-1.5 min-w-0">
+                  <span>
+                    Allow self check-in
+                    <small id="event-check-in-help">Members can mark their own attendance</small>
+                  </span>
+                </label>
+              </div>
+
+              <div className="event-dialog-row">
+                <div className="event-dialog-field">
+                  <label htmlFor="event-time">Time window</label>
+                  <input
+                    id="event-time"
+                    placeholder="10:00 AM – 1:00 PM"
+                    value={form.time || ""}
+                    onChange={(e) => setForm({ ...form, time: e.target.value })}
+                  />
+                </div>
+                <div className="event-dialog-field">
+                  <label htmlFor="event-tally">Tally form ID or URL</label>
+                  <input
+                    id="event-tally"
+                    placeholder="mBQKkN"
+                    value={form.tally_link || ""}
+                    onChange={(e) => setForm({ ...form, tally_link: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="event-dialog-field">
+                <label htmlFor="event-description">Description</label>
+                <textarea
+                  id="event-description"
+                  placeholder="Agenda, speakers, venue"
+                  value={form.description || ""}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </div>
+
+              <div className="event-dialog-field">
+                <span className="event-dialog-label">Event flyer</span>
+                <div className="event-dialog-flyer">
+                  {(flyerPreview || form.flyer_url) && (
+                    <img src={flyerPreview || form.flyer_url} alt="Event flyer preview" />
+                  )}
                   <input
                     type="file"
                     accept="image/*"
                     id="event-flyer-upload"
+                    aria-label="Choose event flyer"
+                    aria-describedby="event-flyer-details"
                     onChange={handleFlyerChange}
-                    className="hidden"
                   />
-                  <label
-                    htmlFor="event-flyer-upload"
-                    className={`h-8 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center self-start cursor-pointer ${secondaryBtn}`}
-                  >
+                  <label htmlFor="event-flyer-upload" className="event-dialog-button">
                     Choose image
                   </label>
-                  <span
-                    className={`text-[12px] adss-mono truncate max-w-[260px] ${mutedText}`}
-                  >
-                    {flyerFile
-                      ? flyerFile.name
-                      : form.flyer_url
-                      ? "Existing flyer retained"
-                      : "JPEG or PNG"}
+                  <span id="event-flyer-details">
+                    {flyerFile?.name || (form.flyer_url ? "Current flyer" : "Image file")}
                   </span>
                 </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  OC application start
-                </label>
-                <DatePicker
-                  value={form.apply_start_date}
-                  onChange={(v) => setForm({ ...form, apply_start_date: v })}
-                  placeholder="Start date"
-                />
-              </div>
-              <div>
-                <label
-                  className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-                >
-                  OC application end
-                </label>
-                <DatePicker
-                  value={form.apply_end_date}
-                  onChange={(v) => setForm({ ...form, apply_end_date: v })}
-                  placeholder="Deadline"
-                />
-              </div>
-            </div>
+              <section className="event-dialog-committee" aria-labelledby="event-committee-title">
+                <h3 id="event-committee-title">Organizing committee</h3>
+                <div className="event-dialog-row">
+                  <div className="event-dialog-field">
+                    <label id="event-application-start-label" htmlFor="event-application-start">
+                      Applications open
+                    </label>
+                    <DatePicker
+                      triggerId="event-application-start"
+                      labelId="event-application-start-label"
+                      value={form.apply_start_date}
+                      onChange={(date) => setForm({ ...form, apply_start_date: date })}
+                      placeholder="Start date"
+                    />
+                  </div>
+                  <div className="event-dialog-field">
+                    <label id="event-application-end-label" htmlFor="event-application-end">
+                      Applications close
+                    </label>
+                    <DatePicker
+                      triggerId="event-application-end"
+                      labelId="event-application-end-label"
+                      value={form.apply_end_date}
+                      onChange={(date) => setForm({ ...form, apply_end_date: date })}
+                      placeholder="Deadline"
+                    />
+                  </div>
+                </div>
 
-            <div className={`p-4 rounded-[8px] border space-y-3 ${insetSurface}`}>
-              <label className={`block text-[13px] font-medium ${secondaryText}`}>
-                Available OC positions
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {STANDARD_OC_POSITIONS.map((pos) => {
-                  const currentArr = Array.isArray(form.available_oc_positions)
-                    ? form.available_oc_positions
-                    : STANDARD_OC_POSITIONS;
-                  const isSelected = currentArr.includes(pos);
-                  return (
-                    <button
-                      key={pos}
-                      type="button"
-                      onClick={() => {
-                        const nextArr = isSelected
-                          ? currentArr.filter((p) => p !== pos)
-                          : [...currentArr, pos];
-                        setForm({ ...form, available_oc_positions: nextArr });
-                      }}
-                      className={`h-7 px-2.5 rounded-[6px] text-[12px] inline-flex items-center gap-1.5 border cursor-pointer transition-[background-color,border-color,color] duration-150 ${focusRing} ${
-                        isSelected
-                          ? isDark
-                            ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.2)]"
-                            : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30 font-medium"
-                          : `${cardSurface} ${mutedText} ${
-                              isDark
-                                ? "hover:text-[#ededed]"
-                                : "hover:text-[#171717]"
-                            }`
-                      }`}
-                    >
-                      {isSelected ? (
-                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                      ) : (
-                        <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                      )}
-                      <span>{pos}</span>
-                    </button>
-                  );
-                })}
-                {Array.isArray(form.available_oc_positions) &&
-                  form.available_oc_positions
-                    .filter((p) => !STANDARD_OC_POSITIONS.includes(p))
-                    .map((customPos) => (
-                      <button
-                        key={customPos}
-                        type="button"
-                        onClick={() => {
-                          const nextArr = form.available_oc_positions.filter(
-                            (p) => p !== customPos
-                          );
-                          setForm({ ...form, available_oc_positions: nextArr });
-                        }}
-                        className={`h-7 px-2.5 rounded-[6px] text-[12px] inline-flex items-center gap-1.5 border cursor-pointer ${
-                          isDark
-                            ? "bg-[#232325] text-[#ededed] border-[rgba(237,237,237,0.2)]"
-                            : "bg-[#2557c7]/10 text-[#2557c7] border-[#2557c7]/30 font-medium"
-                        }`}
-                      >
-                        <span>{customPos}</span>
-                        <X className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
-                    ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  placeholder="Add custom position"
-                  value={customPosInput}
-                  onChange={(e) => setCustomPosInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (customPosInput.trim()) {
-                        const currentArr = Array.isArray(
-                          form.available_oc_positions
-                        )
-                          ? form.available_oc_positions
-                          : STANDARD_OC_POSITIONS;
-                        if (!currentArr.includes(customPosInput.trim())) {
-                          setForm({
+                <fieldset className="event-dialog-field">
+                  <legend>Available positions</legend>
+                  <div className="event-dialog-positions">
+                    {STANDARD_OC_POSITIONS.map((position) => {
+                      const positions = form.available_oc_positions ?? STANDARD_OC_POSITIONS;
+                      const selected = positions.includes(position);
+                      return (
+                        <button
+                          key={position}
+                          type="button"
+                          className="event-dialog-position"
+                          aria-pressed={selected}
+                          onClick={() => setForm({
                             ...form,
-                            available_oc_positions: [
-                              ...currentArr,
-                              customPosInput.trim(),
-                            ],
-                          });
+                            available_oc_positions: selected
+                              ? positions.filter((item) => item !== position)
+                              : [...positions, position],
+                          })}
+                        >
+                          {selected && <Check width={16} height={16} strokeWidth={1.5} />}
+                          {position}
+                        </button>
+                      );
+                    })}
+                    {form.available_oc_positions
+                      ?.filter((position) => !STANDARD_OC_POSITIONS.includes(position))
+                      .map((position) => (
+                        <button
+                          key={position}
+                          type="button"
+                          className="event-dialog-position"
+                          aria-label={`Remove ${position}`}
+                          onClick={() => setForm({
+                            ...form,
+                            available_oc_positions: form.available_oc_positions.filter(
+                              (item) => item !== position,
+                            ),
+                          })}
+                        >
+                          {position}
+                          <X width={16} height={16} strokeWidth={1.5} />
+                        </button>
+                      ))}
+                  </div>
+                  <div className="event-dialog-custom-position">
+                    <input
+                      aria-label="Custom position"
+                      placeholder="Custom position"
+                      value={customPosInput}
+                      onChange={(e) => setCustomPosInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          addCustomPosition();
                         }
-                        setCustomPosInput("");
-                      }
-                    }
-                  }}
-                  className={`flex-1 h-8 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
-                />
+                      }}
+                    />
+                    <button type="button" className="event-dialog-button" onClick={addCustomPosition}>
+                      Add
+                    </button>
+                  </div>
+                </fieldset>
+
+                <div className="event-dialog-field">
+                  <label htmlFor="event-oc-lead">Assigned OC lead</label>
+                  <select
+                    id="event-oc-lead"
+                    value={form.oc_st_id}
+                    onChange={(e) => setForm({ ...form, oc_st_id: e.target.value })}
+                  >
+                    <option value="">No OC assigned</option>
+                    {form.oc_st_id && !eventOcMembers.some((member) => member.st_id === form.oc_st_id) && (
+                      <option value={form.oc_st_id}>
+                        {form.oc_st_id} — {getMemberName(form.oc_st_id)}
+                      </option>
+                    )}
+                    {eventOcMembers.map(({ st_id, name }) => (
+                      <option key={st_id} value={st_id}>{st_id} — {name}</option>
+                    ))}
+                  </select>
+                </div>
+              </section>
+            </div>
+
+            <footer className="event-dialog-footer">
+              {msg && (
+                <p className="event-dialog-message" role={msg.type === "error" ? "alert" : "status"}>
+                  {msg.text}
+                </p>
+              )}
+              <div className="event-dialog-actions">
+                <button type="button" className="event-dialog-button" onClick={closeModal} disabled={saving}>
+                  Cancel
+                </button>
                 <button
-                  type="button"
-                  onClick={() => {
-                    if (customPosInput.trim()) {
-                      const currentArr = Array.isArray(
-                        form.available_oc_positions
-                      )
-                        ? form.available_oc_positions
-                        : STANDARD_OC_POSITIONS;
-                      if (!currentArr.includes(customPosInput.trim())) {
-                        setForm({
-                          ...form,
-                          available_oc_positions: [
-                            ...currentArr,
-                            customPosInput.trim(),
-                          ],
-                        });
-                      }
-                      setCustomPosInput("");
-                    }
-                  }}
-                  className={`h-8 px-3 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
+                  type="submit"
+                  className="event-dialog-button event-dialog-save"
+                  disabled={saving || msg?.type === "success"}
                 >
-                  Add
+                  {saving ? "Saving…" : editTarget ? "Save changes" : "Create event"}
                 </button>
               </div>
-            </div>
-
-            <div>
-              <label
-                className={`block text-[13px] font-medium mb-2 ${secondaryText}`}
-              >
-                Assigned OC lead
-              </label>
-              <select
-                value={form.oc_st_id}
-                onChange={(e) => setForm({ ...form, oc_st_id: e.target.value })}
-                className={`w-full h-9 border rounded-[8px] px-3 text-[13px] ${inputBase}`}
-              >
-                <option value="">No OC assigned</option>
-                {(() => {
-                  const options = [...eventOcMembers];
-                  if (
-                    form.oc_st_id &&
-                    !options.some((o) => o.st_id === form.oc_st_id)
-                  ) {
-                    options.push({
-                      st_id: form.oc_st_id,
-                      name: getMemberName(form.oc_st_id),
-                    });
-                  }
-                  return options.map((m) => (
-                    <option key={m.st_id} value={m.st_id}>
-                      {m.st_id} — {m.name}
-                    </option>
-                  ));
-                })()}
-              </select>
-            </div>
-
-            <div className={`flex justify-end gap-2 pt-4 border-t ${hairline}`}>
-              <button
-                type="button"
-                onClick={closeModal}
-                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer disabled:opacity-40 ${primaryBtn}`}
-              >
-                {saving
-                  ? "Saving..."
-                  : editTarget
-                  ? "Save changes"
-                  : "Create event"}
-              </button>
-            </div>
-          </div>
-        </div>
+            </footer>
+          </form>
+        </dialog>,
+        document.body,
       )}
 
       {/* ── Modal 2: Apply for Organizing Committee ─────────────────────────── */}

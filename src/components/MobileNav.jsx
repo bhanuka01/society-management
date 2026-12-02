@@ -32,6 +32,7 @@ export default function MobileNav({
   handleLogout,
   connected = null,
   canAccessAi = false,
+  assistantTrigger,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -133,6 +134,7 @@ export default function MobileNav({
         </div>
 
         <div className="mobile-topbar-right">
+          {assistantTrigger}
           {/* Connection status indicator */}
           <div
             className="mobile-telemetry-dot"

@@ -4,6 +4,24 @@ import { useAiChat } from "./AiChatContext";
 import AdssAiIcon from "./AdssAiIcon";
 import ChatConversation from "./ChatConversation";
 
+export function ChatWidgetTrigger({ className, children }) {
+  const { isWidgetOpen, toggleWidget } = useAiChat();
+
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={toggleWidget}
+      aria-label={isWidgetOpen ? "Close ADSS Portal Intelligence" : "Open ADSS Portal Intelligence"}
+      aria-expanded={isWidgetOpen}
+      aria-controls="adss-ai-widget-panel"
+      title="ADSS Portal Intelligence (Ctrl+/)"
+    >
+      {children}
+    </button>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    ChatWidget — Floating ADSS Portal Intelligence Trigger & Panel
    Graphite + Cobalt neutral system, 4px grid, quiet chrome.
@@ -13,6 +31,7 @@ export default function ChatWidget({
   session = {},
   onNavigate,
   theme,
+  floatingTrigger = true,
 }) {
   const userRole = session?.role || role || "guest";
   const {
@@ -29,12 +48,18 @@ export default function ChatWidget({
 
   const panelRef = useRef(null);
   const inputRef = useRef(null);
-  const toggleRef = useRef(null);
 
   useEffect(() => {
-    if (isWidgetOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
+    if (!isWidgetOpen) return;
+
+    const previousFocus = document.activeElement;
+    const panel = panelRef.current;
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 100);
+
+    return () => {
+      clearTimeout(focusTimer);
+      if (panel?.contains(document.activeElement)) previousFocus?.focus();
+    };
   }, [isWidgetOpen]);
 
   useEffect(() => {
@@ -47,7 +72,6 @@ export default function ChatWidget({
 
       if (e.key === "Escape" && isWidgetOpen) {
         closeWidget();
-        toggleRef.current?.focus();
       }
     };
 
@@ -83,33 +107,24 @@ export default function ChatWidget({
 
   return (
     <div className="adss-ai-widget-root" data-theme={theme}>
-      {/* Floating Trigger Button */}
-      <div className="adss-ai-trigger-container">
-        <button
-          ref={toggleRef}
-          id="adss-ai-widget-toggle"
-          type="button"
-          className={`adss-ai-trigger-btn ${isWidgetOpen ? "adss-ai-trigger-btn--open" : ""}`}
-          onClick={toggleWidget}
-          aria-label={isWidgetOpen ? "Close ADSS Portal Intelligence" : "Open ADSS Portal Intelligence"}
-          aria-expanded={isWidgetOpen}
-          aria-controls="adss-ai-widget-panel"
-          title="ADSS Portal Intelligence (Ctrl+/)"
-        >
-          {isWidgetOpen ? (
-            <X size={18} strokeWidth={1.5} />
-          ) : (
-            <AdssAiIcon size={20} variant="brand" />
-          )}
+      {floatingTrigger && (
+        <div className="adss-ai-trigger-container">
+          <ChatWidgetTrigger className="adss-ai-trigger-btn">
+            {isWidgetOpen ? (
+              <X size={18} strokeWidth={1.5} />
+            ) : (
+              <AdssAiIcon size={20} variant="brand" />
+            )}
 
-          {!isWidgetOpen && (
-            <div className="adss-ai-trigger-tooltip" aria-hidden="true">
-              <span className="adss-ai-tooltip-text">ADSS Intelligence</span>
-              <kbd className="adss-ai-shortcut-keycap">Ctrl /</kbd>
-            </div>
-          )}
-        </button>
-      </div>
+            {!isWidgetOpen && (
+              <span className="adss-ai-trigger-tooltip" aria-hidden="true">
+                <span className="adss-ai-tooltip-text">ADSS Intelligence</span>
+                <kbd className="adss-ai-shortcut-keycap">Ctrl /</kbd>
+              </span>
+            )}
+          </ChatWidgetTrigger>
+        </div>
+      )}
 
       {/* Floating Panel */}
       <div
@@ -247,7 +262,7 @@ export default function ChatWidget({
           transform: scale(0.97);
         }
 
-        .adss-ai-trigger-btn--open {
+        .adss-ai-trigger-btn[aria-expanded='true'] {
           background: var(--aw-raised);
         }
 

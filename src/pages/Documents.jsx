@@ -1214,7 +1214,7 @@ export default function Documents({
   // If user is a member but NOT in the admin-selected list:
   if (accessSettingsLoaded && !isAuthorized) {
     return (
-      <div className={`min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} px-6 py-8 md:px-8 ${uiFont} flex items-center justify-center`}>
+      <div className={`doc-repo py-8 ${uiFont} flex justify-center`}>
         <div className={`${isDark ? "bg-[#19191b] border-[#ededed]/[0.08]" : "bg-[#ffffff] border-[#171717]/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.06)]"} border rounded-[16px] p-6 max-w-md w-full`}>
           <div className="flex items-center gap-3 mb-4">
             <Lock className={`w-5 h-5 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"} flex-shrink-0`} strokeWidth={1.5} />
@@ -1249,8 +1249,7 @@ export default function Documents({
   const isStorageFull = totalStorageBytes >= MAX_TOTAL_STORAGE_BYTES;
 
   return (
-    <div className={`doc-repo min-h-screen ${isDark ? "bg-[#141415] text-[#ededed]" : "bg-[#fafafa] text-[#171717]"} ${uiFont}`}>
-      <div className="max-w-[1440px] mx-auto px-6 py-5 md:px-8 md:py-6">
+    <div className={`doc-repo ${uiFont}`}>
       {/* ── Page Header ────────────────────────────────────────────────────────── */}
       <header className={`flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
         <div className="min-w-0">
@@ -1267,7 +1266,7 @@ export default function Documents({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+        <div className="flex max-w-full flex-shrink-0 flex-wrap items-center gap-2">
           <button
             onClick={() => loadDocuments(page)}
             className={`h-9 px-3 rounded-[8px] border text-[13px] font-medium flex items-center gap-2 ${secondaryBtn} ${btnMotion} ${focusRing}`}
@@ -1798,25 +1797,23 @@ export default function Documents({
         </div>
       ) : viewMode === "grid" ? (
         /* ── Moment 2a: GRID VIEW ───────────────────────────────────────────── */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
+        <div className="doc-repo-grid mb-6">
           {documents.map((doc) => {
-            const { type: displayType, config: typeConfig } = getDocTypeInfo(doc);
-            const TypeIcon = typeConfig.icon;
+            const { type: displayType } = getDocTypeInfo(doc);
 
             return (
               <article
                 key={doc.id}
                 className={`${
                   isDark
-                    ? "bg-[#19191b] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.16]"
+                    ? "bg-[var(--surface)] border-[#ededed]/[0.08] hover:border-[#ededed]/[0.16]"
                     : "bg-[#ffffff] border-[#171717]/[0.08] hover:border-[#171717]/[0.16] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                } border rounded-[12px] p-4 flex flex-col justify-between transition-colors duration-150 group`}
+                } min-w-0 border rounded-[12px] p-3 flex flex-col justify-between transition-colors duration-150 group`}
               >
                 <div>
-                  {/* Card Top: Type icon + Category dot + Visibility */}
-                  <div className="flex items-center justify-between gap-2 mb-4">
+                  {/* Category and visibility */}
+                  <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <TypeIcon className={`w-4 h-4 flex-shrink-0 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`} strokeWidth={1.5} />
                       <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${getCategoryDotColor(doc.category, isDark)}`} />
                       <span className={`text-[12px] truncate ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`}>
                         {doc.category}
@@ -1846,7 +1843,7 @@ export default function Documents({
                   <h3
                     className={`text-[14px] font-medium leading-5 ${
                       isDark ? "text-[#ededed] group-hover:text-[#5b8def]" : "text-[#171717] group-hover:text-[#2557c7]"
-                    } line-clamp-1 transition-colors duration-150 mb-1`}
+                    } line-clamp-2 break-words transition-colors duration-150 mb-1`}
                     title={doc.name}
                   >
                     {doc.name}
@@ -1884,24 +1881,25 @@ export default function Documents({
                 </div>
 
                 {/* Card Bottom: Signature Catalog Metadata & Actions */}
-                <div className={`pt-4 border-t ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
-                  <div className={`text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mb-3 truncate`}>
-                    {displayType} · {formatBytes(doc.file_size, 1)} · {formatCatalogDate(doc.created_at)}
+                <div className={`pt-3 border-t ${isDark ? "border-[#ededed]/[0.08]" : "border-[#171717]/[0.08]"}`}>
+                  <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-4 ${monoFont} ${isDark ? "text-[#85858b]" : "text-[#737373]"} mb-3`}>
+                    <span>{displayType} · {formatBytes(doc.file_size, 1)}</span>
+                    <span>{formatCatalogDate(doc.created_at)}</span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                  <div className="doc-repo-card-actions flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => handlePreviewDocument(doc)}
-                        className={`h-8 px-3 rounded-[8px] border text-[12px] font-medium flex items-center gap-1.5 ${
+                        className={`h-8 rounded-[8px] border flex items-center justify-center ${
                           isDark
                             ? "bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border-[#ededed]/[0.08]"
                             : "bg-[#ffffff] hover:bg-[#f4f4f5] text-[#171717] border-[#171717]/10"
                         } ${btnMotion} ${focusRing}`}
                         title="Preview document"
+                        aria-label={`Preview ${doc.name}`}
                       >
                         <Eye className={`w-4 h-4 ${isDark ? "text-[#a1a1a6]" : "text-[#525252]"}`} strokeWidth={1.5} />
-                        View
                       </button>
 
                       {renderDownloadButton(doc, { variant: "icon", title: "Download file" })}
@@ -1925,7 +1923,7 @@ export default function Documents({
                     </div>
 
                     {isOfficer && (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleEditClick(doc)}
                           className={`h-8 w-8 rounded-[8px] border flex items-center justify-center ${
@@ -3164,7 +3162,6 @@ export default function Documents({
           </button>
         </div>
       )}
-      </div>
     </div>
   );
 }

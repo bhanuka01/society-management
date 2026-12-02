@@ -27,7 +27,9 @@ function formatDisplay(val) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export default function DatePicker({ value, onChange, placeholder = "Select date", id }) {
+export default function DatePicker({
+  value, onChange, placeholder = "Select date", id, triggerId, labelId,
+}) {
   const selected = parseDate(value);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -41,6 +43,7 @@ export default function DatePicker({ value, onChange, placeholder = "Select date
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
   const [popoverPos, setPopoverPos] = useState(null);
+  const textId = triggerId ? `${triggerId}-value` : undefined;
 
   // Close on outside click
   useEffect(() => {
@@ -70,7 +73,7 @@ export default function DatePicker({ value, onChange, placeholder = "Select date
       top = rect.top - GAP - popoverH;
     }
 
-    setPopoverPos({ top: Math.max(8, top), left });
+    setPopoverPos({ top: Math.max(8, Math.min(top, window.innerHeight - 8 - popoverH)), left });
   }, [open]);
 
   useEffect(() => {
@@ -106,21 +109,21 @@ export default function DatePicker({ value, onChange, placeholder = "Select date
     }
   };
 
+  const closePicker = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }, []);
+
   const selectDay = useCallback((d) => {
     onChange(toYMD(d));
-    setOpen(false);
-  }, [onChange]);
+    closePicker();
+  }, [onChange, closePicker]);
 
   const clear = useCallback((e) => {
     e.stopPropagation();
     onChange("");
-    setOpen(false);
-  }, [onChange]);
-
-  const goToToday = useCallback(() => {
-    onChange(toYMD(today));
-    setOpen(false);
-  }, [onChange]);
+    closePicker();
+  }, [onChange, closePicker]);
 
   const prevMonth = () => {
     if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); }
@@ -156,16 +159,30 @@ export default function DatePicker({ value, onChange, placeholder = "Select date
   const isToday = (d) => toYMD(d) === toYMD(today);
 
   return (
-    <div className="dp-root" ref={ref} id={id}>
+    <div
+      className="dp-root"
+      ref={ref}
+      id={id}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closePicker();
+        }
+      }}
+    >
       {/* Trigger */}
       <button
         type="button"
+        id={triggerId}
         ref={triggerRef}
         className={`dp-trigger ${open ? "dp-trigger--open" : ""}`}
         onClick={() => (open ? setOpen(false) : openPicker())}
-        aria-label="Open date picker"
+        aria-label={labelId ? undefined : "Open date picker"}
+        aria-labelledby={labelId ? `${labelId} ${textId}` : undefined}
+        aria-expanded={open}
       >
-        <span className={`dp-trigger-text ${!value ? "dp-placeholder" : ""}`}>
+        <span id={textId} className={`dp-trigger-text ${!value ? "dp-placeholder" : ""}`}>
           {value ? formatDisplay(value) : placeholder}
         </span>
         <svg className="dp-icon" viewBox="0 0 20 20" fill="none">
@@ -227,7 +244,7 @@ export default function DatePicker({ value, onChange, placeholder = "Select date
 
               <div className="dp-footer">
                 {value && <button type="button" className="dp-foot-btn dp-foot-btn--ghost" onClick={clear}>Clear</button>}
-                <button type="button" className="dp-foot-btn dp-foot-btn--accent" onClick={goToToday}>Today</button>
+                <button type="button" className="dp-foot-btn dp-foot-btn--accent" onClick={() => selectDay(today)}>Today</button>
               </div>
             </>
           )}

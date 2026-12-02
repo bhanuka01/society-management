@@ -25,7 +25,8 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const Documents = lazy(() => import("./pages/Documents"));
 
-import ChatWidget from "./components/ChatWidget";
+import ChatWidget, { ChatWidgetTrigger } from "./components/ChatWidget";
+import AdssAiIcon from "./components/AdssAiIcon";
 import ErrorBoundary from "./components/ErrorBoundary";
 import MobileNav from "./components/MobileNav";
 import MinimalFooter from "./components/MinimalFooter";
@@ -1083,6 +1084,8 @@ export default function App() {
     );
   }
 
+  const showChatWidget = canAccessAi && page !== "assistant";
+
   return (
     <div className="app-shell">
       {/* Mobile-only Navigation: Top bar, Bottom bar, and Curved side drawer */}
@@ -1100,6 +1103,11 @@ export default function App() {
         handleLogout={handleLogout}
         connected={connected}
         canAccessAi={canAccessAi}
+        assistantTrigger={showChatWidget && (
+          <ChatWidgetTrigger className="sidebar-action-row mobile-assistant-trigger">
+            <AdssAiIcon size={18} variant="brand" />
+          </ChatWidgetTrigger>
+        )}
       />
 
       <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`} aria-label="Main navigation">
@@ -1193,6 +1201,15 @@ export default function App() {
 
         {/* Footer Controls */}
         <div className="sidebar-footer">
+          {showChatWidget && (
+            <ChatWidgetTrigger className="sidebar-action-row">
+              <span className="nav-icon">
+                <AdssAiIcon size={16} variant="brand" />
+              </span>
+              {sidebarOpen && <span className="nav-label">AI Assistant</span>}
+            </ChatWidgetTrigger>
+          )}
+
           <button
             type="button"
             className="sidebar-action-row"
@@ -1255,14 +1272,13 @@ export default function App() {
         </div>
       </main>
 
-      {/* AI Assistant widget — hidden when user is on full page or when disabled for members */}
-      {canAccessAi && page !== "assistant" && (
+      {showChatWidget && (
         <ChatWidget
           role={effectiveRole}
           session={session}
           onNavigate={navigateSafe}
-          currentPage={page}
           theme={theme}
+          floatingTrigger={false}
         />
       )}
     </div>
