@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, lazy, Suspense } from "react";
 import { supabase } from "./supabaseClient";
+import { attendanceLinkPrefix, contributionLinkPrefix, eventLinkReturnPath } from "./lib/attendanceLink";
 
 // Code-split pages for high performance and fast initial load
 const Login = lazy(() => import("./pages/Login"));
@@ -19,6 +20,7 @@ const PublicEvent = lazy(() => import("./pages/PublicEvent"));
 const Notices = lazy(() => import("./pages/Notices"));
 const PublicNotice = lazy(() => import("./pages/PublicNotice"));
 const ScanAttendance = lazy(() => import("./pages/ScanAttendance"));
+const AttendanceLink = lazy(() => import("./pages/AttendanceLink"));
 const Letters = lazy(() => import("./pages/Letters"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
@@ -171,6 +173,7 @@ export default function App() {
     return "dashboard";
   });
   const [connected, setConnected] = useState(null);
+  const [initialMemberView, setInitialMemberView] = useState("active");
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   const [session, setSession] = useState(() => {
     if (_isReturningUser) return _cached;  // Instant session from cache!
@@ -208,6 +211,8 @@ export default function App() {
   const isPrivacyRoute = currentPath.startsWith("/privacy") || currentHash.startsWith("#/privacy") || currentHash.startsWith("#privacy");
   const isTermsRoute = currentPath.startsWith("/terms") || currentHash.startsWith("#/terms") || currentHash.startsWith("#terms");
   const isLoginRoute = currentPath === "/login" || currentHash === "#/login" || currentHash === "#login";
+  const contribution = currentHash.startsWith(contributionLinkPrefix);
+  const isEventLink = contribution || currentHash.startsWith(attendanceLinkPrefix);
   const isRegisterRoute = currentPath === "/register" || currentHash === "#/register" || currentHash === "#register";
 
   useEffect(() => {
@@ -329,8 +334,9 @@ export default function App() {
             showRegister: isDbOrUnreg,
           };
           sessionStorage.setItem("adss-login-error", JSON.stringify(payload));
+          const returnPath = eventLinkReturnPath(sessionStorage.getItem("adss-google-signin-attempt"));
           sessionStorage.removeItem("adss-google-signin-attempt");
-          window.history.replaceState({}, "", "/login");
+          window.history.replaceState({}, "", returnPath || "/login");
           window.dispatchEvent(new Event("popstate"));
           window.dispatchEvent(new CustomEvent("adss-login-error", { detail: payload }));
         }
@@ -352,8 +358,14 @@ export default function App() {
 
       let isGoogleAttempt = false;
       try {
-        isGoogleAttempt = !!sessionStorage.getItem("adss-google-signin-attempt");
+        const attempt = sessionStorage.getItem("adss-google-signin-attempt");
+        isGoogleAttempt = !!attempt;
         if (isGoogleAttempt) sessionStorage.removeItem("adss-google-signin-attempt");
+        const returnPath = eventLinkReturnPath(attempt);
+        if (returnPath && window.location.pathname === "/" && !window.location.hash) {
+          window.history.replaceState({}, "", returnPath);
+          window.dispatchEvent(new Event("popstate"));
+        }
       } catch (_) {}
       const isGoogleUser =
         isGoogleAttempt ||
@@ -482,7 +494,7 @@ export default function App() {
             setSession({ role: "guest", stId: "", name: "", email: "", userId: "" });
             setViewAsMember(false);
             setAuthLoading(false);
-            window.history.replaceState({}, "", "/login");
+            window.history.replaceState({}, "", eventLinkReturnPath(window.location.hash) || "/login");
             window.dispatchEvent(new Event("popstate"));
             window.dispatchEvent(new CustomEvent("adss-login-error", { detail: loginErrPayload }));
           }
@@ -591,10 +603,15 @@ export default function App() {
     }
   }, [page, isEditor, session.role, session.status]);
 
-  const navigateSafe = (dest) => {
+  useEffect(() => {
+    if (page !== "members") setInitialMemberView("active");
+  }, [page]);
+
+  const navigateSafe = (dest, { memberView = "active" } = {}) => {
     if (!isEditor && (dest === "dashboard" || dest === "members" || dest === "access" || dest === "letters")) {
       setPage("my_info");
     } else {
+      if (dest === "members" && page !== "members") setInitialMemberView(memberView);
       setPage(dest);
     }
   };
@@ -830,7 +847,8 @@ export default function App() {
     );
   }
 
-  if (isLoginRoute) {
+  // Keep the link in the address bar during password sign-in.
+  if (isLoginRoute || (isEventLink && !authLoading && !session.userId)) {
     if (session.userId && session.role !== "guest") {
       window.history.replaceState({}, "", "/");
       window.dispatchEvent(new Event("popstate"));
@@ -840,6 +858,7 @@ export default function App() {
       <Suspense fallback={<PageFallback />}>
         <Login
           theme={theme}
+          eventLinkHash={isEventLink ? currentHash : null}
           onNavigate={(dest) => {
             window.history.pushState({}, "", dest === "register" ? "/register" : "/");
             window.dispatchEvent(new Event("popstate"));
@@ -850,6 +869,7 @@ export default function App() {
             setViewAsMember(false);
             const isStaff = profileData.role === "admin" || profileData.role === "editor";
             setPage(isStaff ? "dashboard" : "my_info");
+            if (isEventLink) return;
             window.history.pushState({}, "", "/");
             window.dispatchEvent(new Event("popstate"));
           }}
@@ -1044,6 +1064,19 @@ export default function App() {
           <MinimalFooter session={session} />
         </div>
       </div>
+    );
+  }
+
+  if (isEventLink) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <AttendanceLink
+          key={`${session.userId}:${currentHash}`}
+          contribution={contribution}
+          token={currentHash.slice((contribution ? contributionLinkPrefix : attendanceLinkPrefix).length)}
+          theme={theme}
+        />
+      </Suspense>
     );
   }
 
@@ -1260,6 +1293,7 @@ export default function App() {
             <Suspense fallback={<PageFallback />}>
               <PageComponent
                 onNavigate={navigateSafe}
+                initialMemberView={initialMemberView}
                 isAdmin={isEditor}
                 role={effectiveRole}
                 session={session}

@@ -304,6 +304,14 @@ supabase secrets set R2_BUCKET_NAME="society-documents"
 supabase functions deploy document-storage`}</div>
           </div>
         </div>
+
+        <div className="setup-step">
+          <div className="step-num">10</div>
+          <div className="step-content">
+            <h3>Enable attendance links</h3>
+            <p>After setting up registration review and event details, run <code>supabase/sql/attendance-links-setup.sql</code> in the Supabase SQL Editor. Admins and editors can then select an event on the Attendance page and generate a link without importing a CSV.</p>
+          </div>
+        </div>
       </div>
 
       <div className="card" style={{marginTop:16}}>

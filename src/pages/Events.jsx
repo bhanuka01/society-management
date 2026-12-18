@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../supabaseClient";
+import { addMissingAttendance } from "../lib/addMissingAttendance";
 import { resizeImage } from "../utils/imageOptimizer";
 import Pagination, { PAGE_SIZE } from "../components/Pagination";
 import DatePicker from "../components/DatePicker";
@@ -16,7 +17,7 @@ import {
   Lock,
   Edit3,
   Trash2,
-  QrCode,
+  ListPlus,
   Search,
   X,
   Copy,
@@ -26,32 +27,7 @@ import { useCycle } from "../context/CycleContext";
 import CycleSelector from "../components/CycleSelector";
 import "./EventsEditor.css";
 
-const STANDARD_OC_POSITIONS = [
-  "OC President",
-  "OC Secretary",
-  "Content & Communication",
-  "Marketing",
-  "Session Moderating",
-  "Public Relations",
-  "Technical & Platform Management",
-  "Event & Logistics",
-];
-
-const parsePositionsList = (val) => {
-  if (!val) return STANDARD_OC_POSITIONS;
-  if (Array.isArray(val)) return val;
-  if (typeof val === "string") {
-    try {
-      const parsed = JSON.parse(val);
-      if (Array.isArray(parsed)) return parsed;
-    } catch (e) {}
-    return val
-      .split(",")
-      .map((p) => p.trim())
-      .filter(Boolean);
-  }
-  return STANDARD_OC_POSITIONS;
-};
+import { STANDARD_OC_POSITIONS, parsePositionsList } from "../lib/ocPositions";
 
 const parseDateTile = (dateStr) => {
   if (!dateStr) return { month: "TBD", day: "—", year: "" };
@@ -142,6 +118,7 @@ export default function Events({ isAdmin = false, session, theme }) {
   const [total, setTotal] = useState(0);
   const [myAttendanceMap, setMyAttendanceMap] = useState({});
   const [markingMap, setMarkingMap] = useState({});
+  const [addingFor, setAddingFor] = useState(null);
   const [eventOcMembers, setEventOcMembers] = useState([]);
   const [existingApp, setExistingApp] = useState(null);
   const [customPosInput, setCustomPosInput] = useState("");
@@ -624,25 +601,18 @@ export default function Events({ isAdmin = false, session, theme }) {
     else load(page, search);
   };
 
-  const seedAttendance = async (eventId) => {
-    const { data: membersData } = await supabase
-      .from("members")
-      .select("st_id")
-      .lte("level", 4);
-    if (!membersData?.length) {
-      alert("No members found to seed attendance for.");
-      return;
+  const prepareAttendance = async (event) => {
+    if (addingFor !== null || event.date < new Date().toLocaleDateString("sv-SE")) return;
+    if (!confirm(`Add missing members to the attendance list for "${event.name}" (${event.date})?\n\nNew entries start as absent. Existing check-ins and other attendance records will stay unchanged.`)) return;
+    setAddingFor(event.event_id);
+    try {
+      const added = await addMissingAttendance(supabase, event.event_id);
+      alert(added ? `Added ${added} attendance entries.` : "No missing members to add.");
+    } catch (error) {
+      alert(`Could not prepare attendance: ${error.message}`);
+    } finally {
+      setAddingFor(null);
     }
-    const rows = membersData.map((m) => ({
-      st_id: m.st_id,
-      event_id: eventId,
-      attend: "NO",
-    }));
-    const { error } = await supabase
-      .from("attendance")
-      .upsert(rows, { onConflict: "st_id,event_id" });
-    if (error) alert(error.message);
-    else alert(`Seeded attendance for ${membersData.length} members.`);
   };
 
   const isTimeWithinRange = (timeStr) => {
@@ -1255,15 +1225,17 @@ export default function Events({ isAdmin = false, session, theme }) {
                       </button>
                     ) : null}
 
-                    {isAdmin && (
+                    {isAdmin && !isPast && (
                       <button
                         type="button"
-                        onClick={() => seedAttendance(e.event_id)}
+                        disabled={addingFor !== null}
+                        onClick={() => prepareAttendance(e)}
                         className={`h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
-                        title="Seed attendance records for members"
+                        title="Add missing members without changing existing attendance"
+                        aria-label={`Add missing members to attendance for ${e.name}`}
                       >
-                        <QrCode className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                        <span className="hidden sm:inline">Seed attendance</span>
+                        <ListPlus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                        <span>{addingFor === e.event_id ? "Adding…" : "Add missing members"}</span>
                       </button>
                     )}
 

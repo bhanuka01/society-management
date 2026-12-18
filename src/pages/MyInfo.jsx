@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "../supabaseClient";
 import { invalidateCache, CACHE_KEYS } from "../lib/queryCache";
-import { resizeImage } from "../utils/imageOptimizer";
+import { isSupportedImageFile, resizeImage } from "../utils/imageOptimizer";
 import PhoneContact from "../components/PhoneContact";
 import MinimalFooter from "../components/MinimalFooter";
 import { useStudentProfile } from "../components/StudentProfileContext";
@@ -70,6 +70,7 @@ export default function MyInfo({ session, theme }) {
   const [msg, setMsg] = useState(null);
   const [copiedId, setCopiedId] = useState(false);
 
+  const profilePhotoInputRef = useRef(null);
   const [profileImageFile, setProfileImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
 
@@ -104,15 +105,18 @@ export default function MyInfo({ session, theme }) {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        setMsg({ type: "error", text: "Select a valid image file" });
-        return;
-      }
-      setProfileImageFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
+    const file = e.currentTarget.files?.[0];
+    if (!file) return;
+
+    e.currentTarget.value = "";
+    if (!isSupportedImageFile(file)) {
+      setMsg({ type: "error", text: "Select a valid image file" });
+      return;
     }
+
+    setMsg(null);
+    setProfileImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   useEffect(() => {
@@ -1193,7 +1197,7 @@ export default function MyInfo({ session, theme }) {
 
               {settings.member_edit_photo && (
                 <div className="space-y-1.5">
-                  <label className={`block text-[13px] font-medium ${textSecondary}`}>Profile photo</label>
+                  <p className={`block text-[13px] font-medium ${textSecondary}`}>Profile photo</p>
                   <div className={`flex items-center gap-4 p-3 rounded-[10px] border ${surfaceInset}`}>
                     <div className={`w-12 h-12 rounded-[8px] border overflow-hidden flex-shrink-0 flex items-center justify-center ${
                       isDark ? "bg-[#232325] border-white/[0.08]" : "bg-white border-[#171717]/[0.08]"
@@ -1206,18 +1210,28 @@ export default function MyInfo({ session, theme }) {
                         <User className={`w-5 h-5 ${textMuted}`} strokeWidth={1.5} />
                       )}
                     </div>
-                    <div>
+                    <div className="min-w-0 space-y-1">
                       <input
+                        ref={profilePhotoInputRef}
                         type="file"
                         accept="image/*"
-                        id="profile-img-edit"
                         onChange={handleFileChange}
-                        className="hidden"
+                        hidden
                       />
-                      <label htmlFor="profile-img-edit" className={btnSecondary}>
-                        <Upload className="w-4 h-4" strokeWidth={1.5} />
+                      <button
+                        type="button"
+                        onClick={() => profilePhotoInputRef.current?.click()}
+                        disabled={saving}
+                        className={`${btnSecondary} disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        <Upload className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                         <span>Select photo</span>
-                      </label>
+                      </button>
+                      {profileImageFile && (
+                        <p className={`truncate text-[12px] ${textMuted}`} role="status">
+                          {profileImageFile.name}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

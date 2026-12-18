@@ -11,7 +11,7 @@
  */
 const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i;
 
-const isSupportedImageFile = (file) => {
+export const isSupportedImageFile = (file) => {
   if (!file) return false;
   if (file.type && file.type.startsWith("image/")) return true;
   // Some Android file pickers / WebViews omit file.type; fall back to extension check

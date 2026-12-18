@@ -580,7 +580,7 @@ export default function Dashboard({ onNavigate, isAdmin = false, theme }) {
             {stats.pendingMembers > 0 && (
               <button
                 type="button"
-                onClick={() => onNavigate("access")}
+                onClick={() => onNavigate("members", { memberView: "pending" })}
                 className={`h-8 px-3 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${secondaryBtn}`}
               >
                 <span>Review accounts ({stats.pendingMembers})</span>

@@ -1,3 +1,5 @@
+import "./Committee.css";
+import EventContributions from "../components/EventContributions";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../supabaseClient";
 import Pagination, { PAGE_SIZE } from "../components/Pagination";
@@ -48,7 +50,14 @@ const EMPTY_FORM = {
   interviewer_email: ""
 };
 
-const STATUS_OPTS = ["Pending", "Invited", "Interview Scheduled", "Accept", "Reject"];
+const STAGES = [
+  { value: "Pending", label: "Pending", color: "var(--oc-pending)" },
+  { value: "Invited", label: "Invited", color: "var(--oc-invited)" },
+  { value: "Interview Scheduled", label: "Scheduled", color: "var(--oc-scheduled)" },
+  { value: "Accept", label: "Accepted", color: "var(--oc-accepted)" },
+  { value: "Reject", label: "Rejected", color: "var(--oc-rejected)" },
+];
+const STATUS_OPTS = STAGES.map(stage => stage.value);
 const INTERVIEWER_PAGE_SIZE = 5;
 
 export default function Committee({ isAdmin = false, session, theme }) {
@@ -79,8 +88,9 @@ export default function Committee({ isAdmin = false, session, theme }) {
   }, []);
 
   const isDark = currentTheme === "dark";
-  const { selectedCycle, isWithinCycle } = useCycle();
+  const { isWithinCycle } = useCycle();
 
+  const [page, setPage] = useState(0);
   const [oc, setOc] = useState([]);
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState("");
@@ -89,15 +99,10 @@ export default function Committee({ isAdmin = false, session, theme }) {
     return events.filter(e => isWithinCycle(e.date));
   }, [events, isWithinCycle]);
 
-  // When cycle filter changes, update selectedEvent if current event is not in cycle
   useEffect(() => {
-    if (cycleEvents.length > 0) {
-      const exists = cycleEvents.some(e => e.event_id === selectedEvent);
-      if (!exists) {
-        setSelectedEvent(cycleEvents[0].event_id);
-      }
-    } else {
-      setSelectedEvent("");
+    if (!cycleEvents.some(event => event.event_id === selectedEvent)) {
+      setSelectedEvent(cycleEvents[0]?.event_id || "");
+      setPage(0);
     }
   }, [cycleEvents, selectedEvent]);
   const [functions, setFunctions] = useState([]);
@@ -114,15 +119,8 @@ export default function Committee({ isAdmin = false, session, theme }) {
   const [fnModal, setFnModal] = useState(false);
   const [fnName, setFnName] = useState("");
   const [fnSaving, setFnSaving] = useState(false);
-  const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
-  const [statusCounts, setStatusCounts] = useState({
-    Accept: 0,
-    Pending: 0,
-    Invited: 0,
-    Scheduled: 0,
-    Reject: 0
-  });
+  const [statusCounts, setStatusCounts] = useState({});
   const [profileTarget, setProfileTarget] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
 
@@ -274,7 +272,6 @@ export default function Committee({ isAdmin = false, session, theme }) {
 
     const nextEvents = eventRes.data || [];
     setEvents(nextEvents);
-    setSelectedEvent((current) => current || nextEvents[0]?.event_id || "");
     setFunctions(fRes.data || []);
 
     const list = [];
@@ -394,14 +391,15 @@ export default function Committee({ isAdmin = false, session, theme }) {
   };
 
   const loadOc = async (eventId, pageToLoad = page, status = filterStatus, searchText = debouncedSearch) => {
+    const currentSeq = ++querySeqRef.current;
     if (!eventId) {
       setOc([]);
       setTotal(0);
-      setStatusCounts({ Accept: 0, Pending: 0, Invited: 0, Scheduled: 0, Reject: 0 });
+      setStatusCounts({});
+      if (events.length) setLoading(false);
       return;
     }
 
-    const currentSeq = ++querySeqRef.current;
     setLoading(true);
     setMsg(null);
     const from = pageToLoad * PAGE_SIZE;
@@ -424,13 +422,11 @@ export default function Committee({ isAdmin = false, session, theme }) {
       query = query.or(orFilter);
     }
 
-    const [records, accept, pending, invited, scheduled, reject] = await Promise.all([
+    const [records, ...counts] = await Promise.all([
       query,
-      supabase.from("oc").select("*", { count: "exact", head: true }).eq("event_id", eventId).eq("apply_status", "Accept"),
-      supabase.from("oc").select("*", { count: "exact", head: true }).eq("event_id", eventId).eq("apply_status", "Pending"),
-      supabase.from("oc").select("*", { count: "exact", head: true }).eq("event_id", eventId).eq("apply_status", "Invited"),
-      supabase.from("oc").select("*", { count: "exact", head: true }).eq("event_id", eventId).eq("apply_status", "Interview Scheduled"),
-      supabase.from("oc").select("*", { count: "exact", head: true }).eq("event_id", eventId).eq("apply_status", "Reject"),
+      ...STATUS_OPTS.map(status => supabase.from("oc")
+        .select("*", { count: "exact", head: true })
+        .eq("event_id", eventId).eq("apply_status", status)),
     ]);
 
     if (currentSeq !== querySeqRef.current) return;
@@ -449,13 +445,7 @@ export default function Committee({ isAdmin = false, session, theme }) {
       setOc(rawData);
     }
     setTotal(records.count || 0);
-    setStatusCounts({
-      Accept: accept.count || 0,
-      Pending: pending.count || 0,
-      Invited: invited.count || 0,
-      Scheduled: scheduled.count || 0,
-      Reject: reject.count || 0,
-    });
+    setStatusCounts(Object.fromEntries(STATUS_OPTS.map((key, i) => [key, counts[i].count || 0])));
     setLoading(false);
   };
 
@@ -777,63 +767,13 @@ export default function Committee({ isAdmin = false, session, theme }) {
     }
   };
 
-  const renderStatusBadge = (s) => {
-    if (s === "Accept") {
-      return (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-          isDark
-            ? "bg-[#27a644]/15 text-[#27a644] border-[#27a644]/30"
-            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-        }`}>
-          <CheckCircle2 className="w-3 h-3" />
-          Accepted
-        </span>
-      );
-    }
-    if (s === "Reject") {
-      return (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-          isDark
-            ? "bg-[#eb5757]/15 text-[#eb5757] border-[#eb5757]/30"
-            : "bg-red-50 text-red-700 border-red-200"
-        }`}>
-          <XCircle className="w-3 h-3" />
-          Rejected
-        </span>
-      );
-    }
-    if (s === "Invited") {
-      return (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-          isDark
-            ? "bg-[#02b8cc]/15 text-[#02b8cc] border-[#02b8cc]/30"
-            : "bg-cyan-50 text-cyan-700 border-cyan-200"
-        }`}>
-          <Mail className="w-3 h-3" />
-          Invited
-        </span>
-      );
-    }
-    if (s === "Interview Scheduled") {
-      return (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-          isDark
-            ? "bg-[#6366f1]/15 text-[#818cf8] border-[#6366f1]/30"
-            : "bg-indigo-50 text-indigo-700 border-indigo-200"
-        }`}>
-          <Clock className="w-3 h-3" />
-          Scheduled
-        </span>
-      );
-    }
+  const eventCount = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
+  const renderStatusBadge = (status) => {
+    const stage = STAGES.find(item => item.value === status) || STAGES[0];
     return (
-      <span className={`inline-flex items-center gap-1 text-[10px] font-berkeley-mono px-2 py-0.5 rounded-[4px] border ${
-        isDark
-          ? "bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/30"
-          : "bg-amber-50 text-amber-700 border-amber-200"
-      }`}>
-        <Clock className="w-3 h-3" />
-        Pending
+      <span className="oc-status">
+        <span className="oc-dot" style={{ background: stage.color }} />
+        {stage.label}
       </span>
     );
   };
@@ -878,69 +818,60 @@ export default function Committee({ isAdmin = false, session, theme }) {
   );
 
   return (
-    <div className="space-y-3 pb-8">
-      {/* ── Page Header (Compact 1-row precision toolbar) ── */}
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b ${isDark ? "border-[#23252a]" : "border-gray-200"} pb-2.5`}>
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={`w-6 h-6 rounded-[5px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#e4f222]" : "bg-indigo-50 border-indigo-200 text-indigo-600"} border flex items-center justify-center flex-shrink-0`}>
-            <Users className="w-3.5 h-3.5" />
-          </span>
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h1 className={`text-[16px] sm:text-[17px] font-[510] ${isDark ? "text-[#ffffff]" : "text-gray-900"} tracking-tight whitespace-nowrap`}>
-              Committee (OC) Management
-            </h1>
-            <span className={`text-[10px] font-berkeley-mono uppercase tracking-wider px-1.5 py-0.2 rounded-[3px] ${isDark ? "bg-[#161718] text-[#8a8f98] border-[#23252a]" : "bg-gray-100 text-gray-600 border-gray-200"} border whitespace-nowrap`}>
-              {selectedEventInfo ? `${total} Records` : "Select Event"}
-            </span>
-          </div>
+    <div className="oc-page pb-8" data-mode={currentTheme}>
+      <header className="dash-header">
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-medium leading-[1.15] tracking-[-0.02em]">Organizing committee</h1>
+          <p className="oc-meta mt-1 adss-mono">
+            {selectedEventInfo ? <>{selectedEventInfo.name} · {total} in view</> : "Select an event to view its committee"}
+          </p>
         </div>
-
-        {/* Global Header Actions */}
-        <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+        <div className="oc-actions">
           {isAdmin && (
             <>
               <button
                 onClick={exportCSV}
                 disabled={loading || !selectedEvent}
-                className={`inline-flex items-center gap-1 px-2.5 h-7 text-[11px] font-[400] ${isDark ? "text-[#8a8f98] hover:text-[#d0d6e0] bg-[#0f1011] hover:bg-[#161718] border-[#23252a]" : "text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 border-gray-200 shadow-xs"} border rounded-[5px] transition-colors disabled:opacity-50 cursor-pointer`}
+                className="oc-tool"
                 title="Export current committee roster to CSV"
               >
-                <Download className="w-3 h-3" />
+                <Download className="size-4" />
                 <span>Export CSV</span>
               </button>
 
               <button
                 onClick={() => setFnModal(true)}
-                className={`inline-flex items-center gap-1 px-2.5 h-7 text-[11px] font-[400] ${isDark ? "text-[#8a8f98] hover:text-[#d0d6e0] bg-[#0f1011] hover:bg-[#161718] border-[#23252a]" : "text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 border-gray-200 shadow-xs"} border rounded-[5px] transition-colors cursor-pointer`}
+                className="oc-tool"
                 title="Manage society functions / sub-teams"
               >
-                <Plus className="w-3 h-3" />
-                <span>Function</span>
-                <span className={`text-[9px] font-berkeley-mono px-1 rounded ${isDark ? "bg-[#161718] text-[#62666d] border-[#23252a]" : "bg-gray-100 text-gray-500 border-gray-200"} border`}>
+                <Plus className="size-4" />
+                <span>Functions</span>
+                <span className="oc-meta">
                   {functions.length}
                 </span>
               </button>
 
               <button
                 onClick={openAdd}
-                className={`inline-flex items-center gap-1 px-3 h-7 text-[11px] font-[510] ${isDark ? "text-[#08090a] bg-[#e4f222] hover:bg-[#d8e61e]" : "text-white bg-gray-900 hover:bg-black"} rounded-[5px] transition-all shadow-sm cursor-pointer`}
+                disabled={!selectedEvent}
+                className="oc-tool oc-primary"
               >
-                <Plus className="w-3 h-3" />
-                <span>Add OC Member</span>
+                <Plus className="size-4" />
+                <span>Add OC member</span>
               </button>
             </>
           )}
 
           <button
             onClick={() => loadOc(selectedEvent, page, filterStatus, debouncedSearch)}
-            disabled={loading}
-            className={`w-7 h-7 flex items-center justify-center ${isDark ? "text-[#8a8f98] hover:text-[#d0d6e0] bg-[#0f1011] hover:bg-[#161718] border-[#23252a]" : "text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 border-gray-200 shadow-xs"} border rounded-[5px] transition-colors cursor-pointer`}
+            disabled={loading || !selectedEvent}
+            className="oc-tool"
             title="Refresh records"
           >
-            <RefreshCw className={`w-3 h-3 ${loading ? `animate-spin ${isDark ? "text-[#e4f222]" : "text-indigo-600"}` : ""}`} />
+            <RefreshCw className={`size-4 ${loading ? `animate-spin ${isDark ? "text-[#e4f222]" : "text-indigo-600"}` : ""}`} />
           </button>
         </div>
-      </div>
+      </header>
 
       {/* ── Status Message Alert ── */}
       {msg && (
@@ -961,204 +892,43 @@ export default function Committee({ isAdmin = false, session, theme }) {
         </div>
       )}
 
-      {/* ── Interactive Telemetry KPI Cards ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-        {/* Pending */}
-        <div
-          onClick={() => {
-            const next = filterStatus === "Pending" ? "All" : "Pending";
-            setPage(0);
-            setFilterStatus(next);
-          }}
-          className={`px-3 py-2 rounded-[8px] border transition-all cursor-pointer ${
-            filterStatus === "Pending"
-              ? isDark ? "border-[#f59e0b]/60 bg-[#161718]" : "border-amber-400 bg-amber-50/70 shadow-sm"
-              : isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
-          }`}
-        >
-          <div className={`flex items-center justify-between ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-0.5`}>
-            <span className="text-[10px] font-[400] uppercase tracking-wider">Pending</span>
-            <Clock className={`w-3 h-3 ${isDark ? "text-[#f59e0b]" : "text-amber-500"}`} />
-          </div>
-          <div className={`text-[18px] font-berkeley-mono font-[510] ${isDark ? "text-[#f59e0b]" : "text-amber-600"} tracking-tight`}>
-            {statusCounts.Pending}
-          </div>
-        </div>
-
-        {/* Invited */}
-        <div
-          onClick={() => {
-            const next = filterStatus === "Invited" ? "All" : "Invited";
-            setPage(0);
-            setFilterStatus(next);
-          }}
-          className={`px-3 py-2 rounded-[8px] border transition-all cursor-pointer ${
-            filterStatus === "Invited"
-              ? isDark ? "border-[#02b8cc]/60 bg-[#161718]" : "border-cyan-400 bg-cyan-50/70 shadow-sm"
-              : isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
-          }`}
-        >
-          <div className={`flex items-center justify-between ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-0.5`}>
-            <span className="text-[10px] font-[400] uppercase tracking-wider">Invited</span>
-            <Mail className={`w-3 h-3 ${isDark ? "text-[#02b8cc]" : "text-cyan-600"}`} />
-          </div>
-          <div className={`text-[18px] font-berkeley-mono font-[510] ${isDark ? "text-[#02b8cc]" : "text-cyan-600"} tracking-tight`}>
-            {statusCounts.Invited}
-          </div>
-        </div>
-
-        {/* Scheduled */}
-        <div
-          onClick={() => {
-            const next = filterStatus === "Interview Scheduled" ? "All" : "Interview Scheduled";
-            setPage(0);
-            setFilterStatus(next);
-          }}
-          className={`px-3 py-2 rounded-[8px] border transition-all cursor-pointer ${
-            filterStatus === "Interview Scheduled"
-              ? isDark ? "border-[#818cf8]/60 bg-[#161718]" : "border-indigo-400 bg-indigo-50/70 shadow-sm"
-              : isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
-          }`}
-        >
-          <div className={`flex items-center justify-between ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-0.5`}>
-            <span className="text-[10px] font-[400] uppercase tracking-wider">Scheduled</span>
-            <Video className={`w-3 h-3 ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`} />
-          </div>
-          <div className={`text-[18px] font-berkeley-mono font-[510] ${isDark ? "text-[#818cf8]" : "text-indigo-600"} tracking-tight`}>
-            {statusCounts.Scheduled}
-          </div>
-        </div>
-
-        {/* Accepted */}
-        <div
-          onClick={() => {
-            const next = filterStatus === "Accept" ? "All" : "Accept";
-            setPage(0);
-            setFilterStatus(next);
-          }}
-          className={`px-3 py-2 rounded-[8px] border transition-all cursor-pointer ${
-            filterStatus === "Accept"
-              ? isDark ? "border-[#27a644]/60 bg-[#161718]" : "border-emerald-400 bg-emerald-50/70 shadow-sm"
-              : isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
-          }`}
-        >
-          <div className={`flex items-center justify-between ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-0.5`}>
-            <span className="text-[10px] font-[400] uppercase tracking-wider">Accepted OC</span>
-            <CheckCircle2 className={`w-3 h-3 ${isDark ? "text-[#27a644]" : "text-emerald-600"}`} />
-          </div>
-          <div className={`text-[18px] font-berkeley-mono font-[510] ${isDark ? "text-[#27a644]" : "text-emerald-600"} tracking-tight`}>
-            {statusCounts.Accept}
-          </div>
-        </div>
-
-        {/* Rejected */}
-        <div
-          onClick={() => {
-            const next = filterStatus === "Reject" ? "All" : "Reject";
-            setPage(0);
-            setFilterStatus(next);
-          }}
-          className={`px-3 py-2 rounded-[8px] border transition-all cursor-pointer col-span-2 sm:col-span-1 ${
-            filterStatus === "Reject"
-              ? isDark ? "border-[#eb5757]/60 bg-[#161718]" : "border-red-400 bg-red-50/70 shadow-sm"
-              : isDark ? "bg-[#0f1011] border-[#23252a] hover:border-[#383b3f]" : "bg-white border-gray-200 hover:border-gray-300 shadow-xs"
-          }`}
-        >
-          <div className={`flex items-center justify-between ${isDark ? "text-[#8a8f98]" : "text-gray-500"} mb-0.5`}>
-            <span className="text-[10px] font-[400] uppercase tracking-wider">Declined</span>
-            <XCircle className={`w-3 h-3 ${isDark ? "text-[#eb5757]" : "text-red-600"}`} />
-          </div>
-          <div className={`text-[18px] font-berkeley-mono font-[510] ${isDark ? "text-[#eb5757]" : "text-red-600"} tracking-tight`}>
-            {statusCounts.Reject}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Unified Compact Event Selection, Search & Filter Toolbar ── */}
-      <div className={`p-2.5 rounded-[10px] ${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border space-y-2.5 relative z-30`}>
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          {/* Left: Event Selection + Cal.com Toggle */}
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <CycleSelector variant="toolbar" theme={currentTheme} />
-            <div className="flex-1 min-w-[220px] max-w-sm">
-              <EventSelect
-                events={cycleEvents}
-                value={selectedEvent}
-                onChange={(id) => {
-                  setPage(0);
-                  setSelectedEvent(id);
-                }}
-                theme={currentTheme}
-                placeholder="Search or select an event..."
-              />
-            </div>
-
-            {isAdmin && (
-              <button
-                onClick={() => setShowCalSettings(!showCalSettings)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-[11px] font-[400] rounded-[6px] border transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer ${
-                  showCalSettings
-                    ? isDark ? "bg-[#161718] border-[#818cf8] text-[#ffffff]" : "bg-indigo-50 border-indigo-300 text-indigo-700"
-                    : isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98] hover:text-[#d0d6e0] hover:bg-[#161718]" : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 shadow-xs"
-                }`}
-                title="Cal.com Automated Booking Settings"
-              >
-                <Video className={`w-3.5 h-3.5 ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`} />
-                <span className="hidden sm:inline">Cal.com Setup</span>
-                {showCalSettings ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              </button>
-            )}
-          </div>
-
-          {/* Right: Candidate Search & Status Dropdown */}
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-64">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setPage(0);
-                  const val = e.target.value;
-                  setSearch(val);
-                  if (!val.trim()) {
-                    setDebouncedSearch("");
-                  }
-                }}
-                placeholder="Search candidate by name, ST ID, position..."
-                className={`w-full h-[38px] pl-3 pr-7 text-[12px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#ffffff] focus:border-[#d0d6e0]" : "bg-gray-50 border-gray-300 text-gray-900 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"} border rounded-[6px] outline-none transition-colors`}
-              />
-              {search && (
-                <button
-                  onClick={() => {
-                    setSearch("");
-                    setDebouncedSearch("");
-                    setPage(0);
-                  }}
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#62666d] hover:text-[#ffffff]" : "text-gray-400 hover:text-gray-700"} cursor-pointer`}
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-
-            <select
-              value={filterStatus}
-              onChange={(e) => {
+      <section className="oc-controls" aria-label="Event and committee tools">
+        <div className="oc-tools">
+          <CycleSelector variant="toolbar" theme={currentTheme} />
+          <div className="oc-event">
+            <EventSelect
+              events={cycleEvents}
+              value={selectedEvent}
+              onChange={(id) => {
                 setPage(0);
-                setFilterStatus(e.target.value);
+                setSelectedEvent(id);
               }}
-              className={`h-[38px] px-2.5 rounded-[6px] border ${isDark ? "border-[#23252a] bg-[#161718] text-[#d0d6e0] focus:border-[#d0d6e0]" : "border-gray-300 bg-white text-gray-900 focus:border-indigo-500 shadow-xs"} text-[11px] font-berkeley-mono focus:outline-none cursor-pointer whitespace-nowrap flex-shrink-0`}
-            >
-              <option value="All">All Statuses ({total})</option>
-              {STATUS_OPTS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              theme={currentTheme}
+              placeholder="Select an event"
+            />
           </div>
-        </div>
 
+          {isAdmin && selectedEventInfo && (
+            <EventContributions key={selectedEvent} event={selectedEventInfo} functions={functions}
+              onApproved={() => loadOc(selectedEvent, page, filterStatus, debouncedSearch)} />
+          )}
+          {isAdmin && (
+            <button
+              aria-expanded={showCalSettings}
+              onClick={() => setShowCalSettings(!showCalSettings)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-[11px] font-[400] rounded-[6px] border transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer ${
+                showCalSettings
+                  ? isDark ? "bg-[#161718] border-[#818cf8] text-[#ffffff]" : "bg-indigo-50 border-indigo-300 text-indigo-700"
+                  : isDark ? "border-[#23252a] bg-[#161718]/60 text-[#8a8f98] hover:text-[#d0d6e0] hover:bg-[#161718]" : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 shadow-xs"
+              }`}
+              title="Cal.com Automated Booking Settings"
+            >
+              <Video className={`w-3.5 h-3.5 ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`} />
+              <span>Cal.com setup</span>
+              {showCalSettings ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+          )}
+        </div>
         {/* Collapsible Cal.com Config Drawer */}
         {isAdmin && showCalSettings && (
           <div className={`pt-2.5 border-t ${isDark ? "border-[#23252a]" : "border-gray-200"} space-y-2`}>
@@ -1207,36 +977,86 @@ export default function Committee({ isAdmin = false, session, theme }) {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* ── Main Candidate Table Container ── */}
-      <div className={`rounded-[10px] ${isDark ? "bg-[#0f1011] border-[#23252a]" : "bg-white border-gray-200 shadow-xs"} border overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[12px] border-collapse">
+      <section className="oc-roster" aria-label="Committee roster">
+        <div className="oc-filters" role="group" aria-label="Filter by status">
+          {[{ value: "All", label: "All" }, ...STAGES].map(({ value, label, color }) => (
+            <button key={value} aria-pressed={filterStatus === value}
+              onClick={() => {
+                setPage(0);
+                setFilterStatus(filterStatus === value ? "All" : value);
+              }}>
+              <span className="oc-status">
+                {color && <span className="oc-dot" style={{ background: color }} />}
+                {label}
+              </span>
+              <span className="tabular-nums">{value === "All" ? eventCount : statusCounts[value] || 0}</span>
+            </button>
+          ))}
+        </div>
+        <div className="oc-bar" aria-hidden="true">
+          {STAGES.map(({ value, color }) => (
+            <span key={value} style={{ flex: statusCounts[value] || 0, background: color }} />
+          ))}
+        </div>
+        <div className="oc-list-heading">
+          <h2 className="font-medium text-sm">Candidates</h2>
+          <div className="relative">
+            <Search className="absolute left-3 top-3 size-4 pointer-events-none oc-meta" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setPage(0);
+                const val = e.target.value;
+                setSearch(val);
+                if (!val.trim()) {
+                  setDebouncedSearch("");
+                }
+              }}
+              aria-label="Search candidates"
+              placeholder="Search candidates"
+              className={`w-full h-[38px] pl-9 pr-8 text-[12px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#ffffff] focus:border-[#d0d6e0]" : "bg-gray-50 border-gray-300 text-gray-900 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"} border rounded-[6px] outline-none transition-colors`}
+            />
+            {search && (
+              <button aria-label="Clear search"
+                onClick={() => {
+                  setSearch("");
+                  setDebouncedSearch("");
+                  setPage(0);
+                }}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 ${isDark ? "text-[#62666d] hover:text-[#ffffff]" : "text-gray-400 hover:text-gray-700"} cursor-pointer`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div>
+          <table className="w-full text-left text-[13px] border-collapse">
             <thead>
-              <tr className={`${isDark ? "bg-[#161718] border-[#23252a] text-[#8a8f98]" : "bg-gray-50/80 border-gray-200 text-gray-600"} border-b font-berkeley-mono text-[11px] uppercase`}>
-                {isAdmin && <th className="py-2.5 px-4 font-normal">ST ID</th>}
-                <th className="py-2.5 px-4 font-normal">Candidate Name</th>
-                <th className="py-2.5 px-4 font-normal">Position & Sub-Team</th>
-                <th className="py-2.5 px-4 font-normal">Interview Status</th>
-                <th className="py-2.5 px-4 font-normal">Assigned Interviewer</th>
-                <th className="py-2.5 px-4 font-normal">Scheduled Slot</th>
-                {isAdmin && <th className="py-2.5 px-4 font-normal text-right">Actions</th>}
+              <tr>
+                <th>Candidate</th>
+                <th>Position &amp; team</th>
+                <th>Status</th>
+                <th>Interview</th>
+                {isAdmin && <th className="text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className={`divide-y ${isDark ? "divide-[#23252a]" : "divide-gray-100"}`}>
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 5} className={`py-12 text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
+                  <td colSpan={isAdmin ? 5 : 4} className={`py-12 text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
                     <RefreshCw className={`w-5 h-5 animate-spin mx-auto mb-2 ${isDark ? "text-[#e4f222]" : "text-indigo-600"}`} />
-                    <span>Loading committee candidate records...</span>
+                    <span>Loading candidates…</span>
                   </td>
                 </tr>
               ) : oc.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 5} className={`py-12 text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
+                  <td colSpan={isAdmin ? 5 : 4} className={`py-12 text-center ${isDark ? "text-[#8a8f98]" : "text-gray-500"}`}>
                     <Users className="w-7 h-7 mx-auto mb-2 opacity-40" />
-                    <span>No committee assignments match your active criteria.</span>
+                    <span>{!selectedEvent ? "No events in this cycle" : search || filterStatus !== "All" ? "No candidates match these filters" : "No candidates for this event yet"}</span>
                   </td>
                 </tr>
               ) : (
@@ -1261,48 +1081,28 @@ export default function Committee({ isAdmin = false, session, theme }) {
                         own ? (isDark ? "bg-[#e4f222]/5 border-l-2 border-l-[#e4f222]" : "bg-indigo-50/50 border-l-2 border-l-indigo-600") : ""
                       }`}
                     >
-                      {/* ST ID */}
-                      {isAdmin && (
-                        <td className={`py-3 px-4 align-middle font-berkeley-mono text-[11px] ${isDark ? "text-[#d0d6e0]" : "text-gray-700"} whitespace-nowrap`}>
-                          <div className="flex items-center gap-1.5">
-                            <span>{o.st_id}</span>
-                            <button
-                              onClick={() => copyToClipboard(o.st_id, `stid-${o.st_id}`)}
-                              className={`p-1 ${isDark ? "text-[#62666d] hover:text-[#ffffff]" : "text-gray-400 hover:text-gray-700"} rounded-[3px] transition-colors cursor-pointer`}
-                              title="Copy Student ID"
-                            >
-                              {copiedId === `stid-${o.st_id}` ? (
-                                <Check className={`w-3 h-3 ${isDark ? "text-[#27a644]" : "text-emerald-600"}`} />
-                              ) : (
-                                <Copy className="w-3 h-3" />
-                              )}
-                            </button>
-                          </div>
-                        </td>
-                      )}
-
-                      {/* Candidate Name */}
-                      <td className="py-3 px-4 align-middle">
-                        <div className="flex items-center gap-2.5">
-                          <div className={`w-7 h-7 rounded-[6px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#ffffff]" : "bg-gray-100 border-gray-200 text-gray-800"} border flex items-center justify-center font-berkeley-mono text-[11px] font-[510]`}>
-                            {getAvatarInitials(o.members?.name, o.st_id)}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <StudentNameLink
-                                stId={o.st_id}
-                                name={o.members?.name || "Unnamed Candidate"}
-                              />
-                              {own && (
-                                <span className={`text-[9px] font-berkeley-mono px-1.5 py-0.2 rounded-[3px] ${isDark ? "bg-[#e4f222]/15 text-[#e4f222] border-[#e4f222]/30" : "bg-indigo-50 text-indigo-700 border-indigo-200"} border`}>
-                                  YOU
-                                </span>
-                              )}
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <span className="oc-avatar" aria-hidden="true">{getAvatarInitials(o.members?.name, o.st_id)}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
+                              <StudentNameLink stId={o.st_id} name={o.members?.name || "Unnamed candidate"} />
+                              {own && <span className="oc-meta">(you)</span>}
                             </div>
-                            {o.members?.email && (
-                              <div className={`text-[10px] font-berkeley-mono ${isDark ? "text-[#62666d]" : "text-gray-500"}`}>
-                                {o.members.email}
-                              </div>
+                            {o.members?.email && <div className="oc-meta">{o.members.email}</div>}
+                            {isAdmin && (
+                              <button
+                                onClick={() => copyToClipboard(o.st_id, `stid-${o.st_id}`)}
+                                className="oc-meta inline-flex items-center gap-1 hover:underline"
+                                title="Copy student ID"
+                              >
+                                {o.st_id}
+                                {copiedId === `stid-${o.st_id}` ? (
+                                  <Check className={`w-3 h-3 ${isDark ? "text-[#27a644]" : "text-emerald-600"}`} />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                              </button>
                             )}
                           </div>
                         </div>
@@ -1325,24 +1125,11 @@ export default function Committee({ isAdmin = false, session, theme }) {
                         {renderStatusBadge(o.apply_status)}
                       </td>
 
-                      {/* Interviewer */}
-                      <td className="py-3 px-4 align-middle font-berkeley-mono text-[11px]">
-                        {interviewerDisplayName ? (
-                          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] ${isDark ? "bg-[#161718] border-[#23252a] text-[#d0d6e0]" : "bg-gray-100 border-gray-200 text-gray-800"} border`}>
-                            <User className={`w-3 h-3 ${isDark ? "text-[#818cf8]" : "text-indigo-600"}`} />
-                            <span>{interviewerDisplayName}</span>
-                          </span>
-                        ) : (
-                          <span className={`${isDark ? "text-[#62666d]" : "text-gray-400"} italic`}>Unassigned</span>
-                        )}
-                      </td>
-
-                      {/* Interview Slot */}
-                      <td className="py-3 px-4 align-middle font-berkeley-mono text-[11px]">
+                      <td>
+                        <div>{interviewerDisplayName || <span className="oc-meta">Unassigned</span>}</div>
                         {o.interview_date ? (
                           <div className="space-y-0.5">
-                            <span className={`${isDark ? "text-[#27a644]" : "text-emerald-700"} flex items-center gap-1 font-medium`}>
-                              <Clock className={`w-3 h-3 ${isDark ? "text-[#27a644]" : "text-emerald-600"}`} />
+                            <span className="oc-meta">
                               {formatInterviewDate(o.interview_date)}
                             </span>
                             {canSeeDetails && o.interview_link && (
@@ -1358,19 +1145,19 @@ export default function Committee({ isAdmin = false, session, theme }) {
                             )}
                           </div>
                         ) : (
-                          <span className={`${isDark ? "text-[#62666d]" : "text-gray-400"} italic`}>Not scheduled</span>
+                          <span className="oc-meta">Not scheduled</span>
                         )}
                       </td>
 
                       {/* Actions (Admin Only) */}
                       {isAdmin && (
                         <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="oc-decisions">
                             {/* Invite Button */}
                             <button
                               onClick={() => openInviteModal(o)}
                               disabled={isProcessing}
-                              className={`px-2 py-1 text-[11px] font-[400] ${isDark ? "text-[#02b8cc] hover:bg-[#02b8cc]/15 border-[#02b8cc]/30" : "text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border-cyan-200"} border rounded-[4px] transition-colors cursor-pointer`}
+                              className="oc-tool"
                               title="Assign Interviewer & Send Invite"
                             >
                               Invite
@@ -1379,10 +1166,10 @@ export default function Committee({ isAdmin = false, session, theme }) {
                             {/* Cal Modal Button */}
                             <button
                               onClick={() => setCalModal({ isOpen: true, row: o })}
-                              className={`px-2 py-1 text-[11px] font-[400] ${isDark ? "text-[#818cf8] hover:bg-[#818cf8]/15 border-[#818cf8]/30" : "text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border-indigo-200"} border rounded-[4px] transition-colors cursor-pointer`}
+                              className="oc-tool"
                               title="Open Cal.com Embed"
                             >
-                              Cal
+                              Schedule
                             </button>
 
                             {/* Accept Button */}
@@ -1390,7 +1177,7 @@ export default function Committee({ isAdmin = false, session, theme }) {
                               <button
                                 onClick={() => openAcceptModal(o)}
                                 disabled={isProcessing}
-                                className={`px-2 py-1 text-[11px] font-[400] ${isDark ? "text-[#27a644] hover:bg-[#27a644]/15 border-[#27a644]/30" : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200"} border rounded-[4px] transition-colors cursor-pointer`}
+                                className="oc-tool"
                                 title="Accept candidate & finalize position"
                               >
                                 Accept
@@ -1402,7 +1189,7 @@ export default function Committee({ isAdmin = false, session, theme }) {
                               <button
                                 onClick={() => updateStatus(o, "Reject")}
                                 disabled={isProcessing}
-                                className={`px-2 py-1 text-[11px] font-[400] ${isDark ? "text-[#eb5757] hover:bg-[#eb5757]/15 border-[#eb5757]/30" : "text-red-700 bg-red-50 hover:bg-red-100 border-red-200"} border rounded-[4px] transition-colors cursor-pointer`}
+                                className="oc-tool"
                                 title="Decline application"
                               >
                                 Reject
@@ -1412,7 +1199,7 @@ export default function Committee({ isAdmin = false, session, theme }) {
                             {/* Trash */}
                             <button
                               onClick={() => handleDelete(o.st_id, o.function_id)}
-                              className={`p-1.5 ${isDark ? "text-[#62666d] hover:text-[#eb5757] hover:bg-[#eb5757]/15" : "text-gray-400 hover:text-red-600 hover:bg-red-50"} rounded-[4px] transition-colors cursor-pointer`}
+                              className="oc-tool"
                               title="Delete record"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1434,7 +1221,7 @@ export default function Committee({ isAdmin = false, session, theme }) {
             <Pagination page={page} total={total} loading={loading} onPageChange={setPage} />
           </div>
         )}
-      </div>
+      </section>
 
       {/* ── MODAL: Student Profile Preview ── */}
       {profileTarget && (

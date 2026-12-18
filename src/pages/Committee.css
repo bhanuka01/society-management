@@ -1,0 +1,110 @@
+.oc-page {
+  --oc-panel: #fff;
+  --oc-hover: #f6f7f9;
+  --oc-line: #e5e7eb;
+  --oc-muted: #596273;
+  --oc-ink: #111827;
+  --oc-accent: #111827;
+  --oc-pending: #c48a24;
+  --oc-invited: #5998b1;
+  --oc-scheduled: #7878bf;
+  --oc-accepted: #269367;
+  --oc-rejected: #ca6868;
+  color: var(--oc-ink);
+  container: committee / inline-size;
+}
+
+.oc-page[data-mode="dark"] {
+  --oc-panel: #0f1011;
+  --oc-hover: #191a1d;
+  --oc-line: #26282d;
+  --oc-muted: #9ca2ad;
+  --oc-ink: #f4f5f6;
+  --oc-accent: #e4f222;
+  --oc-pending: #d9a036;
+  --oc-invited: #60adc8;
+  --oc-scheduled: #9895ea;
+  --oc-accepted: #55bd90;
+  --oc-rejected: #df7878;
+}
+
+.oc-page > header { padding-bottom: 20px; border-bottom: 1px solid var(--oc-line); flex-wrap: wrap; }
+.oc-meta { color: var(--oc-muted); font-size: 12px; overflow-wrap: anywhere; }
+.oc-actions, .oc-tools, .oc-decisions, .oc-list-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.oc-tool, .oc-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--oc-line);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 150ms ease;
+}
+.oc-tool:disabled { opacity: .5; cursor: not-allowed; }
+.oc-tool:enabled:hover, .oc-filters button:hover { background: var(--oc-hover); }
+.oc-tool.oc-primary { background: var(--oc-accent); color: var(--oc-panel); border: 0; }
+.oc-tool.oc-primary:enabled:hover { background: var(--oc-accent); opacity: .9; }
+.oc-actions > :last-child { padding: 0; width: 36px; }
+.oc-controls { margin: 20px 0 16px; position: relative; z-index: 30; }
+.oc-tools { row-gap: 12px; }
+.oc-event { flex: 1 1 240px; min-width: 0; }
+.oc-controls > :nth-child(2) { margin-top: 12px; }
+.oc-roster { background: var(--oc-panel); border: 1px solid var(--oc-line); border-radius: 12px; overflow: hidden; }
+.oc-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 12px; gap: 4px; }
+.oc-filters button { justify-content: space-between; height: 44px; border-color: transparent; color: var(--oc-muted); }
+.oc-filters button[aria-pressed=true] { color: var(--oc-ink); background: var(--oc-hover); border-color: var(--oc-line); }
+.oc-filters button:focus-visible, .oc-tool:focus-visible { outline: 2px solid var(--oc-accent); outline-offset: 1px; }
+.oc-filters .tabular-nums { font-size: 16px; color: var(--oc-ink); }
+.oc-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.oc-dot { width: 7px; height: 7px; border-radius: 50%; }
+.oc-bar { display: flex; height: 4px; background: var(--oc-line); margin: 0 16px; border-radius: 4px; overflow: hidden; }
+.oc-list-heading { justify-content: space-between; padding: 16px; }
+.oc-list-heading > div { width: min(100%, 280px); }
+.oc-roster th { background: var(--oc-hover); color: var(--oc-muted); font-weight: 500; font-size: 12px; padding: 10px 16px; }
+.oc-roster td { padding: 12px 16px; overflow-wrap: anywhere; }
+.oc-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--oc-hover); border: 1px solid var(--oc-line); font-size: 12px; font-weight: 500; }
+.oc-decisions { justify-content: flex-end; gap: 4px; }
+.oc-decisions .oc-tool { padding: 0 8px; height: 32px; background: var(--oc-panel); }
+.oc-decisions .oc-tool:hover { background: var(--oc-line); }
+.oc-decisions .oc-tool:last-child { color: var(--oc-muted); border-color: transparent; background: transparent; }
+.oc-decisions .oc-tool:last-child:hover { color: var(--oc-rejected); }
+
+@container committee (max-width: 940px) {
+  .oc-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .oc-roster thead { display: none; }
+  .oc-roster table, .oc-roster tbody { display: block; }
+  .oc-roster tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: 16px; gap: 12px; }
+  .oc-roster tbody tr:first-child { border-top: 1px solid var(--oc-line); }
+  .oc-roster td { display: block; padding: 0; min-width: 0; }
+  .oc-roster td:first-child, .oc-roster td:nth-child(5) { grid-column: 1 / -1; }
+  .oc-roster td:nth-child(3) { grid-area: 1 / 2; justify-self: end; }
+  .oc-roster td:first-child:not([colspan]) { grid-column: 1; grid-row: 1; }
+  .oc-roster td:nth-child(4) { text-align: right; }
+  .oc-decisions { justify-content: flex-start; }
+}
+@container committee (max-width: 540px) {
+  .oc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px; }
+  .oc-filters button { height: 38px; padding: 0 8px; }
+  .oc-event, .oc-list-heading > div { flex-basis: 100%; }
+  .oc-roster td:first-child:not([colspan]) { grid-column: 1 / -1; }
+  .oc-roster td:nth-child(3) { grid-row: 2; }
+  .oc-roster td:nth-child(4) { grid-column: 1 / -1; text-align: left; }
+  .oc-actions .oc-tool { padding: 0 8px; }
+  .oc-decisions .oc-tool { padding: 0 6px; }
+}
+.oc-page .oc-roster .oc-list-heading input[type="text"] {
+  padding-inline: 36px 32px !important;
+}
+.oc-roster th { text-transform: none; letter-spacing: normal; font-family: inherit; }
+.oc-roster td { color: var(--oc-ink); border-bottom: 0; }
+.oc-roster tbody tr:hover td { background: transparent; }
+.oc-roster td[colspan] { padding: 40px 16px; color: var(--oc-muted); }

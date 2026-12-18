@@ -23,7 +23,7 @@ A modern, full-featured web application for managing society members, events, co
 | --- | --- |
 | **Member Management** | Search, paginate, add, edit, delete members; profile images; phone contacts |
 | **Events** | Create / manage events with dates, OC assignments, event flyers, and a public event page |
-| **Attendance** | Per-event attendance (YES / NO); seed attendance rows; QR-based scan attendance |
+| **Attendance** | Per-event rosters, QR check-in, CSV registration and expiring attendance links for members |
 | **Committee** | Assign members to organizing committees by event, function, position & application status |
 | **Notices** | Create and publish society notices; public notice board view |
 | **OC Tasks** | Track organizing committee task assignments |
@@ -243,6 +243,8 @@ Next, run the additional SQL scripts from the repo in **SQL Editor** (in this or
 | `profile_images.sql` | Profile image storage |
 | `fix-profiles-rls.sql` | Profiles RLS patch |
 | `migrate-member-id-to-sc.sql` | Member ID migration |
+| [`attendance-links-setup.sql`](supabase/sql/attendance-links-setup.sql) | Expiring links for signed-in members |
+| [`contribution-links-setup.sql`](supabase/sql/contribution-links-setup.sql) | Event contributions and committee review |
 
 ### 4 — Configure Environment Variables
 
@@ -302,6 +304,25 @@ After the database is ready and you're logged in as admin:
 4. **Attendance** — Click **Seed Att.** on an event to create attendance rows for all members.
 5. **Attendance** — Manage attendance from the Attendance page.
 6. **Committee** — Add organizing committee assignments from the Committee page.
+
+### Event contributions
+
+Run [contribution-links-setup.sql](supabase/sql/contribution-links-setup.sql) in the Supabase SQL Editor after registration review, profile protections and public event details are installed.
+
+1. In **Committee**, select an event and choose **Generate Contribution Link**. Set an expiry and copy the link. No committee roster or application window is required.
+2. Signed-in, approved members choose a position or enter another title and describe their contribution in up to 500 characters. Each member can submit once per event. Opening a valid link again shows their review status.
+3. Admins and editors open **Review contributions** for the event. Approval automatically uses the member's assigned function. If it has no match, update the assignment in Members or add the missing function in Committee before approving. Approval adds an accepted committee entry. A conflicting record in the same function is preserved. Details stay in the private review list. Link expiry stops new submissions and does not prevent review.
+4. For a rejected contribution, **Remove** deletes the submission after confirmation. The member can submit again with a valid link. Existing committee entries are unaffected.
+
+### Online attendance
+
+For an existing installation, run [the attendance link migration](supabase/sql/attendance-links-setup.sql) once in the Supabase SQL Editor. It uses the approval status and event details from `registration-review-setup.sql` and `public-events-setup.sql`. Keep the [profile protections](supabase/sql/security-immediate-fixes.sql) in place so members cannot change their own role, approval status or student ID.
+
+1. As an approved admin or editor, open **Attendance**, select an event and choose **Generate Attendance Link**.
+2. Set the expiration in the displayed time zone, select **Generate link**, then **Copy link** and paste it into Zoom chat. Each link stays valid until its own deadline.
+3. Members sign in, review the event and select **Mark Present**. The server uses the student ID linked to the approved account. Each member can be marked present once per event, even across multiple links.
+
+Link check-ins go directly to **Society members**. You can skip roster seeding and CSV import. The separate self-attendance setting, QR codes and external registrations are unchanged.
 
 ---
 

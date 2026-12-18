@@ -113,7 +113,7 @@ function PortalOverviewCard({ isDark }) {
   );
 }
 
-export default function Login({ onNavigate, onLoginSuccess, theme }) {
+export default function Login({ onNavigate, onLoginSuccess, theme, eventLinkHash }) {
   const isDark = theme
     ? theme === "dark"
     : typeof document !== "undefined"
@@ -333,7 +333,7 @@ export default function Login({ onNavigate, onLoginSuccess, theme }) {
     setShowRegisterCta(false);
     setGoogleLoading(true);
     try {
-      sessionStorage.setItem("adss-google-signin-attempt", "1");
+      sessionStorage.setItem("adss-google-signin-attempt", eventLinkHash || "1");
     } catch (_) {}
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -500,7 +500,9 @@ export default function Login({ onNavigate, onLoginSuccess, theme }) {
                   Sign in
                 </h2>
                 <p className={`text-[14px] leading-relaxed ${secondaryText}`}>
-                  Enter your registered email and password to continue.
+                  {eventLinkHash
+                    ? "Sign in with your member account to continue to your event."
+                    : "Enter your registered email and password to continue."}
                 </p>
               </div>
 

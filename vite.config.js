@@ -12,6 +12,24 @@ export default defineConfig({
   base: '/',
   // base: '/society-management/'
 
+  optimizeDeps: {
+    // Pre-bundle dependencies used by lazy routes and dialogs before navigation
+    // can trigger a second optimization pass and invalidate existing chunks.
+    include: [
+      "@supabase/supabase-js",
+      "clsx",
+      "dompurify",
+      "html5-qrcode",
+      "lucide-react",
+      "marked",
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-dev-runtime",
+      "tailwind-merge",
+    ],
+  },
+
   // ── Markdown / Raw text imports ────────────────────────────────────────────
   // Vite supports the `?raw` query suffix natively (no plugin needed) for ANY
   // file type, including .md.  Example usage in JS/JSX:

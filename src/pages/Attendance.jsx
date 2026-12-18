@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../supabaseClient";
 import EventSelect from "../components/EventSelect";
 import { StudentNameLink } from "../components/StudentProfileContext";
 import GatePassScannerModal from "../components/GatePassScannerModal";
+import AttendanceLinkGenerator from "../components/AttendanceLinkGenerator";
 import { useCycle } from "../context/CycleContext";
 import CycleSelector from "../components/CycleSelector";
 import {
@@ -294,8 +295,11 @@ export default function Attendance({
   // ──────────────────────────────────────────────
   // 1. FETCH SOCIETY MEMBERS ATTENDANCE
   // ──────────────────────────────────────────────
+  const rosterRequest = useRef(0);
   const fetchSocietyAttendance = async () => {
+    const request = ++rosterRequest.current;
     if (!selectedEvent) {
+      setLoading(false);
       setAttendance([]);
       setTotal(0);
       setAttendanceCounts({ yes: 0, no: 0, total: 0 });
@@ -307,9 +311,10 @@ export default function Attendance({
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      // Base query
+      const q = search.trim();
+      // An inner join filters attendance rows before counting and pagination.
       let selectStr = "st_id, attend, members(name, level)";
-      if (levelFilter !== "all") {
+      if (q || levelFilter !== "all") {
         selectStr = "st_id, attend, members!inner(name, level)";
       }
 
@@ -328,9 +333,11 @@ export default function Attendance({
         query = query.eq("attend", statusFilter);
       }
 
-      const q = search.trim();
       if (q) {
-        query = query.or(`st_id.ilike.%${q}%,attend.ilike.%${q}%`);
+        const pattern = JSON.stringify(`%${q}%`);
+        query = query.or(`st_id.ilike.${pattern},name.ilike.${pattern}`, {
+          referencedTable: "members",
+        });
       }
 
       const [recordsRes, yesRes, noRes, totalRes] = await Promise.all([
@@ -340,6 +347,7 @@ export default function Attendance({
         supabase.from("attendance").select("*", { count: "exact", head: true }).eq("event_id", selectedEvent)
       ]);
 
+      if (request !== rosterRequest.current) return;
       if (recordsRes.error) {
         console.error("Attendance query error:", recordsRes.error);
         showNotification("error", recordsRes.error.message);
@@ -354,10 +362,11 @@ export default function Attendance({
         total: totalRes.count || 0
       });
     } catch (err) {
+      if (request !== rosterRequest.current) return;
       console.error(err);
       showNotification("error", err.message);
     } finally {
-      setLoading(false);
+      if (request === rosterRequest.current) setLoading(false);
     }
   };
 
@@ -1182,7 +1191,7 @@ export default function Attendance({
               </p>
             </div>
 
-            {/* Header Controls: Cycle, Event Selector, Single Primary Scan CTA */}
+            {/* Event selection and staff check-in tools */}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <CycleSelector variant="toolbar" theme={currentTheme} />
               {(activeTab === "members" || activeTab === "csv") && (
@@ -1199,6 +1208,10 @@ export default function Attendance({
                     placeholder="Select event"
                   />
                 </div>
+              )}
+
+              {(role === "admin" || role === "editor") && selectedEventInfo && activeTab !== "my" && (
+                <AttendanceLinkGenerator key={selectedEvent} event={selectedEventInfo} />
               )}
 
               {isStaff && (

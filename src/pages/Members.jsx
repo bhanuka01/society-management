@@ -3,7 +3,6 @@ import { supabase } from "../supabaseClient";
 import Pagination, { PAGE_SIZE } from "../components/Pagination";
 import StudentProfileModal from "../components/StudentProfileModal";
 import { StudentNameLink } from "../components/StudentProfileContext";
-import PhoneContact from "../components/PhoneContact";
 import {
   Users,
   Plus,
@@ -187,7 +186,7 @@ function mapHeaders(headers) {
   return mapping;
 }
 
-export default function Members({ isAdmin = false, theme }) {
+export default function Members({ isAdmin = false, theme, initialMemberView = "active" }) {
   const [currentTheme, setCurrentTheme] = useState(() => {
     if (theme) return theme;
     if (typeof document !== "undefined") {
@@ -237,7 +236,7 @@ export default function Members({ isAdmin = false, theme }) {
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
-  const [viewFilter, setViewFilter] = useState("active"); // 'active' | 'alumni' | 'all' | 'pending'
+  const [viewFilter, setViewFilter] = useState(initialMemberView); // 'active' | 'alumni' | 'all' | 'pending'
   const [pendingCount, setPendingCount] = useState(0);
   const [copiedStId, setCopiedStId] = useState(null);
 
@@ -1661,7 +1660,7 @@ export default function Members({ isAdmin = false, theme }) {
       </div>
 
       {/* ── Member Ledger Table ─────────────────────────────────────────────── */}
-      <div className={`rounded-[12px] overflow-hidden border ${cardSurface}`}>
+      <div className={`min-w-0 rounded-[12px] overflow-hidden border ${cardSurface}`}>
         {loading ? (
           <div className={`flex flex-col items-center justify-center py-24 gap-3 ${mutedText}`}>
             <div
@@ -1707,7 +1706,7 @@ export default function Members({ isAdmin = false, theme }) {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto" role="region" aria-label="Members table" tabIndex={0}>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr
@@ -1721,7 +1720,6 @@ export default function Members({ isAdmin = false, theme }) {
                   {viewFilter === "pending" ? (
                     <>
                       <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Request</th>
-                      <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Contact</th>
                       <th className="py-3 px-4 !normal-case !tracking-normal !font-medium !text-[12px] !font-sans">Year & function</th>
                     </>
                   ) : (
@@ -1832,14 +1830,14 @@ export default function Members({ isAdmin = false, theme }) {
 
                       {/* 3. Member Name & Email */}
                       <td className="py-3 px-4 align-middle">
-                        <div className="flex flex-col min-w-0">
+                        <div className="flex flex-col min-w-0 [overflow-wrap:anywhere]">
                           <StudentNameLink
                             stId={m.st_id}
                             name={m.preferred_name || m.name}
                             className="!text-[14px] !font-medium"
                           />
                           {m.email && (
-                            <span className={`text-[12px] truncate max-w-xs ${mutedText}`}>
+                            <span className={`text-[12px] max-w-xs ${mutedText}`}>
                               {m.email}
                             </span>
                           )}
@@ -1860,11 +1858,6 @@ export default function Members({ isAdmin = false, theme }) {
                                 {m.role ? `${m.role.charAt(0).toUpperCase()}${m.role.slice(1)}` : "Member"} · {applicantTypeLabel}
                               </span>
                             </div>
-                          </td>
-
-                          {/* Phone */}
-                          <td className={`py-3 px-4 align-middle adss-mono text-[12px] tabular-nums ${secondaryText}`}>
-                            <PhoneContact phone={m.mobile_number} />
                           </td>
 
                           {/* Academic Year & Function */}
@@ -1895,7 +1888,7 @@ export default function Members({ isAdmin = false, theme }) {
 
                           {/* Pending Actions */}
                           <td className="py-3 px-4 align-middle text-right">
-                            <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                            <div className="inline-flex max-w-[200px] flex-wrap items-center justify-end gap-1.5 whitespace-nowrap">
                               {m.skills_assessment && m.skills_assessment.type !== "executive_board" ? (
                                 <button
                                   type="button"
