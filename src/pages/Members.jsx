@@ -22,6 +22,7 @@ import {
   Clock,
   AlertCircle,
   RefreshCw,
+  RotateCcw,
   FileSpreadsheet,
   Phone,
   Shield,
@@ -186,7 +187,8 @@ function mapHeaders(headers) {
   return mapping;
 }
 
-export default function Members({ isAdmin = false, theme, initialMemberView = "active" }) {
+export default function Members({ isAdmin = false, role = "guest", theme, initialMemberView = "active" }) {
+  const isFullAdmin = role === "admin";
   const [currentTheme, setCurrentTheme] = useState(() => {
     if (theme) return theme;
     if (typeof document !== "undefined") {
@@ -256,6 +258,13 @@ export default function Members({ isAdmin = false, theme, initialMemberView = "a
   // Member Profile State
   const [profileTarget, setProfileTarget] = useState(null);
   const [editProfileTarget, setEditProfileTarget] = useState(null);
+
+  // Bulk Promotion Safeguard & Undo Snapshot State (Admin only)
+  const [promoteModalOpen, setPromoteModalOpen] = useState(false);
+  const [promoteConfirmText, setPromoteConfirmText] = useState("");
+  const [promoteBusy, setPromoteBusy] = useState(false);
+  const [promoteMsg, setPromoteMsg] = useState(null);
+  const [lastPromotionSnapshot, setLastPromotionSnapshot] = useState(null);
 
   // Member Self-Edit Settings State
   const [editSettingsModal, setEditSettingsModal] = useState(false);
@@ -722,33 +731,164 @@ export default function Members({ isAdmin = false, theme, initialMemberView = "a
     setEditProfileTarget(null);
   };
 
-  const promoteAll = async () => {
-    if (
-      !confirm(
-        "Are you sure you want to promote all active members to the next academic level? Level 4 members will transition to Alumni (Level 5)."
-      )
-    )
-      return;
-    setLoading(true);
-    const { data: activeMembers, error: fetchErr } = await supabase.from("members").select("*").lte("level", 4);
-    if (fetchErr) {
-      alert(fetchErr.message);
-      setLoading(false);
-      return;
-    }
-    if (!activeMembers || activeMembers.length === 0) {
-      alert("No active members found to promote.");
-      setLoading(false);
-      return;
+  const loadLastPromotionSnapshot = async () => {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", "last_bulk_promotion_snapshot")
+      .maybeSingle();
+
+    if (error || !data?.value) {
+      setLastPromotionSnapshot(null);
+      return null;
     }
 
-    const updated = activeMembers.map((m) => ({ ...m, level: (parseInt(m.level) || 0) + 1 }));
-    const { error: upsertErr } = await supabase.from("members").upsert(updated, { onConflict: "st_id" });
+    try {
+      const parsed = JSON.parse(data.value);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        setLastPromotionSnapshot(parsed);
+        return parsed;
+      }
+    } catch {
+      // Ignore malformed snapshot
+    }
+    setLastPromotionSnapshot(null);
+    return null;
+  };
 
-    if (upsertErr) alert(upsertErr.message);
-    else alert(`Successfully promoted ${updated.length} members.`);
+  const openPromoteModal = async () => {
+    if (!isFullAdmin) return;
+    setPromoteConfirmText("");
+    setPromoteMsg(null);
+    setPromoteModalOpen(true);
+    await loadLastPromotionSnapshot();
+  };
 
-    load(page, search);
+  const closePromoteModal = () => {
+    if (promoteBusy) return;
+    setPromoteModalOpen(false);
+    setPromoteConfirmText("");
+    setPromoteMsg(null);
+  };
+
+  const updateLevelsInBatches = async (items, getTargetLevel) => {
+    const grouped = new Map();
+    for (const item of items) {
+      const targetLevel = getTargetLevel(item);
+      if (!grouped.has(targetLevel)) grouped.set(targetLevel, []);
+      grouped.get(targetLevel).push(item.st_id);
+    }
+
+    // Apply in descending level order when promoting, ascending when restoring
+    const levels = Array.from(grouped.keys()).sort((a, b) => b - a);
+    const CHUNK_SIZE = 200;
+
+    for (const lvl of levels) {
+      const ids = grouped.get(lvl);
+      for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+        const chunk = ids.slice(i, i + CHUNK_SIZE);
+        const { error } = await supabase
+          .from("members")
+          .update({ level: lvl })
+          .in("st_id", chunk);
+        if (error) throw error;
+      }
+    }
+  };
+
+  const executePromoteAll = async () => {
+    if (!isFullAdmin || promoteConfirmText.trim().toUpperCase() !== "PROMOTE") return;
+    setPromoteBusy(true);
+    setPromoteMsg(null);
+
+    try {
+      // Fetch all active members (level <= 4) across pages so we don't hit the 1000-row cap
+      const activeMembers = [];
+      const PAGE_CHUNK = 1000;
+      let offset = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("members")
+          .select("st_id, level")
+          .lte("level", 4)
+          .order("st_id", { ascending: true })
+          .range(offset, offset + PAGE_CHUNK - 1);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        activeMembers.push(...data);
+        if (data.length < PAGE_CHUNK) break;
+        offset += PAGE_CHUNK;
+      }
+
+      if (activeMembers.length === 0) {
+        setPromoteMsg({ type: "error", text: "No active members (Level 1–4) found to promote." });
+        setPromoteBusy(false);
+        return;
+      }
+
+      // Save undo snapshot before modifying any member level
+      const snapshot = {
+        promotedAt: new Date().toISOString(),
+        count: activeMembers.length,
+        items: activeMembers.map((m) => ({
+          st_id: m.st_id,
+          previousLevel: parseInt(m.level, 10) || 0,
+        })),
+      };
+
+      const { error: snapErr } = await supabase
+        .from("system_settings")
+        .upsert(
+          { key: "last_bulk_promotion_snapshot", value: JSON.stringify(snapshot) },
+          { onConflict: "key" }
+        );
+      if (snapErr) throw snapErr;
+
+      // Update ONLY the level column
+      await updateLevelsInBatches(snapshot.items, (item) => item.previousLevel + 1);
+
+      setLastPromotionSnapshot(snapshot);
+      setPromoteConfirmText("");
+      setPromoteMsg({
+        type: "success",
+        text: `Promoted ${snapshot.count} members to the next level. A snapshot was saved if you need to undo this.`,
+      });
+      load(page, search);
+    } catch (err) {
+      setPromoteMsg({ type: "error", text: err?.message || "Failed to promote members." });
+    } finally {
+      setPromoteBusy(false);
+    }
+  };
+
+  const executeUndoPromotion = async () => {
+    if (!isFullAdmin || !lastPromotionSnapshot?.items?.length) return;
+    setPromoteBusy(true);
+    setPromoteMsg(null);
+
+    try {
+      // Restore ONLY the level column for the exact members in the snapshot
+      await updateLevelsInBatches(lastPromotionSnapshot.items, (item) => item.previousLevel);
+
+      await supabase
+        .from("system_settings")
+        .upsert(
+          { key: "last_bulk_promotion_snapshot", value: "" },
+          { onConflict: "key" }
+        );
+
+      const restoredCount = lastPromotionSnapshot.items.length;
+      setLastPromotionSnapshot(null);
+      setPromoteMsg({
+        type: "success",
+        text: `Restored previous levels for ${restoredCount} members without changing any other information.`,
+      });
+      load(page, search);
+    } catch (err) {
+      setPromoteMsg({ type: "error", text: err?.message || "Failed to undo last promotion." });
+    } finally {
+      setPromoteBusy(false);
+    }
   };
 
   // CSV Import Handlers
@@ -1522,15 +1662,17 @@ export default function Members({ isAdmin = false, theme, initialMemberView = "a
                 <span className="hidden md:inline">Import</span>
               </button>
 
-              <button
-                type="button"
-                onClick={promoteAll}
-                className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
-                title="Promote all active members to next level"
-              >
-                <TrendingUp className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
-                <span className="hidden lg:inline">Promote all</span>
-              </button>
+              {isFullAdmin && (
+                <button
+                  type="button"
+                  onClick={openPromoteModal}
+                  className={`h-9 px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer ${secondaryBtn}`}
+                  title="Promote all active members to next level (Admin only)"
+                >
+                  <TrendingUp className={`w-4 h-4 ${mutedText}`} strokeWidth={1.5} />
+                  <span className="hidden lg:inline">Promote all</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -3168,6 +3310,133 @@ export default function Members({ isAdmin = false, theme, initialMemberView = "a
                 className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Promote All / Undo Promotion Modal (Admin only) ── */}
+      {promoteModalOpen && isFullAdmin && (
+        <div className={modalBackdropCls} onClick={closePromoteModal}>
+          <div
+            className={`w-full max-w-md overflow-hidden ${modalPanelCls}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${hairline}`}>
+              <div className="flex items-center gap-2.5">
+                <TrendingUp className="w-4 h-4 text-[#d9a036]" strokeWidth={1.75} />
+                <h2 className={`text-[15px] font-medium ${primaryText}`}>
+                  Bulk Level Promotion
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={closePromoteModal}
+                disabled={promoteBusy}
+                className={`p-1 rounded-[6px] ${mutedText} hover:${primaryText} cursor-pointer`}
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-6 py-5 space-y-4">
+              {promoteMsg && (
+                <div
+                  className={`p-3 rounded-[8px] border text-[12px] flex items-start gap-2 ${
+                    promoteMsg.type === "error"
+                      ? isDark
+                        ? "bg-[#e5484d]/10 border-[#e5484d]/30 text-[#ff8a8e]"
+                        : "bg-red-50 border-red-200 text-red-700"
+                      : isDark
+                      ? "bg-[#30a46c]/10 border-[#30a46c]/30 text-[#6ee7b7]"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  }`}
+                >
+                  {promoteMsg.type === "error" ? (
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  )}
+                  <span>{promoteMsg.text}</span>
+                </div>
+              )}
+
+              {lastPromotionSnapshot && (
+                <div
+                  className={`p-3.5 rounded-[10px] border space-y-2.5 ${
+                    isDark
+                      ? "bg-[#232325]/60 border-[rgba(237,237,237,0.1)]"
+                      : "bg-[#f8f8f9] border-[rgba(23,23,23,0.1)]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-[12px] font-medium ${primaryText}`}>
+                      Undo available
+                    </span>
+                    <span className={`text-[11px] adss-mono ${mutedText}`}>
+                      {new Date(lastPromotionSnapshot.promotedAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className={`text-[12px] leading-relaxed ${secondaryText}`}>
+                    Last bulk promotion updated <strong>{lastPromotionSnapshot.count}</strong>{" "}
+                    members. You can restore only their previous levels without touching any
+                    other member details or older Alumni.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={promoteBusy}
+                    onClick={executeUndoPromotion}
+                    className={`w-full h-9 px-3 rounded-[8px] border text-[13px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer ${easeTransition} ${focusRing} ${
+                      isDark
+                        ? "bg-[#d9a036]/15 hover:bg-[#d9a036]/25 text-[#f5c451] border-[#d9a036]/30"
+                        : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300"
+                    } disabled:opacity-50`}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{promoteBusy ? "Restoring..." : "Undo last promotion (level only)"}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <p className={`text-[13px] leading-relaxed ${secondaryText}`}>
+                  This will advance all active members (<strong>Level 1 → 2</strong>,{" "}
+                  <strong>2 → 3</strong>, <strong>3 → 4</strong>, and{" "}
+                  <strong>4 → Alumni</strong>). Only the <code>level</code> field is changed,
+                  and a restore snapshot is saved automatically.
+                </p>
+                <label className={fieldLabelCls}>
+                  Type <span className={`adss-mono font-semibold ${primaryText}`}>PROMOTE</span> to confirm
+                </label>
+                <input
+                  type="text"
+                  value={promoteConfirmText}
+                  onChange={(e) => setPromoteConfirmText(e.target.value)}
+                  placeholder="PROMOTE"
+                  disabled={promoteBusy}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className={`px-6 py-4 border-t flex items-center justify-end gap-2 ${hairline}`}>
+              <button
+                type="button"
+                onClick={closePromoteModal}
+                disabled={promoteBusy}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer ${secondaryBtn}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={promoteBusy || promoteConfirmText.trim().toUpperCase() !== "PROMOTE"}
+                onClick={executePromoteAll}
+                className={`h-9 px-4 rounded-[8px] text-[13px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${primaryBtn}`}
+              >
+                {promoteBusy ? "Promoting..." : "Confirm Promote All"}
               </button>
             </div>
           </div>
